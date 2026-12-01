@@ -3,6 +3,7 @@ local viewport = require("src.core.viewport")
 local scene = require("src.core.scene")
 local input = require("src.core.input")
 local devshot = require("src.devshot")
+local sprites = require("src.gfx.sprites")
 
 Game = { fonts = {} }
 
@@ -24,6 +25,8 @@ function love.load(args)
   Game.fonts.big = love.graphics.newFont(24, "mono")
   for _, f in pairs(Game.fonts) do f:setFilter("nearest", "nearest") end
   love.graphics.setFont(Game.fonts.normal)
+  sprites.load()
+  scene.register("gallery", require("src.scenes.gallery"))
   resize(love.graphics.getDimensions())
   scene.register("boot", {
     draw = function()
