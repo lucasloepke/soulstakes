@@ -24,7 +24,7 @@ function plinko:enter()
   self.list = menu_list.new({
     { label = "Drop Ball", onConfirm = function() self:drop() end,
       enabled = function() return Game.save.chips >= board.nextPrice(Game.save, cfg) end, hint = "Not enough chips" },
-    { label = "Back", onConfirm = function() scene.switch("menu") end },
+    { label = "Back", onConfirm = function() scene.switch("casino") end },
   }, { x = 420, y = 236, width = 150 })
   self.list.selected = 1 -- stay on Drop Ball even when broke; pressing it then shakes the price
 end
@@ -80,7 +80,7 @@ end
 plinko.quit = plinko.leave
 
 function plinko:action(a)
-  if a == "back" then scene.switch("menu") return end
+  if a == "back" then scene.switch("casino") return end
   if a == "left" or a == "right" then return end -- dropper is moved in update()
   if a == "confirm" and not self.grace:ready() then return end
   if a == "confirm" and self.list.selected == 1 and Game.save.chips < board.nextPrice(Game.save, cfg) then

@@ -11,7 +11,7 @@ function menu:enter()
   self.t = 0
   self.list = menu_list.new({
     { label = "Start Run", onConfirm = function() scene.switch("run") end },
-    { label = "Play Plinko", onConfirm = function() scene.switch("plinko") end },
+    { label = "Casino", onConfirm = function() scene.switch("casino") end },
     { label = "Stats", onConfirm = function() scene.switch("stats") end },
     { label = "Quit", onConfirm = function() love.event.quit() end },
   }, { x = 240, y = 190, width = 160, spacing = 20 })

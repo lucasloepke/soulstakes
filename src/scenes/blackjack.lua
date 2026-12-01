@@ -13,7 +13,7 @@ local grace = require("src.ui.grace")
 
 local blackjack = {}
 local WEAPON = "deck"
-local EXIT = "menu" -- becomes "casino" once the casino room exists
+local EXIT = "casino"
 local REVEAL_EVERY = 0.35
 local CW, CH = 28, 40
 local RANKS = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" }
