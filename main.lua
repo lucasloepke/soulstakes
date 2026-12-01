@@ -15,7 +15,7 @@ local canvas, view
 local function resize(w, h) view = viewport.compute(w, h) end
 
 -- Scenes registered at load (src/scenes/<name>.lua).
-local SCENES = { "gallery", "menu", "stats", "run", "run_end" }
+local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko" }
 
 function love.load(args)
   devshot.parse(args or {})
@@ -85,4 +85,7 @@ function love.mousepressed(x, y, b)
   scene.dispatch("mousepressed", vx, vy, b)
 end
 
-function love.quit() Game.saveNow() end
+function love.quit()
+  scene.dispatch("quit")
+  Game.saveNow()
+end

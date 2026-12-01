@@ -1,6 +1,6 @@
 local sprites = require("data.sprites")
 local palette = require("data.palette")
-local expected = { player = 32, imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 4, ball = 6 }
+local expected = { player = 32, imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10 }
 return {
   all_expected_sprites_exist_with_right_size = function()
     for name, size in pairs(expected) do
