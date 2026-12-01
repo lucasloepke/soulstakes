@@ -1,0 +1,82 @@
+io.stdout:setvbuf("no")
+local viewport = require("src.core.viewport")
+local scene = require("src.core.scene")
+local input = require("src.core.input")
+local devshot = require("src.devshot")
+
+Game = { fonts = {} }
+
+local canvas, view
+
+local function resize(w, h) view = viewport.compute(w, h) end
+
+-- Scenes listed here are registered at load; missing files are skipped while the game is being built.
+local SCENES = {}
+
+function love.load(args)
+  devshot.parse(args or {})
+  devshot.install()
+  love.graphics.setDefaultFilter("nearest", "nearest")
+  love.graphics.setLineStyle("rough")
+  canvas = love.graphics.newCanvas(viewport.W, viewport.H)
+  Game.fonts.small = love.graphics.newFont(8, "mono")
+  Game.fonts.normal = love.graphics.newFont(12, "mono")
+  Game.fonts.big = love.graphics.newFont(24, "mono")
+  for _, f in pairs(Game.fonts) do f:setFilter("nearest", "nearest") end
+  love.graphics.setFont(Game.fonts.normal)
+  resize(love.graphics.getDimensions())
+  scene.register("boot", {
+    draw = function()
+      love.graphics.setFont(Game.fonts.big)
+      love.graphics.printf("SOULSTAKES", 0, 160, viewport.W, "center")
+    end,
+  })
+  scene.switch(devshot.scene or "boot")
+end
+
+function love.resize(w, h) resize(w, h) end
+
+function love.update(dt)
+  dt = math.min(dt, 1 / 20)
+  devshot.update(dt)
+  local a = input.stickAction()
+  if a then scene.dispatch("action", a) end
+  scene.dispatch("update", dt)
+end
+
+function love.draw()
+  love.graphics.setCanvas(canvas)
+  love.graphics.clear(0.055, 0.027, 0.035, 1)
+  love.graphics.setColor(1, 1, 1, 1)
+  scene.dispatch("draw")
+  love.graphics.setCanvas()
+  love.graphics.clear(0, 0, 0, 1)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(canvas, view.ox, view.oy, 0, view.scale, view.scale)
+end
+
+function love.keypressed(key)
+  if key == "f11" or (key == "return" and love.keyboard.isDown("lalt", "ralt")) then
+    love.window.setFullscreen(not love.window.getFullscreen())
+    return
+  end
+  scene.dispatch("keypressed", key)
+  local a = input.menuAction("key", key)
+  if a then scene.dispatch("action", a) end
+end
+
+function love.gamepadpressed(j, button)
+  scene.dispatch("gamepadpressed", j, button)
+  local a = input.menuAction("pad", button)
+  if a then scene.dispatch("action", a) end
+end
+
+function love.mousemoved(x, y)
+  local vx, vy = viewport.toVirtual(view, x, y)
+  scene.dispatch("mousemoved", vx, vy)
+end
+
+function love.mousepressed(x, y, b)
+  local vx, vy = viewport.toVirtual(view, x, y)
+  scene.dispatch("mousepressed", vx, vy, b)
+end
