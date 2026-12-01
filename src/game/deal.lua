@@ -27,7 +27,7 @@ local function candidates(state)
   local deck = weapons.deck
   if state.weaponLevel < deck.maxLevel then
     local nextL = state.weaponLevel + 1
-    list[#list + 1] = { kind = "weapon", id = "deck", title = deck.name,
+    list[#list + 1] = { kind = "weapon", id = "deck", title = deck.name, icon = deck.icon,
       level = "Lv " .. state.weaponLevel .. " > " .. nextL, desc = deck.pathText[nextL] }
   end
   local ids = {}
@@ -37,9 +37,9 @@ local function candidates(state)
   for _, id in ipairs(ids) do
     local def, lvl = passiveDefs[id], state.passives[id]
     if lvl and lvl < def.maxLevel then
-      list[#list + 1] = { kind = "passive", id = id, title = def.name, level = "Lv " .. lvl .. " > " .. (lvl + 1), desc = def.desc }
+      list[#list + 1] = { kind = "passive", id = id, title = def.name, icon = def.icon, level = "Lv " .. lvl .. " > " .. (lvl + 1), desc = def.desc }
     elseif not lvl and slotFree then
-      list[#list + 1] = { kind = "passive", id = id, title = def.name, level = "NEW", desc = def.desc }
+      list[#list + 1] = { kind = "passive", id = id, title = def.name, icon = def.icon, level = "NEW", desc = def.desc }
     end
   end
   return list
@@ -48,9 +48,9 @@ end
 local function fallbacks()
   local fb = balance.fallbacks
   return {
-    { kind = "fallback", id = fb[1].id, chips = fb[1].chips, title = "Small Fortune", level = "", desc = "+" .. fb[1].chips .. " chips" },
+    { kind = "fallback", id = fb[1].id, chips = fb[1].chips, title = "Small Fortune", icon = "chip_grey", level = "", desc = "+" .. fb[1].chips .. " chips" },
     { kind = "fallback", id = fb[2].id, hp = fb[2].hp, title = "Stiff Drink", level = "", desc = "Heal " .. fb[2].hp .. " HP" },
-    { kind = "fallback", id = "big_fortune", chips = fb[1].chips * 2, title = "Big Fortune", level = "", desc = "+" .. (fb[1].chips * 2) .. " chips" },
+    { kind = "fallback", id = "big_fortune", chips = fb[1].chips * 2, title = "Big Fortune", icon = "chip_grey", level = "", desc = "+" .. (fb[1].chips * 2) .. " chips" },
   }
 end
 

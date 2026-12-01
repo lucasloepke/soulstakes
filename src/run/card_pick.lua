@@ -58,8 +58,12 @@ function card_pick.draw(cp)
     love.graphics.setLineWidth(1)
     love.graphics.setFont(Game.fonts.normal)
     colors.set("w"); love.graphics.printf(c.title, x + 4, y + 8, CW - 8, "center")
-    colors.set(c.level == "NEW" and "R" or "d"); love.graphics.printf(c.level or "", x + 4, y + 40, CW - 8, "center")
-    colors.set("k"); love.graphics.printf(c.desc or "", x + 8, y + 70, CW - 16, "center")
+    if c.icon then
+      love.graphics.setColor(1, 1, 1, 1)
+      require("src.gfx.sprites").draw(c.icon, x + CW / 2, y + 54, { sx = c.icon == "chip_grey" and 3 or 2 })
+    end
+    colors.set(c.level == "NEW" and "R" or "d"); love.graphics.printf(c.level or "", x + 4, y + 78, CW - 8, "center")
+    colors.set("k"); love.graphics.printf(c.desc or "", x + 8, y + 98, CW - 16, "center")
   end
   love.graphics.setFont(Game.fonts.small)
   colors.set("G"); love.graphics.printf("LEFT / RIGHT TO CHOOSE   ENTER OR CLICK TO TAKE", 0, 290, 640, "center")

@@ -25,17 +25,8 @@ function hud.draw(run)
   colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, 22, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
   if run.haul then chip_counter.draw(632, 8, run.haul) end
-  -- loadout, bottom-left
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("w"); love.graphics.print("Deck of Cards  Lv " .. (run.deal and run.deal.weaponLevel or 1), 8, 344)
-  if run.deal then
-    local passiveDefs = require("data.passives")
-    local x = 140
-    for id, lvl in pairs(run.deal.passives) do
-      colors.set("y"); love.graphics.print(passiveDefs[id].name .. " Lv " .. lvl, x, 344); x = x + 110
-    end
-  end
-  love.graphics.setColor(1, 1, 1, 1)
+  -- loadout icons, bottom-left
+  if run.deal then require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal) end
 end
 
 return hud

@@ -31,7 +31,7 @@ end
 function run:enter()
   self.rng = love.math.random
   self.t, self.length, self.kills, self.haul = 0, balance.runLength, 0, 0
-  self.ended, self.paused, self.quitToMenu = nil, false, false
+  self.ended, self.paused = nil, false
   self.deal = deal.newState()
   self.player = nil
   self:recompute()
@@ -51,7 +51,7 @@ function run:finish(result)
   if self.ended then return end
   self.ended = result
   scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = math.min(self.t, self.length),
-    weaponLevel = self.deal.weaponLevel, quitToMenu = self.quitToMenu })
+    weaponLevel = self.deal.weaponLevel })
 end
 
 -- Closing the window mid-run counts as abandoning it (keeps the death share, records the run).

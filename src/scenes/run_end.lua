@@ -6,11 +6,13 @@ local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
+local grace = require("src.ui.grace")
 
 local run_end = {}
 
 function run_end:enter(p)
   self.t, self.p = 0, p
+  self.grace = grace.new(0.5) -- keys held from the run (Esc, Enter) must not skip the summary
   self.kept = economy.bank(p.haul or 0, p.won, balance.deathKeep)
   local s = Game.save
   s.chips = s.chips + self.kept
@@ -18,18 +20,19 @@ function run_end:enter(p)
   if p.won then s.stats.wins = s.stats.wins + 1 end
   s.stats.bestHaul = math.max(s.stats.bestHaul, p.haul or 0)
   Game.saveNow()
-  if p.quitToMenu then scene.switch("menu") return end
   self.list = menu_list.new({
-    { label = "Play Plinko", onConfirm = function() scene.switch("plinko") end },
-    { label = "Run Again", onConfirm = function() scene.switch("run") end },
-    { label = "Main Menu", onConfirm = function() scene.switch("menu") end },
-  }, { x = 240, y = 250, width = 160 })
+    { label = "Continue", onConfirm = function() scene.switch("menu") end },
+  }, { x = 240, y = 260, width = 160 })
 end
 
-function run_end:update(dt) self.t = self.t + dt; if self.list then self.list:update(dt) end end
-function run_end:action(a) if a == "back" then scene.switch("menu") return end self.list:action(a) end
+function run_end:update(dt) self.t = self.t + dt; self.grace:update(dt); self.list:update(dt) end
+function run_end:action(a)
+  if not self.grace:ready() then return end
+  if a == "back" then scene.switch("menu") return end
+  self.list:action(a)
+end
 function run_end:mousemoved(x, y) self.list:hover(x, y) end
-function run_end:mousepressed(x, y, b) if b == 1 then self.list:click(x, y) end end
+function run_end:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
 
 function run_end:draw()
   backdrop.draw(self.t)
@@ -42,7 +45,7 @@ function run_end:draw()
     { "Time", string.format("%d:%02d", math.floor(p.time / 60), math.floor(p.time % 60)) },
     { "Kills", tostring(p.kills) },
     { "Haul", tostring(p.haul) },
-    { "Kept", self.kept .. (p.won and "" or "  (50% on death)") },
+    { "Kept", self.kept .. (p.won and "" or string.format("  (%d%% on death)", math.floor(balance.deathKeep * 100 + 0.5))) },
   }
   for i, r in ipairs(rows) do
     local y = 110 + i * 22
