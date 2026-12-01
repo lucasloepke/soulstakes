@@ -1,0 +1,56 @@
+-- Debug keys (always on in this milestone). See README for the list.
+local scene = require("src.core.scene")
+local save = require("src.save")
+local colors = require("src.ui.colors")
+
+local debug = { god = false, timeScale = 1, overlay = false }
+local SCALES = { 1, 2, 4, 0.25 }
+local scaleIdx, resetArmedUntil = 1, -1
+
+function debug.keypressed(k)
+  if k == "f1" then debug.god = not debug.god
+  elseif k == "f2" then scaleIdx = scaleIdx % #SCALES + 1; debug.timeScale = SCALES[scaleIdx]
+  elseif k == "f3" then Game.save.chips = Game.save.chips + 1000; Game.saveNow()
+  elseif k == "f4" then
+    local cur = scene.current()
+    if scene.currentName() == "run" and cur.t < cur.length - 10 then cur.t = cur.length - 10 end
+  elseif k == "f5" then debug.overlay = not debug.overlay
+  elseif k == "f12" then
+    local now = love.timer.getTime()
+    if now <= resetArmedUntil then
+      Game.save = save.defaults(); Game.saveNow(); resetArmedUntil = -1
+      debug.message, debug.messageUntil = "SAVE RESET", now + 2
+      scene.switch("menu")
+    else
+      resetArmedUntil = now + 2
+      debug.message, debug.messageUntil = "Press F12 again to reset save", now + 2
+    end
+  else return false end
+  return true
+end
+
+function debug.draw()
+  love.graphics.setFont(Game.fonts.small)
+  local flags = {}
+  if debug.god then flags[#flags + 1] = "GOD" end
+  if debug.timeScale ~= 1 then flags[#flags + 1] = "x" .. debug.timeScale end
+  if #flags > 0 then colors.set("o"); love.graphics.printf(table.concat(flags, " "), 0, 350, 636, "right") end
+  if debug.message and love.timer.getTime() < debug.messageUntil then
+    colors.set("y"); love.graphics.printf(debug.message, 0, 330, 640, "center")
+  end
+  if debug.overlay then
+    local cur = scene.current()
+    local lines = { "FPS " .. love.timer.getFPS() }
+    if scene.currentName() == "run" and cur.enemies then
+      lines[#lines + 1] = "enemies " .. #cur.enemies.pool.live
+      lines[#lines + 1] = "cards " .. #cur.cards.pool.live
+      if cur.chips then lines[#lines + 1] = "chips " .. #cur.chips.pool.live end
+    end
+    colors.set("k", 0.7); love.graphics.rectangle("fill", 4, 30, 90, #lines * 10 + 4)
+    colors.set("o")
+    for i, l in ipairs(lines) do love.graphics.print(l, 8, 22 + i * 10) end
+  end
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
+return debug

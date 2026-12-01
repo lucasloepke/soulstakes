@@ -1,0 +1,93 @@
+io.stdout:setvbuf("no")
+local viewport = require("src.core.viewport")
+local scene = require("src.core.scene")
+local input = require("src.core.input")
+local devshot = require("src.devshot")
+local sprites = require("src.gfx.sprites")
+local save = require("src.save")
+local debugTools = require("src.debug")
+
+Game = { fonts = {}, debug = debugTools }
+function Game.saveNow() save.write(Game.fs, Game.save) end
+
+local canvas, view
+
+local function resize(w, h) view = viewport.compute(w, h) end
+
+-- Scenes registered at load (src/scenes/<name>.lua).
+local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko" }
+
+function love.load(args)
+  devshot.parse(args or {})
+  devshot.install()
+  love.graphics.setDefaultFilter("nearest", "nearest")
+  love.graphics.setLineStyle("rough")
+  canvas = love.graphics.newCanvas(viewport.W, viewport.H)
+  Game.fonts.small = love.graphics.newFont(8, "mono")
+  Game.fonts.normal = love.graphics.newFont(12, "mono")
+  Game.fonts.big = love.graphics.newFont(24, "mono")
+  for _, f in pairs(Game.fonts) do f:setFilter("nearest", "nearest") end
+  love.graphics.setFont(Game.fonts.normal)
+  sprites.load()
+  resize(love.graphics.getDimensions())
+  Game.fs = save.loveFs()
+  Game.save = save.load(Game.fs)
+  for _, name in ipairs(SCENES) do scene.register(name, require("src.scenes." .. name)) end
+  scene.switch(devshot.scene or "menu")
+end
+
+function love.resize(w, h) resize(w, h) end
+
+function love.update(dt)
+  dt = math.min(dt, 1 / 20)
+  devshot.update(dt)
+  local a = input.stickAction()
+  if a then scene.dispatch("action", a) end
+  scene.dispatch("update", dt)
+end
+
+function love.draw()
+  resize(love.graphics.getDimensions()) -- cheap; keeps layout right even if a resize event is missed
+  love.graphics.setCanvas(canvas)
+  love.graphics.clear(0.055, 0.027, 0.035, 1)
+  love.graphics.setColor(1, 1, 1, 1)
+  scene.dispatch("draw")
+  debugTools.draw()
+  love.graphics.setCanvas()
+  love.graphics.clear(0, 0, 0, 1)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(canvas, view.ox, view.oy, 0, view.scale, view.scale)
+end
+
+function love.keypressed(key)
+  if key == "f11" or (key == "return" and love.keyboard.isDown("lalt", "ralt")) then
+    love.window.setFullscreen(not love.window.getFullscreen())
+    resize(love.graphics.getDimensions())
+    return
+  end
+  if debugTools.keypressed(key) then return end
+  scene.dispatch("keypressed", key)
+  local a = input.menuAction("key", key)
+  if a then scene.dispatch("action", a) end
+end
+
+function love.gamepadpressed(j, button)
+  scene.dispatch("gamepadpressed", j, button)
+  local a = input.menuAction("pad", button)
+  if a then scene.dispatch("action", a) end
+end
+
+function love.mousemoved(x, y)
+  local vx, vy = viewport.toVirtual(view, x, y)
+  scene.dispatch("mousemoved", vx, vy)
+end
+
+function love.mousepressed(x, y, b)
+  local vx, vy = viewport.toVirtual(view, x, y)
+  scene.dispatch("mousepressed", vx, vy, b)
+end
+
+function love.quit()
+  scene.dispatch("quit")
+  Game.saveNow()
+end
