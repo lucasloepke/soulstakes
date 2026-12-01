@@ -10,6 +10,8 @@ local player = require("src.run.player")
 local projectiles = require("src.run.projectiles")
 local hud = require("src.run.hud")
 local pause = require("src.run.pause")
+local chips = require("src.run.chips")
+local card_pick = require("src.run.card_pick")
 
 local run = {}
 
@@ -36,10 +38,12 @@ function run:enter()
   self.player = player.new(self.stats)
   self.enemies = enemies.newManager(self.rng)
   self.cards = projectiles.new()
+  self.chips = chips.newManager(self.rng)
+  self.owed, self.picking = 0, nil
   self.pauseMenu = pause.new(self)
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
-    for i = 1, stress do self.enemies:spawn(i % 2 == 0 and "imp_walker" or "imp_swayer", (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 50) end
+    for i = 1, stress do self.enemies:spawn(i % 2 == 0 and "imp_walker" or "imp_swayer", (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 1) end
   end
 end
 
@@ -50,7 +54,24 @@ function run:finish(result)
     weaponLevel = self.deal.weaponLevel, quitToMenu = self.quitToMenu })
 end
 
-function run:onKill(e) self.kills = self.kills + 1 end
+function run:onKill(e)
+  self.kills = self.kills + 1
+  self.chips:drop(e.x, e.y, e.def.chip, chips.dropCount(self.stats.chipMult, self.rng))
+end
+
+function run:onCollect(value)
+  self.haul = self.haul + value
+  self.owed = self.owed + deal.addChips(self.deal, value)
+end
+
+function run:openDeal()
+  self.owed = self.owed - 1
+  self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
+    deal.apply(self.deal, card, self)
+    self:recompute()
+    self.picking = nil
+  end)
+end
 
 function run:onFallback(card)
   if card.hp then self.player.hp = math.min(self.player.maxHp, self.player.hp + card.hp) end
@@ -60,12 +81,15 @@ end
 function run:update(dt)
   if self.paused then self.pauseMenu.list:update(dt) return end
   if self.ended then return end
+  if self.picking then card_pick.update(self.picking, dt) return end
+  if self.owed > 0 then self:openDeal() return end
   dt = dt * (debugFlags().timeScale or 1)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
   self.enemies:update(dt, self.t, p)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end)
+  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v) self:onCollect(v) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
   for i = 1, #cand do
@@ -81,11 +105,17 @@ end
 
 function run:action(a)
   if a == "back" or a == "pause" then self.paused = not self.paused return end
-  if self.paused then self.pauseMenu.list:action(a) end
+  if self.paused then self.pauseMenu.list:action(a) return end
+  if self.picking then card_pick.action(self.picking, a) end
 end
 
-function run:mousemoved(x, y) if self.paused then self.pauseMenu.list:hover(x, y) end end
-function run:mousepressed(x, y, b) if self.paused and b == 1 then self.pauseMenu.list:click(x, y) end end
+function run:mousemoved(x, y)
+  if self.paused then self.pauseMenu.list:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
+end
+function run:mousepressed(x, y, b)
+  if b ~= 1 then return end
+  if self.paused then self.pauseMenu.list:click(x, y) elseif self.picking then card_pick.click(self.picking, x, y) end
+end
 
 function run:draw()
   local p = self.player
@@ -97,6 +127,7 @@ function run:draw()
   local x0, y0 = math.floor(camX / 16) * 16, math.floor(camY / 16) * 16
   for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
   love.graphics.setColor(1, 1, 1, 1)
+  self.chips:draw(sprites)
   self.enemies:draw(sprites)
   player.draw(p, sprites)
   self.cards:draw(sprites)
@@ -106,6 +137,7 @@ function run:draw()
   love.graphics.rectangle("fill", 0, 0, 640, 20); love.graphics.rectangle("fill", 0, 340, 640, 20)
   love.graphics.setColor(1, 1, 1, 1)
   hud.draw(self)
+  if self.picking then card_pick.draw(self.picking) end
   if self.paused then pause.draw(self.pauseMenu) end
 end
 
