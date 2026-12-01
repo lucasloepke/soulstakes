@@ -316,4 +316,12 @@ return {
     ".kRwwRk.",
     "..kkkk..",
   }},
+  bullet = { rows = {
+    ".RRRR.",
+    "RooooR",
+    "RoyyoR",
+    "RoyyoR",
+    "RooooR",
+    ".RRRR.",
+  }},
 }

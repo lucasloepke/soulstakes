@@ -1,6 +1,6 @@
 local sprites = require("data.sprites")
 local palette = require("data.palette")
-local expected = { imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10, icon_deck = 16, icon_sleight = 16, icon_pockets = 16, hellhound = 20, ghost = 20, skeleton = 24, wraith = 24, demon = 32, chip_green = 8, chip_blue = 8, chip_red = 8 }
+local expected = { imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10, icon_deck = 16, icon_sleight = 16, icon_pockets = 16, hellhound = 20, ghost = 20, skeleton = 24, wraith = 24, demon = 32, chip_green = 8, chip_blue = 8, chip_red = 8, bullet = 6 }
 return {
   all_expected_sprites_exist_with_right_size = function()
     for name, size in pairs(expected) do

@@ -12,6 +12,7 @@ local hud = require("src.run.hud")
 local pause = require("src.run.pause")
 local chips = require("src.run.chips")
 local card_pick = require("src.run.card_pick")
+local bullets = require("src.run.bullets")
 
 local run = {}
 
@@ -39,6 +40,7 @@ function run:enter()
   self.enemies = enemies.newManager(self.rng)
   self.cards = projectiles.new()
   self.chips = chips.newManager(self.rng)
+  self.bullets = bullets.new()
   self.owed, self.picking = 0, nil
   self.pauseMenu = pause.new(self)
   local stress = require("src.devshot").stress
@@ -93,7 +95,12 @@ function run:update(dt)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
-  self.enemies:update(dt, self.t, p)
+  self.enemies:update(dt, self.t, p, function(e)
+    local sh = e.stats.shoot
+    local vx, vy = bullets.aim(e.x, e.y, p.x, p.y, sh.speed)
+    self.bullets:fire(e.x, e.y, vx, vy, sh.damage)
+  end)
+  self.bullets:update(dt, p, debugFlags().god)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end)
   self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp) self:onCollect(v, xp) end)
   -- contact damage
@@ -141,6 +148,7 @@ function run:draw()
   self.enemies:draw(sprites)
   player.draw(p, sprites)
   self.cards:draw(sprites)
+  self.bullets:draw(sprites)
   love.graphics.pop()
   -- candle-light vignette
   love.graphics.setColor(0, 0, 0, 0.35)

@@ -3,6 +3,7 @@ local pool = require("src.core.pool")
 local spatial_hash = require("src.core.spatial_hash")
 local defs = require("data.enemies")
 local spawner = require("src.game.spawner")
+local bullets = require("src.run.bullets")
 
 local enemies = {}
 
@@ -66,7 +67,8 @@ function Manager:spawn(kind, x, y, hpMult)
   return e
 end
 
-function Manager:update(dt, t, player)
+-- onShoot(e) is called when a shooter within range is ready to fire.
+function Manager:update(dt, t, player, onShoot)
   -- spawning
   self.spawnAcc = self.spawnAcc + spawner.rate(t) * dt
   while self.spawnAcc >= 1 do
@@ -87,6 +89,7 @@ function Manager:update(dt, t, player)
     e.kbx, e.kby = 0, 0
     e.facing = (px < e.x) and -1 or 1
     local dx, dy = e.x - px, e.y - py
+    if e.shootT and bullets.shooterReady(e, dt) and onShoot and dx * dx + dy * dy <= 300 * 300 then onShoot(e) end
     if dx * dx + dy * dy > 500 * 500 then e.x, e.y = spawner.position(px, py, self.rng) end
   end)
   -- rebuild hash, then light separation
