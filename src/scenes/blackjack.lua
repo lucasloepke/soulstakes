@@ -1,0 +1,205 @@
+-- The blackjack table: bet chips to make a weapon start runs at a higher level.
+local scene = require("src.core.scene")
+local cfg = require("data.blackjack")
+local rules = require("src.blackjack.rules")
+local bj = require("src.blackjack.table")
+local weapons = require("data.weapons")
+local sprites = require("src.gfx.sprites")
+local menu_list = require("src.ui.menu_list")
+local chip_counter = require("src.ui.chip_counter")
+local backdrop = require("src.ui.backdrop")
+local colors = require("src.ui.colors")
+local grace = require("src.ui.grace")
+
+local blackjack = {}
+local WEAPON = "deck"
+local EXIT = "menu" -- becomes "casino" once the casino room exists
+local REVEAL_EVERY = 0.35
+local CW, CH = 28, 40
+local RANKS = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" }
+local RESULTS = {
+  win = { "WIN!", "y" }, natural = { "BLACKJACK!", "y" }, push = { "PUSH", "w" },
+  lose = { "LOSE", "R" }, surrender = { "SURRENDERED", "G" },
+}
+
+function blackjack:enter()
+  self.t, self.hand, self.paid, self.result = 0, nil, 0, nil
+  self.grace = grace.new(0.3)
+  self.pop = 0
+  self:buildMenu()
+end
+
+local function level() return Game.save.startLevels[WEAPON] or 1 end
+
+function blackjack:buildMenu()
+  local items
+  if self.hand and self.hand.phase == "player" then
+    items = {
+      { label = "Hit", onConfirm = function() rules.hit(self.hand); self:afterAction() end },
+      { label = "Stand", onConfirm = function() rules.stand(self.hand); self:afterAction() end },
+      { label = "Double", onConfirm = function() self.paid = bj.doDouble(Game.save, self.paid); rules.double(self.hand); Game.saveNow(); self:afterAction() end,
+        enabled = function() return bj.canDouble(Game.save, self.hand, self.paid) end, hint = "Need " .. self.paid .. " chips" },
+      { label = "Surrender", onConfirm = function() rules.surrender(self.hand); self:afterAction() end,
+        enabled = function() return rules.canSurrender(self.hand) end },
+    }
+  else
+    local ok, why = bj.canWager(Game.save, WEAPON)
+    items = {
+      { label = "Deal", onConfirm = function() self:deal() end, enabled = function() return (bj.canWager(Game.save, WEAPON)) end,
+        hint = why == "cap" and "Max level" or ("Need " .. bj.stake(Game.save) .. " chips") },
+      { label = "Back", onConfirm = function() scene.switch(EXIT) end },
+    }
+  end
+  self.list = menu_list.new(items, { x = 452, y = 232, width = 150 })
+end
+
+function blackjack:deal()
+  local ok, paid = bj.begin(Game.save, WEAPON)
+  if not ok then return end
+  Game.saveNow()
+  self.paid, self.result, self.settled = paid, nil, false
+  self.hand = rules.deal(rules.newDeck(love.math.random))
+  self.shown = 1 -- dealer cards face up
+  self.revealT = REVEAL_EVERY
+  self.grace = grace.new(0.3)
+  self:afterAction()
+end
+
+-- Called after every action; rebuilds the menu and, once the hand is over, starts the dealer reveal.
+function blackjack:afterAction()
+  if self.hand.phase == "done" and self.hand.outcome == "surrender" then self.shown = #self.hand.dealer end
+  self:buildMenu()
+  if self.hand.phase == "done" then self.list.items = {} end -- no buttons while the dealer reveals
+end
+
+function blackjack:settle()
+  if self.settled then return end
+  self.settled = true
+  local h = self.hand
+  local gained = bj.settle(Game.save, WEAPON, h.outcome, self.paid)
+  Game.saveNow()
+  local r = RESULTS[h.outcome]
+  local sub = ""
+  if gained > 0 then sub = "+" .. gained .. (gained == 1 and " LEVEL" or " LEVELS"); self.pop = 0.6
+  elseif h.outcome == "push" then sub = "Stake returned"
+  elseif h.outcome == "surrender" then sub = "Half the stake back"
+  elseif rules.value(h.player) > 21 then r = { "BUST", "R" } end
+  self.result = { text = r[1], color = r[2], sub = sub, t = 0 }
+  self.hand.phase = "settled"
+  self:buildMenu()
+end
+
+function blackjack:update(dt)
+  self.t = self.t + dt
+  self.grace:update(dt)
+  self.list:update(dt)
+  self.pop = math.max(0, self.pop - dt)
+  if self.result then self.result.t = self.result.t + dt end
+  local h = self.hand
+  if h and h.phase == "done" then
+    self.revealT = self.revealT - dt
+    if self.revealT <= 0 then
+      if self.shown < #h.dealer then self.shown = self.shown + 1; self.revealT = REVEAL_EVERY
+      else self:settle() end
+    end
+  end
+end
+
+function blackjack:action(a)
+  if a == "back" then
+    if not self.hand or self.hand.phase == "settled" then scene.switch(EXIT) end
+    return
+  end
+  if a == "confirm" and not self.grace:ready() then return end
+  self.list:action(a)
+end
+
+function blackjack:mousemoved(x, y) self.list:hover(x, y) end
+function blackjack:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
+
+-- Leaving or quitting never loses a paid stake: finish the hand and settle it.
+function blackjack:leave()
+  local h = self.hand
+  if h and h.phase ~= "settled" then rules.autoFinish(h); self:settle() end
+end
+blackjack.quit = blackjack.leave
+
+local function drawCard(c, x, y, hidden)
+  colors.set("k"); love.graphics.rectangle("fill", x + 2, y + 2, CW, CH, 3, 3)
+  if hidden then
+    colors.set("r"); love.graphics.rectangle("fill", x, y, CW, CH, 3, 3)
+    colors.set("y")
+    for i = 0, 3 do love.graphics.rectangle("line", x + 4.5 + i * 2, y + 4.5 + i * 3, CW - 9 - i * 4, CH - 9 - i * 6) end
+  else
+    colors.set("w"); love.graphics.rectangle("fill", x, y, CW, CH, 3, 3)
+    local red = c.suit == "h" or c.suit == "d"
+    colors.set(red and "R" or "k")
+    love.graphics.setFont(Game.fonts.normal)
+    love.graphics.print(RANKS[c.rank], x + 3, y + 1)
+    love.graphics.setColor(1, 1, 1, 1)
+    sprites.draw("suit_" .. c.suit, x + CW / 2, y + CH / 2 + 4, { sx = 2 })
+  end
+  colors.set("k"); love.graphics.rectangle("line", x + 0.5, y + 0.5, CW - 1, CH - 1, 3, 3)
+end
+
+local function drawHand(cards, x, y, shownCount)
+  for i, c in ipairs(cards) do drawCard(c, x + (i - 1) * 32, y, i > shownCount) end
+end
+
+function blackjack:draw()
+  backdrop.draw(self.t)
+  -- felt table
+  colors.set("n"); love.graphics.rectangle("fill", 14, 30, 410, 310, 20, 20)
+  colors.set("r"); love.graphics.rectangle("fill", 22, 38, 394, 294, 16, 16)
+  colors.set("y", 0.5); love.graphics.rectangle("line", 30.5, 46.5, 377, 277, 12, 12)
+  love.graphics.setFont(Game.fonts.small)
+  if not self.result then colors.set("y", 0.7); love.graphics.printf("DEALER STANDS ON 17  -  WINS PAY IN LEVELS", 22, 176, 394, "center") end
+  local h = self.hand
+  love.graphics.setFont(Game.fonts.normal)
+  if h then
+    local shown = h.phase == "player" and 1 or self.shown
+    drawHand(h.dealer, 48, 70, shown)
+    drawHand(h.player, 48, 220, #h.player)
+    local visible = {}
+    for i = 1, math.min(shown, #h.dealer) do visible[i] = h.dealer[i] end
+    local dv = rules.value(visible)
+    local pv, soft = rules.value(h.player)
+    colors.set("w")
+    love.graphics.print("Dealer: " .. dv, 48, 52)
+    love.graphics.print("You: " .. pv .. (soft and pv < 21 and " (soft)" or "") .. (h.doubled and "  DOUBLED" or ""), 48, 202)
+  else
+    colors.set("G"); love.graphics.printf("Place your bet.", 22, 140, 394, "center")
+  end
+  if self.result then
+    local r = self.result
+    local s = 1 + math.max(0, 0.3 - r.t)
+    love.graphics.setFont(Game.fonts.big)
+    colors.set("k", 0.6); love.graphics.rectangle("fill", 22, 140, 394, 52)
+    colors.set(r.color); love.graphics.printf(r.text, 22, 146, 394, "center")
+    love.graphics.setFont(Game.fonts.normal)
+    colors.set("w"); love.graphics.printf(r.sub, 22, 174, 394, "center")
+  end
+  -- right panel
+  love.graphics.setFont(Game.fonts.big)
+  colors.set("y"); love.graphics.printf("BLACKJACK", 430, 34, 200, "center")
+  love.graphics.setColor(1, 1, 1, 1)
+  sprites.draw(weapons.deck.icon, 470, 98, { sx = 2 + self.pop })
+  love.graphics.setFont(Game.fonts.normal)
+  colors.set("w"); love.graphics.print(weapons.deck.name, 494, 84)
+  colors.set(self.pop > 0 and "y" or "G")
+  love.graphics.print("Starts at Lv " .. level() .. "  (max " .. cfg.levelCap .. ")", 494, 100)
+  colors.set("w")
+  local stakeText = h and h.phase ~= "settled" and ("Bet: " .. self.paid .. " chips") or ("Stake: " .. bj.stake(Game.save) .. " chips")
+  love.graphics.printf(stakeText, 430, 134, 200, "center")
+  love.graphics.setFont(Game.fonts.small)
+  colors.set("G")
+  love.graphics.printf("Win: +1 start level\nBlackjack: +2   Push: stake back\nSurrender: half back", 430, 156, 200, "center")
+  if Game.save.blackjack.lossStreak >= cfg.pityAfter then
+    colors.set("y"); love.graphics.printf("Lucky streak: next win +2", 430, 206, 200, "center")
+  end
+  love.graphics.setColor(1, 1, 1, 1)
+  self.list:draw()
+  chip_counter.draw(632, 8, Game.save.chips)
+end
+
+return blackjack

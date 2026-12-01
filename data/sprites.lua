@@ -324,4 +324,8 @@ return {
     "RooooR",
     ".RRRR.",
   }},
+  suit_h = { rows = { ".R.R.", "RRRRR", "RRRRR", ".RRR.", "..R.." } },
+  suit_d = { rows = { "..R..", ".RRR.", "RRRRR", ".RRR.", "..R.." } },
+  suit_s = { rows = { "..k..", ".kkk.", "kkkkk", "..k..", ".kkk." } },
+  suit_c = { rows = { "..k..", ".kkk.", "kkkkk", "k.k.k", ".kkk." } },
 }

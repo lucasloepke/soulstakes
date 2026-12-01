@@ -15,7 +15,7 @@ local canvas, view
 local function resize(w, h) view = viewport.compute(w, h) end
 
 -- Scenes registered at load (src/scenes/<name>.lua).
-local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko" }
+local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack" }
 
 function love.load(args)
   devshot.parse(args or {})
