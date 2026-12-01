@@ -38,7 +38,8 @@ function blackjack:buildMenu()
       { label = "Hit", onConfirm = function() rules.hit(self.hand); self:afterAction() end },
       { label = "Stand", onConfirm = function() rules.stand(self.hand); self:afterAction() end },
       { label = "Double", onConfirm = function() self.paid = bj.doDouble(Game.save, self.paid); rules.double(self.hand); Game.saveNow(); self:afterAction() end,
-        enabled = function() return bj.canDouble(Game.save, self.hand, self.paid) end, hint = "Need " .. self.paid .. " chips" },
+        enabled = function() return bj.canDouble(Game.save, self.hand, self.paid) end,
+        hint = rules.canDouble(self.hand) and ("Need " .. self.paid .. " chips") or nil },
       { label = "Surrender", onConfirm = function() rules.surrender(self.hand); self:afterAction() end,
         enabled = function() return rules.canSurrender(self.hand) end },
     }
@@ -87,6 +88,7 @@ function blackjack:settle()
   self.result = { text = r[1], color = r[2], sub = sub, t = 0 }
   self.hand.phase = "settled"
   self:buildMenu()
+  self.grace = grace.new(0.4) -- a confirm mashed through the reveal must not deal (and pay for) the next hand
 end
 
 function blackjack:update(dt)
@@ -110,6 +112,7 @@ function blackjack:action(a)
     if not self.hand or self.hand.phase == "settled" then scene.switch(EXIT) end
     return
   end
+  if self.hand and self.hand.phase == "done" then return end -- dealer is revealing; no buttons
   if a == "confirm" and not self.grace:ready() then return end
   self.list:action(a)
 end
