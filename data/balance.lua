@@ -1,0 +1,8 @@
+return {
+  runLength = 300, deathKeep = 0.5,
+  player = { hp = 100, speed = 110, radius = 6, iframes = 0.5 },
+  magnet = { radius = 24, pullSpeed = 300 },
+  luck = { base = 5, perLevel = 4 },   -- chips needed for the next pick = base + perLevel * picksSoFar
+  fallbacks = { { id = "small_fortune", chips = 10 }, { id = "heal", hp = 30 } },
+  passiveSlots = 1,
+}
