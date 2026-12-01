@@ -1,0 +1,112 @@
+-- One run: survive 5 minutes against the swarm.
+local scene = require("src.core.scene")
+local balance = require("data.balance")
+local sprites = require("src.gfx.sprites")
+local stats = require("src.game.stats")
+local weapon_stats = require("src.game.weapon_stats")
+local deal = require("src.game.deal")
+local enemies = require("src.run.enemies")
+local player = require("src.run.player")
+local projectiles = require("src.run.projectiles")
+local hud = require("src.run.hud")
+local pause = require("src.run.pause")
+
+local run = {}
+
+local function debugFlags() return Game.debug or { god = false, timeScale = 1 } end
+
+function run:recompute()
+  self.stats = stats.compute(Game.save.upgrades, self.deal.passives)
+  self.weapon = weapon_stats.deck(self.deal.weaponLevel, self.stats)
+  local p = self.player
+  if p then
+    local gained = self.stats.maxHp - p.maxHp
+    p.maxHp, p.speed = self.stats.maxHp, self.stats.speed
+    p.hp = math.min(p.maxHp, p.hp + math.max(0, gained))
+  end
+end
+
+function run:enter()
+  self.rng = love.math.random
+  self.t, self.length, self.kills, self.haul = 0, balance.runLength, 0, 0
+  self.ended, self.paused, self.quitToMenu = nil, false, false
+  self.deal = deal.newState()
+  self.player = nil
+  self:recompute()
+  self.player = player.new(self.stats)
+  self.enemies = enemies.newManager(self.rng)
+  self.cards = projectiles.new()
+  self.pauseMenu = pause.new(self)
+  local stress = require("src.devshot").stress
+  if stress then -- dev: fill the screen to check performance
+    for i = 1, stress do self.enemies:spawn(i % 2 == 0 and "imp_walker" or "imp_swayer", (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 50) end
+  end
+end
+
+function run:finish(result)
+  if self.ended then return end
+  self.ended = result
+  scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = math.min(self.t, self.length),
+    weaponLevel = self.deal.weaponLevel, quitToMenu = self.quitToMenu })
+end
+
+function run:onKill(e) self.kills = self.kills + 1 end
+
+function run:onFallback(card)
+  if card.hp then self.player.hp = math.min(self.player.maxHp, self.player.hp + card.hp) end
+  if card.chips then self.haul = self.haul + card.chips end
+end
+
+function run:update(dt)
+  if self.paused then self.pauseMenu.list:update(dt) return end
+  if self.ended then return end
+  dt = dt * (debugFlags().timeScale or 1)
+  self.t = self.t + dt
+  local p = self.player
+  player.update(p, dt)
+  self.enemies:update(dt, self.t, p)
+  self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end)
+  -- contact damage
+  local cand = self.enemies:query(p.x, p.y, p.radius + 8)
+  for i = 1, #cand do
+    local e = cand[i]
+    if not e._dead then
+      local dx, dy, r = e.x - p.x, e.y - p.y, e.radius + p.radius
+      if dx * dx + dy * dy <= r * r then player.hurt(p, e.def.damage, debugFlags().god) end
+    end
+  end
+  if p.hp <= 0 then self:finish("died") return end
+  if self.t >= self.length then self:finish("won") return end
+end
+
+function run:action(a)
+  if a == "back" or a == "pause" then self.paused = not self.paused return end
+  if self.paused then self.pauseMenu.list:action(a) end
+end
+
+function run:mousemoved(x, y) if self.paused then self.pauseMenu.list:hover(x, y) end end
+function run:mousepressed(x, y, b) if self.paused and b == 1 then self.pauseMenu.list:click(x, y) end end
+
+function run:draw()
+  local p = self.player
+  local camX, camY = math.floor(p.x - 320 + 0.5), math.floor(p.y - 180 + 0.5)
+  love.graphics.push()
+  love.graphics.translate(-camX, -camY)
+  -- floor
+  love.graphics.setColor(0.8, 0.8, 0.8, 1)
+  local x0, y0 = math.floor(camX / 16) * 16, math.floor(camY / 16) * 16
+  for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
+  love.graphics.setColor(1, 1, 1, 1)
+  self.enemies:draw(sprites)
+  player.draw(p, sprites)
+  self.cards:draw(sprites)
+  love.graphics.pop()
+  -- candle-light vignette
+  love.graphics.setColor(0, 0, 0, 0.35)
+  love.graphics.rectangle("fill", 0, 0, 640, 20); love.graphics.rectangle("fill", 0, 340, 640, 20)
+  love.graphics.setColor(1, 1, 1, 1)
+  hud.draw(self)
+  if self.paused then pause.draw(self.pauseMenu) end
+end
+
+return run

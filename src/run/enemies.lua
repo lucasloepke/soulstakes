@@ -1,0 +1,138 @@
+-- Enemy swarm: pure helpers (nearest, velocity) + a manager that uses a pool and spatial hash.
+local pool = require("src.core.pool")
+local spatial_hash = require("src.core.spatial_hash")
+local defs = require("data.enemies")
+local spawner = require("src.game.spawner")
+
+local enemies = {}
+
+-- Up to n live enemies closest to (x, y), nearest first, optionally within maxDist.
+function enemies.nearest(list, x, y, n, maxDist)
+  local best = {}
+  local maxD2 = maxDist and maxDist * maxDist or math.huge
+  for i = 1, #list do
+    local o = list[i]
+    if not o._dead then
+      local dx, dy = o.x - x, o.y - y
+      local d2 = dx * dx + dy * dy
+      if d2 <= maxD2 then
+        if #best < n then best[#best + 1] = { o, d2 }
+        elseif d2 < best[#best][2] then best[#best] = { o, d2 } else goto continue end
+        table.sort(best, function(a, b) return a[2] < b[2] end)
+      end
+    end
+    ::continue::
+  end
+  local out = {}
+  for i = 1, #best do out[i] = best[i][1] end
+  return out
+end
+
+-- Velocity of an enemy of type def at (x, y) chasing (px, py), with sway as a side-to-side oscillation.
+function enemies.velocity(def, x, y, px, py, age)
+  local dx, dy = px - x, py - y
+  local len = math.sqrt(dx * dx + dy * dy)
+  if len < 1e-6 then return 0, 0 end
+  dx, dy = dx / len, dy / len
+  local vx, vy = dx * def.speed, dy * def.speed
+  if def.sway then
+    local w = 2 * math.pi * def.sway.freq
+    local side = def.sway.amp * w * math.cos(w * age) -- derivative of amp*sin(w*age)
+    vx, vy = vx - dy * side, vy + dx * side
+  end
+  return vx, vy
+end
+
+local Manager = {}
+Manager.__index = Manager
+
+function enemies.newManager(rng)
+  return setmetatable({
+    pool = pool.new(function() return {} end),
+    hash = spatial_hash.new(32),
+    rng = rng, spawnAcc = 0, scratch = {},
+  }, Manager)
+end
+
+function Manager:spawn(kind, x, y, hpMult)
+  local def = defs[kind]
+  local e = self.pool:get()
+  e.kind, e.def = kind, def
+  e.x, e.y, e.radius = x, y, def.radius
+  e.hp = def.hp * hpMult
+  e.age = self.rng() * 10
+  e.flash, e.kbx, e.kby = 0, 0, 0
+  return e
+end
+
+function Manager:update(dt, t, player)
+  -- spawning
+  self.spawnAcc = self.spawnAcc + spawner.rate(t) * dt
+  while self.spawnAcc >= 1 do
+    self.spawnAcc = self.spawnAcc - 1
+    if #self.pool.live < defs.spawn.maxAlive then
+      local x, y = spawner.position(player.x, player.y, self.rng)
+      self:spawn(spawner.pickKind(self.rng), x, y, spawner.hpMult(t))
+    end
+  end
+  -- movement
+  local px, py = player.x, player.y
+  self.pool:each(function(e)
+    e.age = e.age + dt
+    e.flash = math.max(0, e.flash - dt)
+    local vx, vy = enemies.velocity(e.def, e.x, e.y, px, py, e.age)
+    e.x = e.x + vx * dt + e.kbx
+    e.y = e.y + vy * dt + e.kby
+    e.kbx, e.kby = 0, 0
+    e.facing = (px < e.x) and -1 or 1
+    local dx, dy = e.x - px, e.y - py
+    if dx * dx + dy * dy > 500 * 500 then e.x, e.y = spawner.position(px, py, self.rng) end
+  end)
+  -- rebuild hash, then light separation
+  local hash = self.hash
+  hash:clear()
+  self.pool:each(function(e) hash:insert(e) end)
+  local scratch = self.scratch
+  self.pool:each(function(e)
+    for i = #scratch, 1, -1 do scratch[i] = nil end
+    hash:query(e.x, e.y, e.radius * 2, scratch)
+    for i = 1, #scratch do
+      local o = scratch[i]
+      if o ~= e and not o._dead then
+        local dx, dy = e.x - o.x, e.y - o.y
+        local d2, min = dx * dx + dy * dy, e.radius + o.radius
+        if d2 < min * min and d2 > 1e-6 then
+          local d = math.sqrt(d2)
+          local push = (min - d) * 0.25
+          e.x, e.y = e.x + dx / d * push, e.y + dy / d * push
+        end
+      end
+    end
+  end)
+end
+
+-- Candidates near (x, y) within r (may include false positives).
+function Manager:query(x, y, r)
+  local scratch = self.scratch
+  for i = #scratch, 1, -1 do scratch[i] = nil end
+  return self.hash:query(x, y, r, scratch)
+end
+
+function Manager:hit(e, damage, fromX, fromY)
+  e.hp = e.hp - damage
+  e.flash = 0.08
+  local dx, dy = e.x - fromX, e.y - fromY
+  local d = math.sqrt(dx * dx + dy * dy)
+  if d > 1e-6 then e.kbx, e.kby = dx / d * 2, dy / d * 2 end
+  if e.hp <= 0 then self.pool:release(e) return true end
+  return false
+end
+
+function Manager:draw(sprites)
+  self.pool:each(function(e)
+    local bob = math.sin(e.age * 8) * 0.6
+    sprites.draw(e.def.sprite, e.x, e.y + bob, { sx = e.facing or 1, flash = e.flash > 0 })
+  end)
+end
+
+return enemies

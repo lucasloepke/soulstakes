@@ -5,8 +5,9 @@ local input = require("src.core.input")
 local devshot = require("src.devshot")
 local sprites = require("src.gfx.sprites")
 local save = require("src.save")
+local debugTools = require("src.debug")
 
-Game = { fonts = {} }
+Game = { fonts = {}, debug = debugTools }
 function Game.saveNow() save.write(Game.fs, Game.save) end
 
 local canvas, view
@@ -14,7 +15,7 @@ local canvas, view
 local function resize(w, h) view = viewport.compute(w, h) end
 
 -- Scenes registered at load (src/scenes/<name>.lua).
-local SCENES = { "gallery", "menu", "stats" }
+local SCENES = { "gallery", "menu", "stats", "run", "run_end" }
 
 function love.load(args)
   devshot.parse(args or {})
@@ -50,6 +51,7 @@ function love.draw()
   love.graphics.clear(0.055, 0.027, 0.035, 1)
   love.graphics.setColor(1, 1, 1, 1)
   scene.dispatch("draw")
+  debugTools.draw()
   love.graphics.setCanvas()
   love.graphics.clear(0, 0, 0, 1)
   love.graphics.setColor(1, 1, 1, 1)
@@ -61,6 +63,7 @@ function love.keypressed(key)
     love.window.setFullscreen(not love.window.getFullscreen())
     return
   end
+  if debugTools.keypressed(key) then return end
   scene.dispatch("keypressed", key)
   local a = input.menuAction("key", key)
   if a then scene.dispatch("action", a) end
