@@ -33,7 +33,7 @@ function run:enter()
   self.rng = love.math.random
   self.t, self.length, self.kills, self.haul = 0, balance.runLength, 0, 0
   self.ended, self.paused = nil, false
-  self.deal = deal.newState()
+  self.deal = deal.newState(Game.save.startLevels.deck)
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)

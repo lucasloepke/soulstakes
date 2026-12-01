@@ -28,7 +28,7 @@ function stats:draw()
   colors.set("y"); love.graphics.printf("STATS", 0, 24, 640, "center")
   love.graphics.setFont(Game.fonts.normal)
   local left = {
-    { "Runs", s.stats.runs }, { "Wins", s.stats.wins }, { "Best haul", s.stats.bestHaul }, { "Plinko balls", s.ballsBought },
+    { "Runs", s.stats.runs }, { "Wins", s.stats.wins }, { "Best haul", s.stats.bestHaul }, { "Plinko balls", s.ballsBought }, { "Blackjack wins", s.blackjack.wins }, { "Deck starts at", "Lv " .. s.startLevels.deck },
   }
   local right = {
     { "Damage", pct(u.damage) }, { "Fire rate", pct(u.fireRate) }, { "Area", pct(u.area) },
