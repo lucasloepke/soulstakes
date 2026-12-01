@@ -11,4 +11,13 @@ return {
   g = hex("7d7a80"), -- grey
   G = hex("b5b2b8"), -- light grey
   p = hex("4a2a4f"), -- smoke purple
+  s = hex("3a2024"), -- floor stone
+  v = hex("4f9a3a"), -- green tier
+  V = hex("8fd16a"), -- light green
+  b = hex("2f5fb8"), -- blue tier
+  B = hex("84aef0"), -- light blue
+  n = hex("4a2a18"), -- dark wood
+  N = hex("7a4a26"), -- wood
+  c = hex("3a1418"), -- carpet
+  C = hex("5c1f24"), -- carpet light
 }

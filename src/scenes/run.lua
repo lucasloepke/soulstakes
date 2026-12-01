@@ -130,7 +130,7 @@ function run:draw()
   love.graphics.push()
   love.graphics.translate(-camX, -camY)
   -- floor
-  love.graphics.setColor(0.8, 0.8, 0.8, 1)
+  love.graphics.setColor(1, 1, 1, 1)
   local x0, y0 = math.floor(camX / 16) * 16, math.floor(camY / 16) * 16
   for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
   love.graphics.setColor(1, 1, 1, 1)

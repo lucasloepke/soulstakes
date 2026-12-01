@@ -1,6 +1,6 @@
 local sprites = require("data.sprites")
 local palette = require("data.palette")
-local expected = { player = 32, imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10, icon_deck = 16, icon_sleight = 16, icon_pockets = 16 }
+local expected = { imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10, icon_deck = 16, icon_sleight = 16, icon_pockets = 16 }
 return {
   all_expected_sprites_exist_with_right_size = function()
     for name, size in pairs(expected) do
@@ -8,6 +8,14 @@ return {
       T.eq(#s.rows * (s.scale or 1), size, name .. " height")
       T.eq(#s.rows[1] * (s.scale or 1), size, name .. " width")
     end
+  end,
+  player_is_20x22_at_2x = function() local p = sprites.player; T.eq(p.scale, 2); T.eq(#p.rows, 22); T.eq(#p.rows[1], 20) end,
+  floor_is_brighter_but_still_dark = function()
+    local sum, n = 0, 0
+    for _, row in ipairs(sprites.floor.rows) do for c in row:gmatch(".") do
+      local col = palette[c]; if col then sum = sum + 0.2126 * col[1] + 0.7152 * col[2] + 0.0722 * col[3]; n = n + 1 end
+    end end
+    local lum = sum / n; T.ok(lum >= 0.09 and lum <= 0.2, "floor luminance " .. lum)
   end,
   every_loadout_item_has_an_icon_sprite = function()
     T.ok(sprites[require("data.weapons").deck.icon], "deck icon")
