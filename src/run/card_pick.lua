@@ -1,11 +1,12 @@
 -- The deal overlay: three cards side by side; pick one.
 local colors = require("src.ui.colors")
+local grace = require("src.ui.grace")
 local card_pick = {}
 local CW, CH, GAP = 120, 150, 20
 local PRESS = 0.12
 
 function card_pick.new(cards, onPick)
-  return { cards = cards, selected = 1, onPick = onPick, pressT = nil, t = 0 }
+  return { cards = cards, selected = 1, onPick = onPick, pressT = nil, t = 0, grace = grace.new(0.25) }
 end
 
 local function cardX(i) return 320 - (3 * CW + 2 * GAP) / 2 + (i - 1) * (CW + GAP) end
@@ -15,7 +16,7 @@ function card_pick.action(cp, a)
   if cp.pressT then return end
   if a == "left" or a == "up" then cp.selected = (cp.selected - 2) % #cp.cards + 1
   elseif a == "right" or a == "down" then cp.selected = cp.selected % #cp.cards + 1
-  elseif a == "confirm" then cp.pressT = PRESS end
+  elseif a == "confirm" and cp.grace:ready() then cp.pressT = PRESS end
 end
 
 function card_pick.indexAt(cp, x, y)
@@ -28,11 +29,12 @@ end
 function card_pick.hover(cp, x, y) if not cp.pressT then cp.selected = card_pick.indexAt(cp, x, y) or cp.selected end end
 function card_pick.click(cp, x, y)
   local i = card_pick.indexAt(cp, x, y)
-  if i and not cp.pressT then cp.selected = i; cp.pressT = PRESS end
+  if i and not cp.pressT and cp.grace:ready() then cp.selected = i; cp.pressT = PRESS end
 end
 
 function card_pick.update(cp, dt)
   cp.t = cp.t + dt
+  cp.grace:update(dt)
   if cp.pressT then
     cp.pressT = cp.pressT - dt
     if cp.pressT <= 0 then cp.pressT = nil; cp.onPick(cp.cards[cp.selected]) end

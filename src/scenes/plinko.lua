@@ -7,6 +7,7 @@ local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
+local grace = require("src.ui.grace")
 
 local plinko = {}
 local BX, BY = 96, 46          -- board origin on screen
@@ -14,6 +15,7 @@ local DROPPER_SPEED = 120
 
 function plinko:enter()
   self.t = 0
+  self.grace = grace.new(0.3) -- the click/press that opened the table must not buy a ball
   self.board = board.new(cfg, BX, BY)
   self.minX, self.maxX = cfg.dropMin, cfg.dropMax
   self.dropX = self.board.width / 2
@@ -36,6 +38,7 @@ end
 
 function plinko:update(dt)
   self.t = self.t + dt
+  self.grace:update(dt)
   self.list:update(dt)
   local dx = 0
   if love.keyboard.isDown("left", "a") then dx = dx - 1 end
@@ -79,6 +82,7 @@ plinko.quit = plinko.leave
 function plinko:action(a)
   if a == "back" then scene.switch("menu") return end
   if a == "left" or a == "right" then return end -- dropper is moved in update()
+  if a == "confirm" and not self.grace:ready() then return end
   if a == "confirm" and self.list.selected == 1 and Game.save.chips < board.nextPrice(Game.save, cfg) then
     self.priceShake = 0.4 return
   end
@@ -95,7 +99,7 @@ function plinko:mousemoved(x, y)
 end
 
 function plinko:mousepressed(x, y, b)
-  if b ~= 1 then return end
+  if b ~= 1 or not self.grace:ready() then return end
   if inBoard(self, x, y) then self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)); self:drop() return end
   self.list:click(x, y)
 end

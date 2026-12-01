@@ -34,6 +34,7 @@ end
 
 function serialize.decode(str)
   if type(str) ~= "string" then return nil, "not a string" end
+  if str:byte(1) == 27 then return nil, "bytecode rejected" end
   local fn, err = loadstring(str, "save")
   if not fn then return nil, err end
   setfenv(fn, {})

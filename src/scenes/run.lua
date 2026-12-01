@@ -54,6 +54,9 @@ function run:finish(result)
     weaponLevel = self.deal.weaponLevel, quitToMenu = self.quitToMenu })
 end
 
+-- Closing the window mid-run counts as abandoning it (keeps the death share, records the run).
+function run:quit() if not self.ended then self:finish("died") end end
+
 function run:onKill(e)
   self.kills = self.kills + 1
   self.chips:drop(e.x, e.y, e.def.chip, chips.dropCount(self.stats.chipMult, self.rng))
@@ -104,7 +107,11 @@ function run:update(dt)
 end
 
 function run:action(a)
-  if a == "back" or a == "pause" then self.paused = not self.paused return end
+  if a == "back" or a == "pause" then
+    self.paused = not self.paused
+    self.pauseMenu.list:cancel() -- a choice pressed just before closing the menu must not fire later
+    return
+  end
   if self.paused then self.pauseMenu.list:action(a) return end
   if self.picking then card_pick.action(self.picking, a) end
 end

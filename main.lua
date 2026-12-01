@@ -47,6 +47,7 @@ function love.update(dt)
 end
 
 function love.draw()
+  resize(love.graphics.getDimensions()) -- cheap; keeps layout right even if a resize event is missed
   love.graphics.setCanvas(canvas)
   love.graphics.clear(0.055, 0.027, 0.035, 1)
   love.graphics.setColor(1, 1, 1, 1)
@@ -61,6 +62,7 @@ end
 function love.keypressed(key)
   if key == "f11" or (key == "return" and love.keyboard.isDown("lalt", "ralt")) then
     love.window.setFullscreen(not love.window.getFullscreen())
+    resize(love.graphics.getDimensions())
     return
   end
   if debugTools.keypressed(key) then return end

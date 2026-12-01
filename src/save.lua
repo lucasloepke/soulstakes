@@ -1,6 +1,6 @@
 -- Save data: load/write through an injected fs ({read(path), write(path, str)}).
 local serialize = require("src.core.serialize")
-local save = { PATH = "save.lua" }
+local save = { PATH = "save.lua", BACKUP = "save.bak" }
 
 function save.defaults()
   return {
@@ -24,10 +24,19 @@ end
 function save.load(fs)
   local str = fs.read(save.PATH)
   local data = str and serialize.decode(str)
+  if not data then -- main file missing or damaged: try the previous good save
+    local bak = fs.read(save.BACKUP)
+    data = bak and serialize.decode(bak)
+  end
   return merge(save.defaults(), data)
 end
 
-function save.write(fs, data) fs.write(save.PATH, serialize.encode(data)) end
+-- Keeps the previous save as a backup before writing, so a damaged write never loses everything.
+function save.write(fs, data)
+  local prev = fs.read(save.PATH)
+  if prev and serialize.decode(prev) then fs.write(save.BACKUP, prev) end
+  fs.write(save.PATH, serialize.encode(data))
+end
 
 -- The game's fs, backed by love.filesystem.
 function save.loveFs()

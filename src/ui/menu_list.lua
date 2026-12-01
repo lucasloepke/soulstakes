@@ -57,6 +57,9 @@ function M:click(vx, vy)
   return true
 end
 
+-- Drops a pending (pressed but not yet fired) confirm.
+function M:cancel() self.pressT = nil end
+
 function M:update(dt)
   if self.pressT then
     self.pressT = self.pressT - dt
