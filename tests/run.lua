@@ -30,6 +30,13 @@ function constRng(v) return function(a, b)
   return v
 end end
 
+-- Blackjack: a deck whose cards are drawn in the listed order (draw = table.remove(deck, 1)).
+function deckFrom(ranks)
+  local d = {}
+  for i, r in ipairs(ranks) do d[i] = { rank = r, suit = "s" } end
+  return d
+end
+
 local filter = arg[1]
 local files = {}
 for f in io.popen("ls tests/test_*.lua 2>/dev/null"):lines() do files[#files + 1] = f end

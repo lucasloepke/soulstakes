@@ -6,7 +6,7 @@ M.__index = M
 local PRESS_TIME = 0.08
 local HEIGHT = 16
 
-local function isEnabled(item) return not item.enabled or item.enabled() end
+local function isEnabled(item) return item ~= nil and (not item.enabled or item.enabled()) end
 
 function M.new(items, opts)
   opts = opts or {}

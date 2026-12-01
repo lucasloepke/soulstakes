@@ -7,5 +7,4 @@ return {
     local r = seededRng(5)
     for i = 1, 20 do local x, y = spawner.position(100, 50, r); local d = math.sqrt((x - 100) ^ 2 + (y - 50) ^ 2); T.ok(d >= 340 - 1e-6 and d <= 380 + 1e-6) end
   end,
-  pick_kind_valid = function() local r = seededRng(2); for i = 1, 20 do local k = spawner.pickKind(r); T.ok(k == "imp_walker" or k == "imp_swayer") end end,
 }

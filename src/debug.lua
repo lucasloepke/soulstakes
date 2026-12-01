@@ -45,6 +45,7 @@ function debug.draw()
       lines[#lines + 1] = "enemies " .. #cur.enemies.pool.live
       lines[#lines + 1] = "cards " .. #cur.cards.pool.live
       if cur.chips then lines[#lines + 1] = "chips " .. #cur.chips.pool.live end
+      if cur.bullets then lines[#lines + 1] = "bullets " .. #cur.bullets.pool.live end
     end
     colors.set("k", 0.7); love.graphics.rectangle("fill", 4, 30, 90, #lines * 10 + 4)
     colors.set("o")

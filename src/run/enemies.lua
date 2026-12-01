@@ -3,6 +3,7 @@ local pool = require("src.core.pool")
 local spatial_hash = require("src.core.spatial_hash")
 local defs = require("data.enemies")
 local spawner = require("src.game.spawner")
+local bullets = require("src.run.bullets")
 
 local enemies = {}
 
@@ -55,24 +56,26 @@ function enemies.newManager(rng)
 end
 
 function Manager:spawn(kind, x, y, hpMult)
-  local def = defs[kind]
+  local st = spawner.kindStats(kind)
   local e = self.pool:get()
-  e.kind, e.def = kind, def
-  e.x, e.y, e.radius = x, y, def.radius
-  e.hp = def.hp * hpMult
+  e.kind, e.stats = kind, st
+  e.x, e.y, e.radius = x, y, st.radius
+  e.hp = st.hp * hpMult
+  e.shootT = st.shoot and st.shoot.every * (0.5 + self.rng() * 0.5) or nil
   e.age = self.rng() * 10
   e.flash, e.kbx, e.kby = 0, 0, 0
   return e
 end
 
-function Manager:update(dt, t, player)
+-- onShoot(e) is called when a shooter within range is ready to fire.
+function Manager:update(dt, t, player, onShoot)
   -- spawning
   self.spawnAcc = self.spawnAcc + spawner.rate(t) * dt
   while self.spawnAcc >= 1 do
     self.spawnAcc = self.spawnAcc - 1
     if #self.pool.live < defs.spawn.maxAlive then
       local x, y = spawner.position(player.x, player.y, self.rng)
-      self:spawn(spawner.pickKind(self.rng), x, y, spawner.hpMult(t))
+      self:spawn(spawner.pickKind(t, self.rng), x, y, spawner.hpMult(t))
     end
   end
   -- movement
@@ -80,12 +83,13 @@ function Manager:update(dt, t, player)
   self.pool:each(function(e)
     e.age = e.age + dt
     e.flash = math.max(0, e.flash - dt)
-    local vx, vy = enemies.velocity(e.def, e.x, e.y, px, py, e.age)
+    local vx, vy = enemies.velocity(e.stats, e.x, e.y, px, py, e.age)
     e.x = e.x + vx * dt + e.kbx
     e.y = e.y + vy * dt + e.kby
     e.kbx, e.kby = 0, 0
     e.facing = (px < e.x) and -1 or 1
     local dx, dy = e.x - px, e.y - py
+    if e.shootT and bullets.shooterReady(e, dt) and onShoot and dx * dx + dy * dy <= 300 * 300 then onShoot(e) end
     if dx * dx + dy * dy > 500 * 500 then e.x, e.y = spawner.position(px, py, self.rng) end
   end)
   -- rebuild hash, then light separation
@@ -131,7 +135,7 @@ end
 function Manager:draw(sprites)
   self.pool:each(function(e)
     local bob = math.sin(e.age * 8) * 0.6
-    sprites.draw(e.def.sprite, e.x, e.y + bob, { sx = e.facing or 1, flash = e.flash > 0 })
+    sprites.draw(e.stats.sprite, e.x, e.y + bob, { sx = e.facing or 1, flash = e.flash > 0 })
   end)
 end
 

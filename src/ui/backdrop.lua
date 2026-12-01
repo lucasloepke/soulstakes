@@ -2,7 +2,7 @@
 local sprites = require("src.gfx.sprites")
 local backdrop = {}
 function backdrop.draw(t)
-  love.graphics.setColor(0.55, 0.55, 0.55, 1)
+  love.graphics.setColor(0.8, 0.8, 0.8, 1)
   for x = 0, 640, 16 do for y = 0, 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
   -- drifting embers
   for i = 1, 24 do
