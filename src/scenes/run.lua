@@ -12,6 +12,7 @@ local hud = require("src.run.hud")
 local pause = require("src.run.pause")
 local chips = require("src.run.chips")
 local card_pick = require("src.run.card_pick")
+local bullets = require("src.run.bullets")
 
 local run = {}
 
@@ -32,18 +33,22 @@ function run:enter()
   self.rng = love.math.random
   self.t, self.length, self.kills, self.haul = 0, balance.runLength, 0, 0
   self.ended, self.paused = nil, false
-  self.deal = deal.newState()
+  self.deal = deal.newState(Game.save.startLevels.deck)
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
   self.enemies = enemies.newManager(self.rng)
   self.cards = projectiles.new()
   self.chips = chips.newManager(self.rng)
+  self.bullets = bullets.new()
   self.owed, self.picking = 0, nil
   self.pauseMenu = pause.new(self)
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
-    for i = 1, stress do self.enemies:spawn(i % 2 == 0 and "imp_walker" or "imp_swayer", (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 1) end
+    local kinds = {}
+    for id in pairs(require("data.enemies").kinds) do kinds[#kinds + 1] = id end
+    table.sort(kinds)
+    for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 1) end
   end
 end
 
@@ -59,12 +64,12 @@ function run:quit() if not self.ended then self:finish("died") end end
 
 function run:onKill(e)
   self.kills = self.kills + 1
-  self.chips:drop(e.x, e.y, e.def.chip, chips.dropCount(self.stats.chipMult, self.rng))
+  self.chips:drop(e.x, e.y, e.stats.chip, chips.dropCount(self.stats.chipMult, self.rng))
 end
 
-function run:onCollect(value)
+function run:onCollect(value, xp)
   self.haul = self.haul + value
-  self.owed = self.owed + deal.addChips(self.deal, value)
+  self.owed = self.owed + deal.addChips(self.deal, xp)
 end
 
 function run:openDeal()
@@ -90,16 +95,21 @@ function run:update(dt)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
-  self.enemies:update(dt, self.t, p)
+  self.enemies:update(dt, self.t, p, function(e)
+    local sh = e.stats.shoot
+    local vx, vy = bullets.aim(e.x, e.y, p.x, p.y, sh.speed)
+    self.bullets:fire(e.x, e.y, vx, vy, sh.damage)
+  end)
+  self.bullets:update(dt, p, debugFlags().god)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end)
-  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v) self:onCollect(v) end)
+  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp) self:onCollect(v, xp) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
   for i = 1, #cand do
     local e = cand[i]
     if not e._dead then
       local dx, dy, r = e.x - p.x, e.y - p.y, e.radius + p.radius
-      if dx * dx + dy * dy <= r * r then player.hurt(p, e.def.damage, debugFlags().god) end
+      if dx * dx + dy * dy <= r * r then player.hurt(p, e.stats.damage, debugFlags().god) end
     end
   end
   if p.hp <= 0 then self:finish("died") return end
@@ -130,7 +140,7 @@ function run:draw()
   love.graphics.push()
   love.graphics.translate(-camX, -camY)
   -- floor
-  love.graphics.setColor(0.8, 0.8, 0.8, 1)
+  love.graphics.setColor(1, 1, 1, 1)
   local x0, y0 = math.floor(camX / 16) * 16, math.floor(camY / 16) * 16
   for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
   love.graphics.setColor(1, 1, 1, 1)
@@ -138,6 +148,7 @@ function run:draw()
   self.enemies:draw(sprites)
   player.draw(p, sprites)
   self.cards:draw(sprites)
+  self.bullets:draw(sprites)
   love.graphics.pop()
   -- candle-light vignette
   love.graphics.setColor(0, 0, 0, 0.35)

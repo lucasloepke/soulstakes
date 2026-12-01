@@ -29,7 +29,7 @@ function player.draw(p, sprites)
   local bob = p.moving and math.abs(math.sin(p.walkT * 12)) * -1.5 or 0
   -- shadow
   love.graphics.setColor(0, 0, 0, 0.4)
-  love.graphics.ellipse("fill", math.floor(p.x), math.floor(p.y + 15), 8, 3)
+  love.graphics.ellipse("fill", math.floor(p.x), math.floor(p.y + 20), 10, 3)
   love.graphics.setColor(1, 1, 1, 1)
   sprites.draw("player", p.x, p.y + bob, { sx = p.facing })
 end

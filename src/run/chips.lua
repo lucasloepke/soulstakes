@@ -32,18 +32,19 @@ function M:drop(x, y, color, count)
   for i = 1, count do
     local c = self.pool:get()
     c.x, c.y = x + (self.rng() - 0.5) * 12, y + (self.rng() - 0.5) * 12
-    c.value, c.color, c.pulled, c.age = defs.chips[color], color, false, 0
+    local d = defs.chips[color]
+    c.value, c.xp, c.color, c.pulled, c.age = d.value, d.xp, color, false, 0
   end
 end
 
--- Calls onCollect(value) for each chip picked up.
+-- Calls onCollect(value, xp) for each chip picked up.
 function M:update(dt, player, magnetRadius, pullSpeed, onCollect)
   local pickup = player.radius + 4
   self.pool:each(function(c)
     c.age = c.age + dt
     if chips.step(c, player.x, player.y, magnetRadius, pullSpeed, pickup, dt) then
       self.pool:release(c)
-      onCollect(c.value)
+      onCollect(c.value, c.xp)
     end
   end)
 end

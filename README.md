@@ -28,7 +28,10 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 
 - Run: WASD / arrows / gamepad left stick to move. Everything fires automatically. Esc / Start pauses.
 - Menus: Up/Down to move, Enter / Space / gamepad A / click to choose, Esc / gamepad B to go back.
+- Casino: Left/Right or the mouse to pick a table, Enter or click to sit down, Esc to leave.
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
+- Blackjack: Deal, then Hit / Stand / Double / Surrender. A win makes your weapon start every run
+  one level higher (max Lv 4); a natural 21 gives +2; after 3 losses in a row the next win gives +2.
 - F11 or Alt+Enter toggles fullscreen.
 
 ## Debug keys
@@ -45,7 +48,9 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 ## Milestone 1 check
 
 Play 10 full runs. If run plus plinko isn't fun yet, fix that before adding anything else.
-All tuning numbers live in `data/` (weapons, enemies and spawn curve, deal, plinko physics and prices).
+All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and chip values in
+`data/enemies.lua`; blackjack stakes and caps in `data/blackjack.lua`; plinko physics and prices in
+`data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`.
 
 ## Dev screenshots
 

@@ -4,7 +4,7 @@ local weapons = require("data.weapons")
 local passiveDefs = require("data.passives")
 local deal = {}
 
-function deal.newState() return { meter = 0, picks = 0, owed = 0, weaponLevel = 1, passives = {} } end
+function deal.newState(weaponLevel) return { meter = 0, picks = 0, owed = 0, weaponLevel = weaponLevel or 1, passives = {} } end
 
 function deal.needed(picks) return balance.luck.base + balance.luck.perLevel * picks end
 

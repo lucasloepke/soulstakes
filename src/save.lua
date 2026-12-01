@@ -7,6 +7,8 @@ function save.defaults()
     version = 1, chips = 0, ballsBought = 0,
     upgrades = { damage = 0, fireRate = 0, area = 0, health = 0, speed = 0, magnet = 0, chipDrops = 0 },
     stats = { runs = 0, wins = 0, bestHaul = 0 },
+    startLevels = { deck = 1 },
+    blackjack = { hands = 0, lossStreak = 0, wins = 0 },
   }
 end
 
