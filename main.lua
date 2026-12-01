@@ -4,15 +4,17 @@ local scene = require("src.core.scene")
 local input = require("src.core.input")
 local devshot = require("src.devshot")
 local sprites = require("src.gfx.sprites")
+local save = require("src.save")
 
 Game = { fonts = {} }
+function Game.saveNow() save.write(Game.fs, Game.save) end
 
 local canvas, view
 
 local function resize(w, h) view = viewport.compute(w, h) end
 
--- Scenes listed here are registered at load; missing files are skipped while the game is being built.
-local SCENES = {}
+-- Scenes registered at load (src/scenes/<name>.lua).
+local SCENES = { "gallery", "menu", "stats" }
 
 function love.load(args)
   devshot.parse(args or {})
@@ -26,15 +28,11 @@ function love.load(args)
   for _, f in pairs(Game.fonts) do f:setFilter("nearest", "nearest") end
   love.graphics.setFont(Game.fonts.normal)
   sprites.load()
-  scene.register("gallery", require("src.scenes.gallery"))
   resize(love.graphics.getDimensions())
-  scene.register("boot", {
-    draw = function()
-      love.graphics.setFont(Game.fonts.big)
-      love.graphics.printf("SOULSTAKES", 0, 160, viewport.W, "center")
-    end,
-  })
-  scene.switch(devshot.scene or "boot")
+  Game.fs = save.loveFs()
+  Game.save = save.load(Game.fs)
+  for _, name in ipairs(SCENES) do scene.register(name, require("src.scenes." .. name)) end
+  scene.switch(devshot.scene or "menu")
 end
 
 function love.resize(w, h) resize(w, h) end
@@ -83,3 +81,5 @@ function love.mousepressed(x, y, b)
   local vx, vy = viewport.toVirtual(view, x, y)
   scene.dispatch("mousepressed", vx, vy, b)
 end
+
+function love.quit() Game.saveNow() end
