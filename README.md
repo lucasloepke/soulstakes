@@ -32,7 +32,7 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
 - Blackjack: Deal, then Hit / Stand / Double / Surrender. A win makes your weapon start every run
   one level higher (max Lv 4); a natural 21 gives +2; after 3 losses in a row the next win gives +2.
-- F11 or Alt+Enter toggles fullscreen.
+- F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu) sets music and sound volume.
 
 ## Debug keys
 

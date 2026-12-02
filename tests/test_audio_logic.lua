@@ -32,6 +32,12 @@ return {
       for i = 1, #s do T.ok(s[i] >= -1 and s[i] <= 1, n) end
     end
   end,
+  test_volume_step_clamps = function()
+    local options = require("src.scenes.options")
+    T.eq(options.stepVolume(1, 1), 1); T.eq(options.stepVolume(0, -1), 0); T.near(options.stepVolume(0.6, 1), 0.7)
+    local v = 0; for i = 1, 10 do v = options.stepVolume(v, 1) end; T.eq(v, 1)
+    local w = 1; for i = 1, 10 do w = options.stepVolume(w, -1) end; T.eq(w, 0)
+  end,
   save_has_settings_defaults = function()
     local fs = { read = function(p) if p == "save.lua" then return "return {chips = 1}" end end, write = function() end }
     local d = save.load(fs); T.near(d.settings.music, 0.6); T.near(d.settings.sfx, 0.8); T.eq(d.settings.muted, false)

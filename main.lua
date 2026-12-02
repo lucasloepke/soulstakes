@@ -18,7 +18,7 @@ local canvas, view
 local function resize(w, h) view = viewport.compute(w, h) end
 
 -- Scenes registered at load (src/scenes/<name>.lua).
-local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack", "casino" }
+local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack", "casino", "options" }
 
 function love.load(args)
   devshot.parse(args or {})
@@ -76,6 +76,12 @@ function love.keypressed(key)
     love.window.setFullscreen(not love.window.getFullscreen())
     Game.save.settings.fullscreen = love.window.getFullscreen(); Game.saveNow()
     resize(love.graphics.getDimensions())
+    return
+  end
+  if key == "m" then
+    local s = Game.save.settings
+    s.muted = not s.muted; Game.saveNow(); audio.applySettings(s)
+    debugTools.message, debugTools.messageUntil = s.muted and "MUTED" or "SOUND ON", love.timer.getTime() + 1.5
     return
   end
   if debugTools.keypressed(key) then return end

@@ -15,6 +15,7 @@ function menu:enter()
     { label = "Start Run", onConfirm = function() scene.switch("run") end },
     { label = "Casino", onConfirm = function() scene.switch("casino") end },
     { label = "Stats", onConfirm = function() scene.switch("stats") end },
+    { label = "Options", onConfirm = function() scene.switch("options") end },
     { label = "Quit", onConfirm = function() love.event.quit() end },
   }, { x = 240, y = 190, width = 160, spacing = 20 })
 end
