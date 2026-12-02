@@ -1,11 +1,12 @@
 # Generates the casino floor's art from data/palette.lua colours only:
 #   casino_carpet (32x32, seamless), casino_wallpaper (32x32, seamless), casino_wainscot (32x24, repeats
 #   sideways), casino_frame (the High Rollers window: gilt frame and velvet curtains, open middle),
-#   casino_plinko, casino_slots, casino_blackjack, casino_sconce, casino_post (velvet rope post).
+#   casino_plinko, casino_slots, casino_blackjack, casino_sconce, casino_post (velvet rope post),
+#   devil_eyes (a glow for devil_face's hollow eye sockets, drawn over it pixel for pixel).
 # Usage: python3 tools/gen_casino_art.py [preview.png]
 import math, os, random, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from pngio import write_png
+from pngio import write_png, read_png
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 OUT = os.path.join(ROOT, 'assets', 'sprites')
@@ -373,6 +374,23 @@ def from_rows(rows):
     for i, r in enumerate(rows): assert len(r) == w, (i, r, len(r), w)
     return [[None if c == '.' else c for c in r] for r in rows]
 
+# The face's eye sockets are see-through slits; these fill them, white-hot in the middle of each.
+EYE_SLITS = (
+    [(16, 34), (16, 35), (17, 35), (17, 36), (18, 36), (18, 37), (19, 37), (20, 37), (20, 38)],
+    [(35, 34), (34, 35), (35, 35), (33, 36), (34, 36), (31, 37), (32, 37), (33, 37), (31, 38)],
+)
+
+def devil_eyes():
+    w, h, px = read_png(os.path.join(OUT, 'devil_face.png'))
+    im = blank(w, h)
+    for slit in EYE_SLITS:
+        mid = (len(slit) - 1) / 2
+        for i, (x, y) in enumerate(slit):
+            assert px[y][x][3] == 0, ('not a socket', x, y)
+            k = abs(i - mid) / mid
+            im[y][x] = 'w' if k < 0.3 else ('y' if k < 0.75 else 'o')
+    return im
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     art = {
@@ -385,6 +403,7 @@ def main():
         'casino_blackjack': blackjack(),
         'casino_sconce': from_rows(SCONCE),
         'casino_post': from_rows(POST),
+        'devil_eyes': devil_eyes(),
     }
     for name, im in art.items(): save(name, im)
     if len(sys.argv) > 1:  # contact sheet at 4x

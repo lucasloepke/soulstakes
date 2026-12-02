@@ -6,6 +6,7 @@ local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
+local high_roller = require("src.fx.high_roller")
 
 local casino = {}
 
@@ -30,6 +31,7 @@ function casino:enter()
   self.gx, self.gy = s[1], s[2]
   self.from, self.tweenT = { self.gx, self.gy }, TWEEN
   self.facing = 1
+  self.devil = high_roller.new()
   self.back = menu_list.new({ { label = "Back", onConfirm = function() scene.switch("menu") end } },
     { x = 12, y = 334, width = 70 })
   self.back.selected = 0 -- not highlighted until hovered
@@ -51,6 +53,7 @@ function casino:update(dt)
   self.t = self.t + dt
   self.grace:update(dt)
   self.back:update(dt)
+  high_roller.update(self.devil, dt)
   if self.tweenT < TWEEN then
     self.tweenT = math.min(TWEEN, self.tweenT + dt)
     local k = 1 - (1 - self.tweenT / TWEEN) ^ 3 -- ease out
@@ -99,14 +102,38 @@ end
 local FRAME = { x = 252, y = 6, w = 136, h = 104 }
 local POSTS = { 262, 378 }
 
-local function highRollers(t)
+-- Where devil_eyes' two slits sit on devil_face, for the halo.
+local EYES = { { 18, 36 }, { 33, 36 } }
+
+local function highRollers(t, devil)
   local f = FRAME
+  local cx, base = f.x + f.w / 2 + math.floor(devil.x + 0.5), f.y + f.h - 3 -- his bottom edge, behind the sill
+  local glow = high_roller.glow(devil)
   colors.set("p"); love.graphics.rectangle("fill", f.x + 7, f.y + 7, f.w - 14, f.h - 14)
-  love.graphics.setColor(0.82, 0.23, 0.16, 0.20 + 0.07 * math.sin(t * 2))
-  love.graphics.circle("fill", f.x + f.w / 2, f.y + f.h / 2 + 10, 40)
+  love.graphics.setColor(0.82, 0.23, 0.16, 0.20 + 0.07 * math.sin(t * 2) + 0.12 * glow)
+  love.graphics.circle("fill", cx, f.y + f.h / 2 + 10, 40)
   love.graphics.setColor(1, 1, 1, 1)
-  local bob = math.floor(math.sin(t * 1.5) * 2 + 0.5)
-  art("devil_face", f.x + f.w / 2 - 26, f.y + f.h - 7 - 54 + bob)
+  if high_roller.pose(devil) == "face" then
+    local img = sprites.get("devil_face")
+    local x, y = math.floor(cx - img:getWidth() / 2), base - img:getHeight() + 1
+    love.graphics.draw(img, x, y)
+    if glow > 0 then
+      love.graphics.setColor(1, 1, 1, glow)
+      love.graphics.draw(sprites.get("devil_eyes"), x, y)
+      love.graphics.setBlendMode("add")
+      local flick = 0.85 + 0.15 * math.sin(t * 23)
+      for _, e in ipairs(EYES) do
+        love.graphics.setColor(0.88, 0.48, 0.18, 0.22 * glow * flick); love.graphics.circle("fill", x + e[1] + 0.5, y + e[2] + 0.5, 7)
+        love.graphics.setColor(0.95, 0.76, 0.31, 0.35 * glow * flick); love.graphics.circle("fill", x + e[1] + 0.5, y + e[2] + 0.5, 3.5)
+      end
+      love.graphics.setBlendMode("alpha")
+      love.graphics.setColor(1, 1, 1, 1)
+    end
+  else
+    local name = sprites.faced("devil_pace", devil.facing)
+    local img = sprites.get(name)
+    love.graphics.draw(img, math.floor(cx - img:getWidth() / 2), base - img:getHeight() + high_roller.bob(devil))
+  end
   art("casino_frame", f.x, f.y)
   love.graphics.setFont(Game.fonts.small)
   colors.set("k"); love.graphics.printf("HIGH ROLLERS", f.x, f.y + f.h + 4, f.w, "center")
@@ -139,7 +166,7 @@ function casino:draw()
   end
   colors.set("k", 0.5); love.graphics.rectangle("fill", 0, WALL_BOTTOM, 640, 3)
   love.graphics.setColor(1, 1, 1, 1)
-  highRollers(t)
+  highRollers(t, self.devil)
   sconce(120, 44, t, 1); sconce(200, 44, t, 2.4); sconce(440, 44, t, 3.1); sconce(520, 44, t, 4.7)
   rope()
   -- tables, gambler sorted by depth
