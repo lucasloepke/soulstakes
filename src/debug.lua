@@ -13,11 +13,21 @@ function debug.keypressed(k)
   elseif k == "f3" then Game.save.chips = Game.save.chips + 1000; Game.saveNow()
   elseif k == "f4" then
     local cur = scene.current()
-    if scene.currentName() == "run" and cur.t < cur.length - 10 then cur.t = cur.length - 10 end
+    if scene.currentName() == "run" then
+      if cur.boss and not cur.boss._dead then cur.boss.hp = 1 -- boss fight: one hit left
+      elseif cur.t < cur.length - 10 then cur.t = cur.length - 10 end
+    end
   elseif k == "f5" then debug.overlay = not debug.overlay
   elseif k == "f6" then
     local cur = scene.current()
     if scene.currentName() == "run" and cur.owed then cur.owed = cur.owed + 1 end -- force a level-up
+  elseif k == "f7" then -- force the next roulette wedge (cycles through the wheel, then back to random)
+    local wedges = require("data.roulette")
+    local idx = 0
+    for i, w in ipairs(wedges) do if w.id == debug.wedge then idx = i end end
+    idx = (idx + 1) % (#wedges + 1)
+    debug.wedge = idx > 0 and wedges[idx].id or nil
+    debug.message, debug.messageUntil = "Roulette: " .. (debug.wedge and wedges[idx].name or "random"), love.timer.getTime() + 2
   elseif k == "f12" then
     local now = love.timer.getTime()
     if now <= resetArmedUntil then

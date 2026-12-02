@@ -1,4 +1,5 @@
--- One run: survive 5 minutes against the swarm.
+-- One run: the roulette spin, 5 minutes against the swarm, double or nothing, then the boss.
+-- phase: "spin" -> "fight" -> "offer" -> "boss" -> "victory".
 local scene = require("src.core.scene")
 local balance = require("data.balance")
 local sprites = require("src.gfx.sprites")
@@ -18,13 +19,19 @@ local levelup = require("src.run.levelup")
 local particles = require("src.fx.particles")
 local juice = require("src.ui.juice")
 local colors = require("src.ui.colors")
+local roulette_spin = require("src.run.roulette_spin")
+local bet_offer = require("src.run.bet_offer")
+local boss_patterns = require("src.game.boss_patterns")
+local spawner = require("src.game.spawner")
+local wedges = require("data.roulette")
+local bossDef = require("data.boss")
 
 local run = {}
 
 local function debugFlags() return Game.debug or { god = false, timeScale = 1 } end
 
 function run:recompute()
-  self.stats = stats.compute(Game.save.upgrades, self.deal.passives)
+  self.stats = stats.compute(Game.save.upgrades, self.deal.passives, self.mod)
   self.weapon = weapon_stats.deck(self.deal.weaponLevel, self.stats)
   local p = self.player
   if p then
@@ -51,6 +58,9 @@ function run:enter()
   self.hitSoundT = 0
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
   self.flashT, self.levelTextT = 0, 0
+  self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
+  self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
+  self.spin = roulette_spin.new(wedges, self.rng, debugFlags().wedge or require("src.devshot").wedge)
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
@@ -58,7 +68,7 @@ function run:enter()
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
     local kinds = {}
-    for id in pairs(require("data.enemies").kinds) do kinds[#kinds + 1] = id end
+    for id, k in pairs(require("data.enemies").kinds) do if not k.boss then kinds[#kinds + 1] = id end end
     table.sort(kinds)
     for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 1) end
   end
@@ -68,8 +78,9 @@ function run:finish(result)
   if self.ended then return end
   self.ended = result
   bus.play(result == "won" and "run_won" or "run_lost"); bus.duck(1.5)
-  scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = math.min(self.t, self.length),
-    weaponLevel = self.deal.weaponLevel })
+  scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = self.t,
+    weaponLevel = self.deal.weaponLevel, bet = self.bet, gold = result == "won" and self.gold or 0,
+    modifier = self.mod and self.mod.name })
 end
 
 -- Closing the window mid-run counts as abandoning it (keeps the death share, records the run).
@@ -77,11 +88,18 @@ function run:quit() if not self.ended then self:finish("died") end end
 
 function run:onKill(e)
   self.kills = self.kills + 1
+  if e == self.boss then self:bossDown(e) return end
   bus.play("enemy_die", { pitch = 0.9 + self.rng() * 0.2 })
   self.chips:drop(e.x, e.y, e.stats.chip, chips.dropCount(self.stats.chipMult, self.rng))
 end
 
 function run:onCollect(value, xp, color)
+  if color == "gold" then
+    self.gold = self.gold + 1
+    self.victoryT = 1.6
+    bus.play("chip_gold"); juice.shake(2, 0.2)
+    return
+  end
   self.haul = self.haul + value
   local owed = deal.addChips(self.deal, xp)
   self.owed = self.owed + owed
@@ -103,6 +121,61 @@ end
 function run:onFallback(card)
   if card.hp then self.player.hp = math.min(self.player.maxHp, self.player.hp + card.hp) end
   if card.chips then self.haul = self.haul + card.chips end
+end
+
+-- The wheel has landed: its wedge is this run's modifier.
+function run:startFight()
+  self.mod = roulette_spin.wedge(self.spin)
+  self.spin = nil
+  self:recompute()
+  self.player.hp = self.player.maxHp
+  self.phase = "fight"
+end
+
+-- 5:00: the world stops and the devil offers double or nothing.
+function run:openOffer()
+  self.phase = "offer"
+  bus.play("devil_offer"); bus.duck(1.0)
+  self.offer = bet_offer.new(self.haul, function(take)
+    self.bet = take
+    self.offer = nil
+    if take then bus.play("bet_taken") end
+    self:startBoss()
+  end)
+end
+
+-- The swarm vanishes in a puff, a trickle keeps coming, and the boss walks in.
+function run:startBoss()
+  local p = self.player
+  self.enemies:clear(nil, function(e)
+    self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
+  end)
+  self.bullets:clear()
+  self.enemies.rate = function() return bossDef.trickle end
+  self.enemies.pick = function(_, rng) return spawner.trickleKind(rng) end
+  local e = self.enemies:spawn(bossDef.kind, p.x, p.y - 150, 1)
+  e.maxHp = e.hp
+  self.boss, self.bossPat = e, boss_patterns.new()
+  self.bossPat.ringT, self.bossPat.fanT = 2.2, 3.0 -- a moment to see him before the first volley
+  self.phase, self.bannerT = "boss", 2.2
+  bus.play("boss_roar"); juice.shake(5, 0.6)
+end
+
+function run:bossDown(e)
+  self.boss = nil
+  self.phase = "victory"
+  bus.play("boss_down"); bus.duck(1.5)
+  juice.freeze(0.2); juice.shake(7, 0.8)
+  self.fx:burst(e.x, e.y, 70, { speedMin = 60, speedMax = 320, life = 1.0, drag = 2, colors = { "R", "o", "y", "w" }, size = 3 }, self.rng)
+  self.rings[#self.rings + 1] = { x = e.x, y = e.y, t = 0 }
+  self.enemies:clear(nil, function(o)
+    self.fx:burst(o.x, o.y, 5, { speedMin = 20, speedMax = 80, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
+  end)
+  self.bullets:clear()
+  self.enemies.rate = function() return 0 end
+  for color, n in pairs(bossDef.drop) do self.chips:drop(e.x, e.y, color, n) end
+  self.chips:drop(e.x, e.y, "gold", 1)
+  self.flashT = 0.12
 end
 
 -- Level-up effects run on real time so they keep moving during slow-mo and behind the card overlay.
@@ -134,8 +207,14 @@ function run:update(dt)
   if self.paused then self.pauseMenu.list:update(dt) return end
   if self.ended then return end
   self:updateFx(dt)
+  if self.phase == "spin" then
+    roulette_spin.update(self.spin, dt)
+    if self.spin.done then self:startFight() end
+    return
+  end
+  if self.phase == "offer" then self.offer:update(dt) return end
   if self.picking then card_pick.update(self.picking, dt) return end
-  if self.owed > 0 and not self.levelup.active then self.levelup:start() end
+  if self.owed > 0 and not self.levelup.active and self.phase ~= "victory" then self.levelup:start() end
   local scale, events = self.levelup:update(dt)
   for _, e in ipairs(events) do
     self:levelUpEvent(e)
@@ -152,11 +231,23 @@ function run:update(dt)
     local vx, vy = bullets.aim(e.x, e.y, p.x, p.y, sh.speed)
     self.bullets:fire(e.x, e.y, vx, vy, sh.damage)
   end)
+  local b = self.boss
+  if b and not b._dead then
+    local shot = false
+    local ev = boss_patterns.update(self.bossPat, bossDef, dt, b.x, b.y, p.x, p.y, b.hp / b.maxHp, function(x, y, vx, vy, dmg)
+      self.bullets:fire(x, y, vx, vy, dmg); shot = true
+    end)
+    self.bossShotT = self.bossShotT - dt
+    if shot and self.bossShotT <= 0 then bus.play("boss_shot"); self.bossShotT = 0.3 end -- the spiral fires ~7x a second
+    if ev == "phase2" then bus.play("boss_roar"); juice.shake(4, 0.4); self.flashT = 0.12 end
+  end
+  self.bannerT = math.max(0, self.bannerT - dt)
   self.bullets:update(dt, p, debugFlags().god)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
     function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
-  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
+  local magnet = self.phase == "victory" and 2000 or self.stats.magnetRadius -- the winnings fly to you
+  self.chips:update(dt, p, magnet, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
   for i = 1, #cand do
@@ -167,7 +258,11 @@ function run:update(dt)
     end
   end
   if p.hp <= 0 then self:finish("died") return end
-  if self.t >= self.length then self:finish("won") return end
+  if self.phase == "fight" and self.t >= self.length then self:openOffer() return end
+  if self.victoryT then
+    self.victoryT = self.victoryT - dt
+    if self.victoryT <= 0 then self:finish("won") return end
+  end
 end
 
 function run:action(a)
@@ -178,15 +273,20 @@ function run:action(a)
     return
   end
   if self.paused then self.pauseMenu.list:action(a) return end
+  if self.phase == "spin" then roulette_spin.action(self.spin, a) return end
+  if self.phase == "offer" then self.offer:action(a) return end
   if self.picking then card_pick.action(self.picking, a) end
 end
 
 function run:mousemoved(x, y)
-  if self.paused then self.pauseMenu.list:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
+  if self.paused then self.pauseMenu.list:hover(x, y) elseif self.offer then self.offer:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
 end
 function run:mousepressed(x, y, b)
   if b ~= 1 then return end
-  if self.paused then self.pauseMenu.list:click(x, y) elseif self.picking then card_pick.click(self.picking, x, y) end
+  if self.paused then self.pauseMenu.list:click(x, y)
+  elseif self.phase == "spin" then roulette_spin.action(self.spin, "confirm")
+  elseif self.offer then self.offer:click(x, y)
+  elseif self.picking then card_pick.click(self.picking, x, y) end
 end
 
 function run:draw()
@@ -219,6 +319,9 @@ function run:draw()
   love.graphics.rectangle("fill", 0, 0, 640, 20); love.graphics.rectangle("fill", 0, 340, 640, 20)
   love.graphics.setColor(1, 1, 1, 1)
   hud.draw(self)
+  if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
+  if self.spin then roulette_spin.draw(self.spin) end
+  if self.offer then self.offer:draw() end
   if self.picking then card_pick.draw(self.picking) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
   if self.paused then pause.draw(self.pauseMenu) end

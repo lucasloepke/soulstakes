@@ -55,12 +55,20 @@ function hud.draw(run)
   colors.set("w"); love.graphics.print(math.ceil(p.hp) .. "/" .. p.maxHp, 112, TOP + 6)
   local t = math.min(run.t, run.length)
   love.graphics.setFont(Game.fonts.normal)
-  colors.set("w")
-  love.graphics.printf(string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, TOP + 4, 640, "center")
+  local bossTime = run.phase == "boss" or run.phase == "victory"
+  colors.set(bossTime and "R" or "w")
+  love.graphics.printf(bossTime and "BOSS" or string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, TOP + 4, 640, "center")
   love.graphics.setFont(Game.fonts.small)
   colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, TOP + 20, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
   if run.haul then chip_counter.draw(632, TOP + 6, run.haul, nil, "haul") end
+  love.graphics.setFont(Game.fonts.small)
+  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 24, 200, "right") end
+  if run.mod then -- this run's roulette modifier
+    colors.set(({ blessing = "y", pair = "o", curse = "V" })[run.mod.kind] or "G")
+    love.graphics.print(run.mod.name:upper(), 8, TOP + 18)
+  end
+  love.graphics.setColor(1, 1, 1, 1)
   -- loadout icons, bottom-left
   if run.deal then
     local w = require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal)
@@ -70,6 +78,21 @@ function hud.draw(run)
       love.graphics.setColor(1, 1, 1, 1)
     end
   end
+end
+
+-- The boss's health across the top; its name slams in large when it arrives (bannerT counts down).
+function hud.bossBar(b, name, bannerT)
+  local w, x, y = 300, 170, TOP + 46
+  bar(x, y, w, 5, b.hp / b.maxHp, "R")
+  love.graphics.setFont(Game.fonts.small)
+  shadowText(name, x, y - 10, w, "center")
+  if bannerT > 0 then
+    local a = math.min(1, bannerT / 0.4)
+    love.graphics.setFont(Game.fonts.big)
+    colors.set("k", a); love.graphics.printf(name, 1, 101, 640, "center")
+    colors.set("R", a); love.graphics.printf(name, 0, 100, 640, "center")
+  end
+  love.graphics.setColor(1, 1, 1, 1)
 end
 
 return hud

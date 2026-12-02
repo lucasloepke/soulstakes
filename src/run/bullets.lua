@@ -42,6 +42,8 @@ function B:update(dt, p, god)
   end)
 end
 
+function B:clear() self.pool:each(function(b) self.pool:release(b) end) end
+
 function B:draw(sprites)
   self.pool:each(function(b) sprites.draw("bullet", b.x, b.y, { r = b.age * 8 }) end)
 end
