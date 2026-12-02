@@ -87,7 +87,7 @@ function hud.draw(run)
     local cfgV = require("data.arena").vaults
     colors.set("y", 0.75 + 0.25 * math.sin(run.t * 5))
     love.graphics.printf(v.inside and string.format("OPENING %d%%", math.floor(v.progress / cfgV.need * 100))
-      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, (run.boss and not run.boss._dead) and TOP + 66 or TOP + 32, 640, "center")
+      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, run.barUp and TOP + 66 or TOP + 32, 640, "center")
   end
   for _, m in ipairs(run.cursedLog or {}) do
     colors.set(m.curse and "V" or "y", 0.85); love.graphics.print(m.short, 8, y); y = y + 10
@@ -105,7 +105,8 @@ function hud.draw(run)
 end
 
 -- The boss's health across the top; its name slams in large when it arrives (bannerT counts down).
-function hud.bossBar(b, name, bannerT)
+-- bannerColor: the big name's colour while the banner shows (red for the Pit Boss, purple for a guardian).
+function hud.bossBar(b, name, bannerT, bannerColor)
   local w, x, y = 300, 170, TOP + 46
   local ix, iy, iw, ih = require("src.ui.button").bar(x, y - 6, w)
   colors.set("R"); love.graphics.rectangle("fill", ix, iy, math.floor(iw * math.max(0, b.hp / b.maxHp) + 0.5), ih)
@@ -116,7 +117,7 @@ function hud.bossBar(b, name, bannerT)
     local a = math.min(1, bannerT / 0.4)
     love.graphics.setFont(Game.fonts.big)
     colors.set("k", a); love.graphics.printf(name, 1, 101, 640, "center")
-    colors.set("R", a); love.graphics.printf(name, 0, 100, 640, "center")
+    colors.set(bannerColor or "R", a); love.graphics.printf(name, 0, 100, 640, "center")
   end
   love.graphics.setColor(1, 1, 1, 1)
 end

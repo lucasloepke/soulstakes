@@ -7,7 +7,7 @@ local lairs = {}
 -- spots: { {x, y} } from arena.layout. Lair i opens at L.opens[i].
 function lairs.new(spots)
   local list = {}
-  for i, s in ipairs(spots) do list[i] = { i = i, x = s.x, y = s.y, state = "sealed", outT = 0, chest = nil } end
+  for i, s in ipairs(spots) do list[i] = { i = i, x = s.x, y = s.y, state = "sealed", outT = 0, chest = nil, opensAt = L.opens[i] or math.huge } end
   return { list = list, events = {} }
 end
 
@@ -18,7 +18,7 @@ function lairs.update(st, dt, t, px, py)
   local ev = st.events
   for i = #ev, 1, -1 do ev[i] = nil end
   for _, l in ipairs(st.list) do
-    if l.state == "sealed" and t >= (L.opens[l.i] or math.huge) then
+    if l.state == "sealed" and t >= l.opensAt then
       l.state = "open"; ev[#ev + 1] = { kind = "opened", lair = l }
     elseif l.state == "open" and inRing(l, px, py) then
       l.state, l.outT = "awake", 0; ev[#ev + 1] = { kind = "woke", lair = l }

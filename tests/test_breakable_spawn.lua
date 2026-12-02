@@ -100,4 +100,17 @@ return {
       end
     end
   end,
+  never_inside_a_lair = function()
+    local rng = seededRng(41)
+    for _ = 1, 40 do
+      local px, py = (rng() * 2 - 1) * (W - 200), (rng() * 2 - 1) * (H - 200)
+      local avoid = { { x = px + 450, y = py, r = cfg.lairs.radius }, { x = px - 420, y = py + 100, r = cfg.lairs.radius } }
+      local list = {}
+      local camX, camY = arena.camera(px, py)
+      bspawn.fill(list, px, py, camX, camY, rng, avoid)
+      for _, b in ipairs(list) do
+        for _, a in ipairs(avoid) do T.ok(dist(b, a) >= a.r + B.pad, "breakable in a lair") end
+      end
+    end
+  end,
 }

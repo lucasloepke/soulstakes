@@ -39,6 +39,9 @@ local vault_view = require("src.run.vault_view")
 local cursed = require("src.game.cursed_slots")
 local machines_view = require("src.run.machines_view")
 local arrows = require("src.run.arrows")
+local lairs = require("src.game.lairs")
+local lair_view = require("src.run.lair_view")
+local guardianDefs = require("data.lairs")
 
 local run = {}
 
@@ -67,6 +70,7 @@ function run:enter()
   self.breakables, self.breakSpawn, self.pickups, self.machines = {}, bspawn.new(), {}, layout.slots
   for _, m in ipairs(self.machines) do m.pulls, m.spinT, m.textT = 0, 0, 0 end
   self.cursedLog, self.nearMachine = {}, nil
+  self.lairs, self.guardianBannerT, self.guardianName = lairs.new(layout.lairs), 0, nil
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
@@ -94,6 +98,13 @@ function run:enter()
   if ds.at and ds.at.x then self.player.x, self.player.y = ds.at.x, ds.at.y end
   if ds.at and ds.at.place == "slot" then self.player.x, self.player.y = self.machines[1].x, self.machines[1].y + 20 end
   if ds.at and ds.at.place == "vault" then self.vaults.schedule[1] = 1 end
+  if ds.at and (ds.at.place == "lair" or ds.at.place == "lairfight" or ds.at.place == "lairchest") then
+    -- next to lair 1 (or in it) and open at 0:01, or already beaten with its chest waiting
+    local l = self.lairs.list[1]
+    l.opensAt = 1
+    if ds.at.place == "lairchest" then lairs.beat(self.lairs, l, l.x, l.y) end
+    self.player.x, self.player.y = l.x, l.y + (ds.at.place == "lairfight" and 50 or arenaCfg.lairs.radius + 40)
+  end
   if ds.haul then self.haul = ds.haul end
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
@@ -123,6 +134,7 @@ function run:quit() if not self.ended then self:finish("died") end end
 function run:onKill(e)
   self.kills = self.kills + 1
   if e == self.boss then self:bossDown(e) return end
+  if e.lair then self:guardianDown(e) return end
   bus.play("enemy_die", { pitch = 0.9 + self.rng() * 0.2 })
   self.chips:drop(e.x, e.y, e.stats.chip, chips.dropCount(self.stats.chipMult, self.rng))
 end
@@ -164,6 +176,7 @@ function run:breakableAvoid()
   for _, m in ipairs(self.machines) do list[#list + 1] = m end
   local v = self.vaults and vaults.active(self.vaults)
   if v then list[#list + 1] = v end
+  if self.lairs then for _, a in ipairs(lairs.avoid(self.lairs)) do list[#list + 1] = a end end
   self.avoidList = list
   return list
 end
@@ -219,6 +232,69 @@ function run:vaultEvent(kind, v)
         local a, d = self.rng() * math.pi * 2, 8 + self.rng() * 50
         self.chips:drop(v.x + math.cos(a) * d, v.y + math.sin(a) * d, color, 1)
       end
+    end
+  end
+end
+
+-- Lairs: an opened lair lights up; walking in wakes its guardian, who fights from its lair and sleeps again
+-- (gone, full health next time) once you stay away.
+function run:lairEvent(kind, l)
+  if kind == "opened" then
+    bus.play("vault_appear", { pitch = 0.8 })
+  elseif kind == "woke" then
+    local g = guardianDefs[l.i]
+    local e = self.enemies:spawn(g.kind, l.x, l.y, 1)
+    e.maxHp, e.lair, e.home = e.hp, l, { x = l.x, y = l.y, r = arenaCfg.lairs.leash }
+    e.pat = boss_patterns.new()
+    e.pat.ringT, e.pat.fanT = 1.5, 2.0 -- a moment to see it stand up
+    l.guardian = e
+    self.guardianBannerT, self.guardianName = 1.8, g.name
+    bus.play("boss_roar", { pitch = 1.3 }); juice.shake(3, 0.4)
+  elseif kind == "slept" then
+    local e = l.guardian
+    if e and not e._dead then
+      self.fx:burst(e.x, e.y, 16, { speedMin = 10, speedMax = 50, life = 0.6, drag = 2, gravity = -30, colors = { "P", "p" }, size = 2 }, self.rng)
+      self.enemies:remove(e)
+    end
+    l.guardian = nil
+  end
+end
+
+function run:updateGuardians(dt)
+  local p = self.player
+  for _, l in ipairs(self.lairs.list) do
+    local e = l.guardian
+    if e and not e._dead then
+      local shot = false
+      boss_patterns.update(e.pat, guardianDefs[l.i], dt, e.x, e.y, p.x, p.y, e.hp / e.maxHp, function(x, y, vx, vy, dmg)
+        self.bullets:fire(x, y, vx, vy, dmg); shot = true
+      end)
+      self.bossShotT = self.bossShotT - dt
+      if shot and self.bossShotT <= 0 then bus.play("boss_shot", { pitch = 1.2 }); self.bossShotT = 0.3 end
+    end
+  end
+end
+
+-- The awake guardian whose bar shows (none while the Pit Boss is up).
+function run:shownGuardian()
+  if self.boss and not self.boss._dead then return nil end
+  for _, l in ipairs(self.lairs.list) do
+    local e = l.guardian
+    if e and not e._dead then return e end
+  end
+end
+
+function run:guardianDown(e)
+  local l = e.lair
+  l.guardian = nil
+  lairs.beat(self.lairs, l, e.x, e.y)
+  bus.play("boss_down", { pitch = 1.25 }); juice.shake(5, 0.5); juice.freeze(0.08)
+  self.fx:burst(e.x, e.y, 45, { speedMin = 50, speedMax = 240, life = 0.9, drag = 2, colors = { "P", "y", "w", "o" }, size = 2 }, self.rng)
+  self.rings[#self.rings + 1] = { x = e.x, y = e.y, t = 0 }
+  for color, n in pairs(guardianDefs[l.i].drop) do
+    for _ = 1, n do
+      local a, d = self.rng() * math.pi * 2, 16 + self.rng() * 40
+      self.chips:drop(e.x + math.cos(a) * d, e.y + math.sin(a) * d, color, 1)
     end
   end
 end
@@ -294,7 +370,7 @@ end
 -- The swarm vanishes in a puff, a trickle keeps coming, and the boss walks in.
 function run:startBoss()
   local p = self.player
-  self.enemies:clear(nil, function(e)
+  self.enemies:clear(function(e) return e.lair ~= nil end, function(e) -- an awake guardian stays
     self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
@@ -318,6 +394,7 @@ function run:bossDown(e)
   self.fx:burst(e.x, e.y, 70, { speedMin = 60, speedMax = 320, life = 1.0, drag = 2, colors = { "R", "o", "y", "w" }, size = 3 }, self.rng)
   self.rings[#self.rings + 1] = { x = e.x, y = e.y, t = 0 }
   self.enemies:clear(nil, function(o)
+    if o.lair then o.lair.guardian = nil end
     self.fx:burst(o.x, o.y, 5, { speedMin = 20, speedMax = 80, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
@@ -382,7 +459,8 @@ function run:update(dt)
   self.vacuumT = math.max(0, self.vacuumT - dt)
   self:updateMachines(dt)
   if self.phase == "fight" or self.phase == "boss" then -- a vault up at 5:00 stays through the boss fight
-    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight")) do self:vaultEvent(ev.kind, ev.vault) end
+    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight", lairs.avoid(self.lairs))) do self:vaultEvent(ev.kind, ev.vault) end
+    for _, ev in ipairs(lairs.update(self.lairs, dt, self.t, p.x, p.y)) do self:lairEvent(ev.kind, ev.lair) end
   end
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
@@ -401,7 +479,9 @@ function run:update(dt)
     if shot and self.bossShotT <= 0 then bus.play("boss_shot"); self.bossShotT = 0.3 end -- the spiral fires ~7x a second
     if ev == "phase2" then bus.play("boss_roar"); juice.shake(4, 0.4); self.flashT = 0.12 end
   end
+  self:updateGuardians(dt)
   self.bannerT = math.max(0, self.bannerT - dt)
+  self.guardianBannerT = math.max(0, self.guardianBannerT - dt)
   self.bullets:update(dt, p, debugFlags().god)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
@@ -460,6 +540,11 @@ function run:lights()
   machines_view.lights(self.machines, self.haul, self.t, l)
   local v = vaults.active(self.vaults)
   if v then vault_view.light(v, self.t, l) end
+  lair_view.lights(self.lairs, self.t, l)
+  for _, lr in ipairs(self.lairs.list) do
+    local g = lr.guardian
+    if g and not g._dead then l[#l + 1] = { x = g.x, y = g.y, r = 80, glow = { 0.7, 0.3, 0.9, 0.1 } } end
+  end
   local b = self.boss
   if b and not b._dead then l[#l + 1] = { x = b.x, y = b.y, r = 110, glow = { 1, 0.2, 0.1, 0.12 } } end
   self.lightList = l
@@ -475,6 +560,7 @@ function run:draw()
   arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
   breakables.draw(self.breakables, camX, camY)
   machines_view.draw(self.machines, camX, camY, self.t)
+  lair_view.draw(self.lairs, camX, camY, self.t)
   local chest = vaults.active(self.vaults)
   if chest then vault_view.drawChest(chest, self.t) end
   love.graphics.setColor(1, 1, 1, 1)
@@ -490,6 +576,7 @@ function run:draw()
   love.graphics.setColor(1, 1, 1, 1)
   local vault = vaults.active(self.vaults)
   if vault then vault_view.draw(vault, self.t) end
+  lair_view.drawRing(self.lairs, self.t)
   self.chips:draw(sprites)
   pickups.draw(self.pickups)
   for _, r in ipairs(self.rings) do
@@ -510,10 +597,17 @@ function run:draw()
   end
   local vlt = vaults.active(self.vaults)
   if vlt then arrows.draw(camX, camY, vlt.x, vlt.y, "y", 1, 9 + 1.5 * math.sin(self.t * 6)) end
+  for _, lr in ipairs(self.lairs.list) do
+    if lr.chest then arrows.draw(camX, camY, lr.chest.x, lr.chest.y, "P", 1, 8 + 1.5 * math.sin(self.t * 6))
+    elseif lr.state == "open" or lr.state == "awake" then arrows.draw(camX, camY, lr.x, lr.y, "P", 0.9, 8) end
+  end
   if self.boss and not self.boss._dead then arrows.draw(camX, camY, self.boss.x, self.boss.y, "R", 0.95, 8) end
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
+  local guardian = self:shownGuardian()
+  self.barUp = guardian ~= nil or (self.boss ~= nil and not self.boss._dead)
   hud.draw(self)
   if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
+  if guardian then hud.bossBar(guardian, guardianDefs[guardian.lair.i].name, self.guardianBannerT, "P") end
   if self.spin then roulette_spin.draw(self.spin) end
   if self.offer then self.offer:draw() end
   if self.picking then card_pick.draw(self.picking) end
