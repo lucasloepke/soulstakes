@@ -82,6 +82,13 @@ function hud.draw(run)
       y = y + 12
     end
   end
+  local v = run.vaults and run.vaults.current
+  if v then
+    local cfgV = require("data.arena").vaults
+    colors.set("y", 0.75 + 0.25 * math.sin(run.t * 5))
+    love.graphics.printf(v.inside and string.format("OPENING %d%%", math.floor(v.progress / cfgV.need * 100))
+      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, TOP + 32, 640, "center")
+  end
   for _, m in ipairs(run.cursedLog or {}) do
     colors.set(m.curse and "V" or "y", 0.85); love.graphics.print(m.short, 8, y); y = y + 10
   end

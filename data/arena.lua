@@ -38,5 +38,12 @@ return {
     powerTime = 15, powerDamage = 2, powerSpeed = 1.5,
     pickupRadius = 10,
   },
+  -- Vaults: stand in the ring to open it for a chip burst; the swarm surges while one is up.
+  vaults = {
+    first = 60, jitter = 6, lastBy = 220,  -- seconds into the run
+    distMin = 250, distMax = 500, radius = 44, wallGap = 24,
+    need = 8, life = 60, surge = 2.5,
+    burst = { red = 3, blue = 10, green = 16 },
+  },
   slots = { count = 3, gap = 700, startClear = 380, wallMargin = 80 },
 }

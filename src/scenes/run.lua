@@ -33,6 +33,8 @@ local darkness = require("src.fx.darkness")
 local breakables = require("src.run.breakables")
 local pickups = require("src.run.pickups")
 local run_mods = require("src.game.run_mods")
+local vaults = require("src.game.vaults")
+local vault_view = require("src.run.vault_view")
 
 local run = {}
 
@@ -67,6 +69,8 @@ function run:enter()
   if at then self.player.x, self.player.y = at.x, at.y end
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
+  self.vaults = vaults.new(self.rng)
+  self.enemies.rate = function(t) return spawner.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
   self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
@@ -174,6 +178,24 @@ function run:onPickup(kind)
   end
 end
 
+function run:vaultEvent(kind, v)
+  if kind == "spawned" then bus.play("vault_appear")
+  elseif kind == "expired" then
+    bus.play("vault_gone")
+    self.fx:burst(v.x, v.y, 20, { speedMin = 10, speedMax = 60, life = 0.8, drag = 2, gravity = -40, colors = { "p", "g" }, size = 2 }, self.rng)
+  elseif kind == "opened" then
+    bus.play("vault_open"); bus.duck(0.8); juice.shake(4, 0.35); juice.freeze(0.05)
+    self.fx:burst(v.x, v.y, 50, { speedMin = 60, speedMax = 260, life = 0.9, drag = 2.5, colors = { "y", "y", "o", "w" }, size = 2 }, self.rng)
+    self.rings[#self.rings + 1] = { x = v.x, y = v.y, t = 0 }
+    for color, n in pairs(arenaCfg.vaults.burst) do
+      for _ = 1, n do
+        local a, d = self.rng() * math.pi * 2, 8 + self.rng() * 50
+        self.chips:drop(v.x + math.cos(a) * d, v.y + math.sin(a) * d, color, 1)
+      end
+    end
+  end
+end
+
 -- The wheel has landed: its wedge is this run's modifier.
 function run:startFight()
   self.mod = roulette_spin.wedge(self.spin)
@@ -202,6 +224,8 @@ function run:startBoss()
     self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
+  local v = vaults.active(self.vaults)
+  if v then self.vaults.current = nil; self:vaultEvent("expired", v) end -- the boss doesn't wait
   self.enemies.rate = function() return bossDef.trickle end
   self.enemies.pick = function(_, rng) return spawner.trickleKind(rng) end
   local bx, by = arena.clamp(p.x, p.y - 150, 40)
@@ -282,6 +306,9 @@ function run:update(dt)
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
   self.vacuumT = math.max(0, self.vacuumT - dt)
+  if self.phase == "fight" then
+    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng)) do self:vaultEvent(ev.kind, ev.vault) end
+  end
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
     bus.play("elite_shot")
@@ -354,6 +381,8 @@ function run:lights()
   l[1] = { x = p.x, y = p.y, r = 230 + math.sin(self.t * 7) * 3, glow = { 1, 0.6, 0.25, 0.1 } }
   arena_view.lights(self.t, l)
   pickups.lights(self.pickups, l)
+  local v = vaults.active(self.vaults)
+  if v then vault_view.light(v, self.t, l) end
   local b = self.boss
   if b and not b._dead then l[#l + 1] = { x = b.x, y = b.y, r = 110, glow = { 1, 0.2, 0.1, 0.12 } } end
   self.lightList = l
@@ -379,6 +408,8 @@ function run:draw()
   love.graphics.translate(-camX, -camY)
   arena_view.drawEdge(camX, camY, self.t)
   love.graphics.setColor(1, 1, 1, 1)
+  local vault = vaults.active(self.vaults)
+  if vault then vault_view.draw(vault, self.t) end
   self.chips:draw(sprites)
   pickups.draw(self.pickups)
   for _, r in ipairs(self.rings) do

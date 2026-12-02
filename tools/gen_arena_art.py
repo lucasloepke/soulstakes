@@ -409,6 +409,26 @@ def cursed_slot():
     ]
     return from_rows(rows)
 
+VAULT = [
+    "...kkkkkkkkkkkkkkkk...",
+    "..kNNNNNNNNNNNNNNNNk..",
+    ".kNoNNNNNNNNNNNNNNNnk.",
+    ".kGGGGGGGGGGGGGGGGGgk.",
+    ".kNnnnnnnnnnnnnnnnnnk.",
+    ".kNnnnnnnnnnnnnnnnnnk.",
+    ".kGGGGGGGkyykGGGGGGgk.",
+    ".kkkkkkkkkyykkkkkkkkk.",
+    ".kGgggggkyooykgggggpk.",
+    ".kNnnnnnkyyyykknnnnnk.",
+    ".kNnnnnnnkkkknnnnnnnk.",
+    ".kNnnnnnnnnnnnnnnnnnk.",
+    ".kGGGGGGGGGGGGGGGGGgk.",
+    ".kNnnnnnnnnnnnnnnnnnk.",
+    ".kNnnnnnnnnnnnnnnnnnk.",
+    ".kgggggggggggggggggpk.",
+    "..kkkkkkkkkkkkkkkkkk..",
+]
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     plan = [('A', 0, False), ('B', 0, False), ('C', 0, False), ('E', 0, False), ('F', 0, False),
@@ -429,6 +449,7 @@ def main():
     tiles['arena_urn'] = urn()
     tiles['arena_coffin'] = coffin()
     tiles['arena_cursed_slot'] = cursed_slot()
+    tiles['arena_vault'] = from_rows(VAULT)
     tiles['pickup_potion'] = from_rows(POTION)
     tiles['pickup_vacuum'] = from_rows(MAGNET)
     tiles['pickup_power_damage'] = from_rows(SWORD)
