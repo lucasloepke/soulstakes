@@ -122,12 +122,12 @@ function casino:draw()
   for _, it in ipairs(items) do
     if it.gambler then
       love.graphics.setColor(0, 0, 0, 0.4)
-      love.graphics.ellipse("fill", math.floor(self.gx + 0.5), math.floor(self.gy + 0.5) + require("src.run.player").FEET, 9, 3)
+      local hero = require("src.run.player")
+      love.graphics.ellipse("fill", math.floor(self.gx + 0.5), math.floor(self.gy + 0.5) + hero.FEET, 11, 3)
       love.graphics.setColor(1, 1, 1, 1)
       local walking = self.tweenT < TWEEN
       local hop = walking and -math.abs(math.sin(self.tweenT * 40)) * 2 or 0
-      local name, sx = sprites.faced("player", self.facing)
-      sprites.draw(name, self.gx, self.gy + hop, { sx = sx })
+      hero.drawSprite(sprites, self.gx, self.gy + hop, self.facing)
     else
       local h = casino.hotspots[it.i]
       local sel = it.i == self.sel

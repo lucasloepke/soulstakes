@@ -82,9 +82,9 @@ function menu:draw()
   colors.set("y"); love.graphics.printf("SOULSTAKES", 0, 84, 640, "center")
   -- the hero at the edge of the fire, lit from below
   local hx, hy = 150, 250 + math.floor(math.sin(self.t * 2) * 1.5 + 0.5)
-  love.graphics.setColor(0.88, 0.48, 0.18, 0.18 + 0.05 * math.sin(self.t * 7)); love.graphics.ellipse("fill", hx, hy + 22, 26, 6)
+  love.graphics.setColor(0.88, 0.48, 0.18, 0.18 + 0.05 * math.sin(self.t * 7)); love.graphics.ellipse("fill", hx, hy + require("src.run.player").FEET, 26, 6)
   love.graphics.setColor(1, 1, 1, 1)
-  sprites.draw("player", hx, hy)
+  require("src.run.player").drawSprite(sprites, hx, hy, 1)
   self:drawButtons()
   -- footer
   love.graphics.setFont(Game.fonts.small)
