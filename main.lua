@@ -111,6 +111,11 @@ function love.mousepressed(x, y, b)
   scene.dispatch("mousepressed", vx, vy, b)
 end
 
+function love.mousereleased(x, y, b)
+  local vx, vy = viewport.toVirtual(view, x, y)
+  scene.dispatch("mousereleased", vx, vy, b)
+end
+
 function love.quit()
   scene.dispatch("quit")
   Game.saveNow()

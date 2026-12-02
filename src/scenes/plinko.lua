@@ -19,6 +19,7 @@ function plinko:enter()
   bus.music("casino")
   self.t = 0
   self.grace = grace.new(0.3) -- the click/press that opened the table must not buy a ball
+  self.dragging = false
   self.board = board.new(cfg, BX, BY)
   self.minX, self.maxX = cfg.dropMin, cfg.dropMax
   self.dropX = self.board.width / 2
@@ -102,15 +103,24 @@ local function inBoard(self, x, y)
   return x >= BX - 8 and x <= BX + self.board.width + 8 and y >= BY - 20 and y <= BY + self.board.bottom
 end
 
+local function aimAt(self, x) self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)) end
+
+-- Mouse: press on the board and drag to aim; release over the board to drop. Hovering never moves the dropper.
 function plinko:mousemoved(x, y)
   self.list:hover(x, y)
-  if inBoard(self, x, y) then self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)) end
+  if self.dragging then aimAt(self, x) end
 end
 
 function plinko:mousepressed(x, y, b)
   if b ~= 1 or not self.grace:ready() then return end
-  if inBoard(self, x, y) then self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)); self:drop() return end
+  if inBoard(self, x, y) then self.dragging = true; aimAt(self, x); bus.play("ui_hover") return end
   self.list:click(x, y)
+end
+
+function plinko:mousereleased(x, y, b)
+  if b ~= 1 or not self.dragging then return end
+  self.dragging = false
+  if inBoard(self, x, y) then self:drop() end
 end
 
 function plinko:draw()
@@ -160,7 +170,7 @@ function plinko:draw()
   love.graphics.printf("Next ball: " .. price .. " chips", 400 + px, 90, 190, "center")
   love.graphics.setFont(Game.fonts.small)
   colors.set("G")
-  love.graphics.printf("Every bucket pays a permanent upgrade.\nGold edge buckets pay double.\n\nLEFT/RIGHT or mouse to aim\nENTER or click the board to drop", 400, 116, 190, "center")
+  love.graphics.printf("Every bucket pays a permanent upgrade.\nGold edge buckets pay double.\n\nLEFT/RIGHT or drag on the board to aim\nENTER or release to drop", 400, 116, 190, "center")
   if self.lastWin then colors.set("y"); love.graphics.printf("Last win: " .. self.lastWin, 400, 200, 190, "center") end
   love.graphics.setColor(1, 1, 1, 1)
   self.list:draw()
