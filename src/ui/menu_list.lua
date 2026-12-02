@@ -14,7 +14,7 @@ function M.new(items, opts)
   opts = opts or {}
   local m = setmetatable({
     items = items, x = opts.x or 0, y = opts.y or 0, width = opts.width or 160,
-    spacing = opts.spacing or 27, height = opts.height or HEIGHT, selected = 1, pressT = nil,
+    spacing = opts.spacing or 27, selected = 1, pressT = nil,
   }, M)
   for i, it in ipairs(items) do if isEnabled(it) then m.selected = i break end end
   return m
@@ -45,7 +45,7 @@ function M:indexAt(vx, vy)
   if vx < self.x or vx > self.x + self.width then return nil end
   for i = 1, #self.items do
     local top = self.y + (i - 1) * self.spacing
-    if vy >= top and vy < top + math.min(self.height, self.spacing) then return i end
+    if vy >= top and vy < top + math.min(HEIGHT, self.spacing) then return i end
   end
 end
 
