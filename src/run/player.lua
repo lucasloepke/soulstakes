@@ -27,15 +27,16 @@ function player.hurt(p, dmg, god)
   return true
 end
 
--- assets/sprites/player.png is 32x32 art (facing right), drawn at 2x. FEET and TOP are where its
--- soles and hat sit relative to the sprite's centre.
-player.SCALE = 2
-player.FEET, player.TOP = 15 * player.SCALE, -16 * player.SCALE
+-- assets/sprites/player.png is 32x32 art (facing right): 1x in a run, 2x in the casino and menu
+-- (SHOW_SCALE). FEET and TOP are where its soles and hat sit relative to the sprite's centre at 1x.
+player.SCALE, player.SHOW_SCALE = 1, 2
+player.FEET, player.TOP = 15, -16
 
--- The player sprite centred at (x, y), facing 1 (right) or -1 (left).
-function player.drawSprite(sprites, x, y, facing)
+-- The player sprite centred at (x, y), facing 1 (right) or -1 (left), at scale (default SCALE).
+function player.drawSprite(sprites, x, y, facing, scale)
+  scale = scale or player.SCALE
   local name, sx = sprites.faced("player", facing or 1)
-  sprites.draw(name, x, y, { sx = sx * player.SCALE })
+  sprites.draw(name, x, y, { sx = sx * scale })
 end
 
 -- The whole pixel the player stands on, rounded the way the camera and sprites round, so anything
@@ -50,7 +51,7 @@ function player.draw(p, sprites)
   local bob = p.moving and math.floor(math.abs(math.sin(p.walkT * 12)) * -1.5 + 0.5) or 0
   -- shadow
   love.graphics.setColor(0, 0, 0, 0.4)
-  love.graphics.ellipse("fill", x, y + player.FEET, 11, 3)
+  love.graphics.ellipse("fill", x, y + player.FEET, 7, 2)
   love.graphics.setColor(1, 1, 1, 1)
   player.drawSprite(sprites, x, y + bob, p.facing)
 end
