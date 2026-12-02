@@ -28,7 +28,6 @@ function casino:enter()
   self.gx, self.gy = s[1], s[2]
   self.from, self.tweenT = { self.gx, self.gy }, TWEEN
   self.facing = 1
-  self.blinkT = 3
   self.back = menu_list.new({ { label = "Back", onConfirm = function() scene.switch("menu") end } },
     { x = 12, y = 334, width = 70 })
   self.back.selected = 0 -- not highlighted until hovered
@@ -57,8 +56,6 @@ function casino:update(dt)
     self.gx = self.from[1] + (to[1] - self.from[1]) * k
     self.gy = self.from[2] + (to[2] - self.from[2]) * k
   end
-  self.blinkT = self.blinkT - dt
-  if self.blinkT < -0.15 then self.blinkT = 2.5 + love.math.random() * 3 end
 end
 
 function casino:action(a)
@@ -109,7 +106,7 @@ function casino:draw()
   love.graphics.circle("fill", wx + ww / 2, wy + wh / 2 + 4, 30)
   love.graphics.setColor(1, 1, 1, 1)
   local bob = math.floor(math.sin(t * 1.5) * 2 + 0.5)
-  sprites.draw(self.blinkT < 0 and "devil_small_blink" or "devil_small", wx + ww / 2, wy + wh - 22 + bob)
+  sprites.draw("devil_small", wx + ww / 2, wy + wh - 22 + bob)
   colors.set("k"); love.graphics.rectangle("fill", wx, wy + wh - 6, ww, 6) -- sill
   love.graphics.setFont(Game.fonts.small)
   colors.set("y", 0.8); love.graphics.printf("HIGH ROLLERS", wx - 20, wy + wh + 6, ww + 40, "center")

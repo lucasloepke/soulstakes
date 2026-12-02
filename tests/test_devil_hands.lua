@@ -1,26 +1,21 @@
 local hands = require("src.fx.devil_hands")
+local devil = require("data.devil")
+local FACE = { x = 320, y = 74, s = 2 }
 return {
-  start_small_beside_the_devil = function()
-    local l = hands.place(-1, 0, 0)
-    T.ok(math.abs(l.x - 320) < 80, "starts near his face"); T.ok(math.abs(l.sx) < 1.6, "starts small (far away)")
+  start_where_they_are_drawn = function()
+    local l = hands.place("left", 0, 0, FACE)
+    T.near(l.x, 320 + devil.hands.left.dx * 2, 1e-6); T.near(l.y, 74 + devil.hands.left.dy * 2, 1e-6); T.near(l.s, 2, 1e-6)
   end,
-  end_big_and_toward_the_player = function()
-    local a, b = hands.place(-1, 0, 0), hands.place(-1, 0, 1)
-    T.ok(math.abs(b.sx) > math.abs(a.sx) + 1, "grows as it comes at you")
-    T.ok(b.y > a.y and b.x < a.x, "swings out and down toward the screen")
+  reach_out_down_and_bigger = function()
+    for _, side in ipairs({ "left", "right" }) do
+      local a, b = hands.place(side, 0, 0, FACE), hands.place(side, 0, 1, FACE)
+      T.ok(math.abs(b.x - 320) > math.abs(a.x - 320) + 40, side .. " moves outward")
+      T.ok(b.y > a.y, side .. " comes down toward you"); T.ok(b.s >= 3 and b.s > a.s, side .. " grows")
+    end
   end,
-  hands_mirror = function()
-    local l, r = hands.place(-1, 2, 0.7), hands.place(1, 2, 0.7)
-    T.near(l.x + r.x, 640, 1e-6); T.ok(math.abs(l.y - r.y) <= 6); T.near(l.sx, -r.sx, 1e-9)
-  end,
-  thumbs_point_inward = function() T.ok(hands.place(-1, 0, 1).sx > 0 and hands.place(1, 0, 1).sx < 0) end,
-  reach_eases_out_and_holds = function()
-    T.eq(hands.reach(0), 0); T.eq(hands.reach(5), 1)
-    T.ok(hands.reach(0.5) > 0.5, "fast start, slow finish")
-  end,
-  hands_grasp_and_release = function()
-    local seen = {}
-    for i = 0, 600 do seen[hands.pose(i / 60)] = true end
-    T.ok(seen.devil_hand and seen.devil_hand_grip, "both poses over 10 s")
+  final_scale_is_whole = function() local b = hands.place("left", 0, 1, FACE); T.eq(b.s, math.floor(b.s)) end,
+  reach_eases_out_and_holds = function() T.eq(hands.reach(0), 0); T.eq(hands.reach(5), 1); T.ok(hands.reach(0.5) > 0.5) end,
+  clench_is_subtle = function()
+    for i = 0, 300 do local sx, sy, r = hands.clench(i / 30, "left"); T.ok(sx > 0.9 and sx < 1.1 and sy > 0.85 and sy < 1.1 and math.abs(r) < 0.2) end
   end,
 }

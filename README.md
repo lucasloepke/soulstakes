@@ -53,6 +53,14 @@ All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and
 `data/enemies.lua`; blackjack stakes and caps in `data/blackjack.lua`; plinko physics and prices in
 `data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`.
 
+## Art
+
+- Any PNG in `assets/sprites/` is loaded under its file name, and replaces the placeholder sprite of
+  the same name (e.g. `player.png`, `imp.png`).
+- The devil comes from `assets/art/devil_sheet.png`. Split a sheet of separate pieces into one PNG each:
+  `python3 tools/split_sheet.py assets/art/devil_sheet.png assets/sprites devil_face devil_hand_left devil_hand_right`
+  (largest piece first, then left to right). Where the pieces sit relative to the face is in `data/devil.lua`.
+
 ## Dev screenshots
 
 `love . --scene <name> --shot <seconds> <file.png> [--keys k1,k2] [--stress N]` starts in a scene,

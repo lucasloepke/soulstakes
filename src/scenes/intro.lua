@@ -88,27 +88,24 @@ local function letterX(font, i)
   return 320 - total / 2 + font:getWidth(WORD:sub(1, i - 1)) + (i - 1) * 4
 end
 
--- The devil's face, lit from below by the fire; its eyes (a separate layer) snap open, flare, then smoulder.
+-- The devil's face (assets/sprites/devil_face.png), half in shadow with darkness pooling over his
+-- horns; when his eyes open the whole face flashes, then settles.
 function intro.drawDevil(fadeIn, eyesAge, t, x, y, s)
   local sprites = require("src.gfx.sprites")
+  local face = require("data.devil").face
   x, y, s = x or intro.DEVIL_X, y or intro.DEVIL_Y, s or intro.DEVIL_SCALE
-  love.graphics.setColor(0.5, 0.32, 0.3) -- mostly in shadow: only the eyes really burn
+  love.graphics.setColor(0.72, 0.6, 0.6)
   sprites.draw("devil_face", x, y, { sx = s, alpha = fadeIn })
-  -- darkness pooling over his brow and horns
-  for i = 0, 7 do
-    love.graphics.setColor(0.055, 0.027, 0.035, 0.12 * fadeIn)
-    love.graphics.rectangle("fill", x - 36 * s, y - 32 * s, 72 * s, (10 + i * 3) * s)
+  for i = 0, 6 do -- darkness pooling over the top of his head
+    love.graphics.setColor(0.055, 0.027, 0.035, 0.1 * fadeIn)
+    love.graphics.rectangle("fill", x - face.w / 2 * s, y - face.h / 2 * s, face.w * s, (6 + i * 3) * s)
   end
   if eyesAge then
-    local flare = math.max(0, 1 - eyesAge / 0.5)
-    local glow = (0.6 + 0.4 * flare + 0.1 * math.sin(t * 3)) * fadeIn
-    love.graphics.setColor(0.88, 0.48, 0.18) -- halo: the eye layer nudged one sprite-pixel each way
-    for _, o in ipairs({ { s, 0 }, { -s, 0 }, { 0, s }, { 0, -s } }) do
-      sprites.draw("devil_eyes", x + o[1], y + o[2], { sx = s, alpha = 0.35 * glow })
+    local flare = math.max(0, 1 - eyesAge / 0.45)
+    if flare > 0 then
+      love.graphics.setColor(1, 0.55, 0.45)
+      sprites.draw("devil_face", x, y, { sx = s, alpha = 0.55 * flare * fadeIn, flash = true })
     end
-    love.graphics.setColor(1, 1, 1)
-    sprites.draw("devil_eyes", x, y, { sx = s, alpha = glow })
-    if flare > 0 then sprites.draw("devil_eyes", x, y, { sx = s, alpha = flare * fadeIn, flash = true }) end
   end
   love.graphics.setColor(1, 1, 1, 1)
 end
@@ -120,7 +117,8 @@ function intro:draw()
   end
   hellfire.draw(0, 1)
   if self.eyesAt then -- once his eyes open, his hands reach out of the dark toward you, in front of the fire
-    require("src.fx.devil_hands").draw(self.t, self.t - self.eyesAt, 0.85)
+    require("src.fx.devil_hands").draw(self.t, self.t - self.eyesAt,
+      { x = intro.DEVIL_X, y = intro.DEVIL_Y, s = intro.DEVIL_SCALE }, 0.9)
   end
   local font = Game.fonts.huge or Game.fonts.big
   love.graphics.setFont(font)
