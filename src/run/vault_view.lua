@@ -5,7 +5,7 @@ local colors = require("src.ui.colors")
 local V = cfg.vaults
 local view = {}
 
-function view.draw(v, t)
+function view.draw(v, t) -- the ring, above the darkness
   local left = V.life - v.age
   local fade = left < 10 and (0.55 + 0.45 * math.abs(math.sin(t * (left < 4 and 10 or 5)))) or 1
   local r = V.radius
@@ -24,6 +24,13 @@ function view.draw(v, t)
     love.graphics.arc("line", "open", v.x, v.y, r - 5, -math.pi / 2, -math.pi / 2 + v.progress / V.need * math.pi * 2, 32)
   end
   love.graphics.setLineWidth(1)
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- The chest sits in the world (under the darkness, lit by the vault's light) so the player can stand in front.
+function view.drawChest(v, t)
+  local left = V.life - v.age
+  local fade = left < 10 and (0.55 + 0.45 * math.abs(math.sin(t * (left < 4 and 10 or 5)))) or 1
   -- the chest rattles harder as it nears opening
   local k = v.progress / V.need
   local shake = v.inside and math.sin(t * 50) * k * 1.5 or 0

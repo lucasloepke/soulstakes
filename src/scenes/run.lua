@@ -37,6 +37,7 @@ local vaults = require("src.game.vaults")
 local vault_view = require("src.run.vault_view")
 local cursed = require("src.game.cursed_slots")
 local machines_view = require("src.run.machines_view")
+local arrows = require("src.run.arrows")
 
 local run = {}
 
@@ -186,7 +187,10 @@ function run:onPickup(kind)
 end
 
 function run:vaultEvent(kind, v)
-  if kind == "spawned" then bus.play("vault_appear")
+  if kind == "spawned" then
+    bus.play("vault_appear")
+    local ds = require("src.devshot") -- dev: walk straight into it for a screenshot
+    if ds.at and ds.at.place == "vault" then self.player.x, self.player.y = v.x, v.y + 10 end
   elseif kind == "expired" then
     bus.play("vault_gone")
     self.fx:burst(v.x, v.y, 20, { speedMin = 10, speedMax = 60, life = 0.8, drag = 2, gravity = -40, colors = { "p", "g" }, size = 2 }, self.rng)
@@ -455,6 +459,8 @@ function run:draw()
   arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
   breakables.draw(self.breakables, camX, camY)
   machines_view.draw(self.machines, camX, camY, self.t)
+  local chest = vaults.active(self.vaults)
+  if chest then vault_view.drawChest(chest, self.t) end
   love.graphics.setColor(1, 1, 1, 1)
   self.enemies:draw(sprites)
   player.draw(p, sprites)
@@ -482,6 +488,13 @@ function run:draw()
   self.fx:draw()
   machines_view.drawText(self.machines, self.nearMachine, self.haul, self.t)
   love.graphics.pop()
+  -- arrows to what matters off screen
+  for _, m in ipairs(self.machines) do
+    if self.haul >= cursed.cost(m.pulls) then arrows.draw(camX, camY, m.x, m.y - 16, "V", 0.45, 5) end
+  end
+  local vlt = vaults.active(self.vaults)
+  if vlt then arrows.draw(camX, camY, vlt.x, vlt.y, "y", 1, 9 + 1.5 * math.sin(self.t * 6)) end
+  if self.boss and not self.boss._dead then arrows.draw(camX, camY, self.boss.x, self.boss.y, "R", 0.95, 8) end
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
   hud.draw(self)
   if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
