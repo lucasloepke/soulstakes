@@ -15,6 +15,11 @@ function devshot.parse(args)
       devshot.at = x and { x = tonumber(x), y = tonumber(y) } or { place = args[i + 1] } -- or "slot" / "vault"
     end
     if args[i] == "--haul" then devshot.haul = tonumber(args[i + 1]) end
+    if args[i] == "--mouse" then -- a cursor at this virtual-screen spot (after the keys), e.g. for mouse aim
+      local x, y = args[i + 1]:match("^(%d+),(%d+)$")
+      devshot.mouse = x and { x = tonumber(x), y = tonumber(y) }
+    end
+    if args[i] == "--aim" then devshot.aim = args[i + 1] end -- this run's aim style (not saved)
     if args[i] == "--stress" then devshot.stress = tonumber(args[i + 1]) end
     if args[i] == "--keys" then for k in args[i + 1]:gmatch("[^,]+") do keys[#keys + 1] = k end end
   end
@@ -35,6 +40,9 @@ function devshot.update(dt)
   if t > shotAt + 5 then print("TIMEOUT"); love.event.quit(1) end
   if keyIdx <= #keys and t >= nextKey then
     love.keypressed(keys[keyIdx]); keyIdx = keyIdx + 1; nextKey = t + 0.3
+  end
+  if devshot.mouse and keyIdx > #keys then
+    require("src.core.scene").dispatch("mousemoved", devshot.mouse.x, devshot.mouse.y)
   end
   if t >= shotAt and file then
     local name = file

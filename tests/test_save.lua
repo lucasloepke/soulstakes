@@ -6,11 +6,19 @@ local function memFs(files)
 end
 return {
   roundtrip = function() local d = save.defaults(); d.chips = 42; d.upgrades.damage = 0.15; local fs = memFs(); save.write(fs, d); local l = save.load(fs); T.eq(l.chips, 42); T.near(l.upgrades.damage, 0.15) end,
-  auto_aim_defaults_off_and_survives = function()
+  aim_style_defaults_to_movement_and_survives = function()
     local old = memFs({ ["save.lua"] = "return {chips = 3, settings = {music = 0.5}}" })
-    T.eq(save.load(old).settings.autoAim, false)
-    local d = save.defaults(); d.settings.autoAim = true
-    local fs = memFs(); save.write(fs, d); T.eq(save.load(fs).settings.autoAim, true)
+    T.eq(save.load(old).settings.aim, "movement")
+    local d = save.defaults(); d.settings.aim = "mouse"
+    local fs = memFs(); save.write(fs, d); T.eq(save.load(fs).settings.aim, "mouse")
+  end,
+  old_auto_aim_switch_becomes_auto = function()
+    local old = memFs({ ["save.lua"] = "return {settings = {autoAim = true}}" })
+    T.eq(save.load(old).settings.aim, "auto")
+  end,
+  unknown_aim_style_falls_back = function()
+    local old = memFs({ ["save.lua"] = "return {settings = {aim = 'telepathy'}}" })
+    T.eq(save.load(old).settings.aim, "movement")
   end,
   missing_file_gives_defaults = function() T.eq(save.load(memFs()).chips, 0) end,
   test_save_corrupt_falls_back = function() local fs = memFs({ ["save.lua"] = "return {chips = 5," }); T.eq(save.load(fs).chips, 0) end,

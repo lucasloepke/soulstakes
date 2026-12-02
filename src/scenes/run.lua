@@ -42,6 +42,7 @@ local arrows = require("src.run.arrows")
 local lairs = require("src.game.lairs")
 local lair_view = require("src.run.lair_view")
 local guardianDefs = require("data.lairs")
+local aim = require("src.game.aim")
 local chest = require("src.game.chest")
 local chest_screen = require("src.run.chest_screen")
 
@@ -77,7 +78,6 @@ function run:enter()
   self:recompute()
   self.player = player.new(self.stats)
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
-  self.player.autoAim = Game.save.settings.autoAim -- off: weapons fire the way you last moved
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
@@ -471,8 +471,13 @@ function run:update(dt)
   dt = dt * scale * (debugFlags().timeScale or 1)
   self.t = self.t + dt
   local p = self.player
+  p.aimStyle = require("src.devshot").aim or Game.save.settings.aim -- each frame: it can change from the pause menu
   player.update(p, dt)
   p.x, p.y = arena.clampPlayer(p.x, p.y)
+  if p.aimStyle == "mouse" and self.mouseX then -- toward the cursor, wherever the camera is now
+    local cx, cy = arena.camera(p.x, p.y)
+    p.aimX, p.aimY = aim.toward(p.aimX, p.aimY, p.x, p.y, cx + self.mouseX, cy + self.mouseY)
+  end
   breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
   local camX, camY = arena.camera(p.x, p.y)
   bspawn.update(self.breakSpawn, self.breakables, dt, p.x, p.y, camX, camY, self.rng, self:breakableAvoid())
@@ -532,6 +537,10 @@ function run:update(dt)
 end
 
 function run:action(a)
+  if self.paused and self.pauseMenu.options then -- Esc in the options goes back to the pause screen
+    self.pauseMenu.options:action(a == "pause" and "back" or a)
+    return
+  end
   if a == "back" or a == "pause" then
     self.paused = not self.paused
     bus.play(self.paused and "ui_press" or "ui_back")
@@ -549,12 +558,23 @@ function run:action(a)
   if a == "confirm" and self.nearMachine and (self.phase == "fight" or self.phase == "boss") then self:pullMachine(self.nearMachine) end
 end
 
+function run:leave() love.mouse.setVisible(true) end
+
+-- With the mouse aim style the cursor becomes a crosshair while you play (menus and overlays keep the pointer).
+function run:crosshairUp()
+  return self.player.aimStyle == "mouse" and self.mouseX ~= nil and not self.paused and not self.ended
+    and not self.picking and not self.chestScreen and not self.offer and self.phase ~= "spin"
+end
+
 function run:mousemoved(x, y)
-  if self.paused then self.pauseMenu.list:hover(x, y) elseif self.offer then self.offer:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
+  self.mouseX, self.mouseY = x, y
+  if self.paused and self.pauseMenu.options then self.pauseMenu.options:mousemoved(x, y)
+  elseif self.paused then self.pauseMenu.list:hover(x, y) elseif self.offer then self.offer:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
 end
 function run:mousepressed(x, y, b)
   if b ~= 1 then return end
-  if self.paused then self.pauseMenu.list:click(x, y)
+  if self.paused and self.pauseMenu.options then self.pauseMenu.options:mousepressed(x, y, b)
+  elseif self.paused then self.pauseMenu.list:click(x, y)
   elseif self.phase == "spin" then roulette_spin.action(self.spin, "confirm")
   elseif self.offer then self.offer:click(x, y)
   elseif self.picking then card_pick.click(self.picking, x, y)
@@ -647,6 +667,18 @@ function run:draw()
   if self.picking then card_pick.draw(self.picking) end
   if self.chestScreen then chest_screen.draw(self.chestScreen) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
+  local cross = self:crosshairUp()
+  love.mouse.setVisible(not cross)
+  if cross then
+    local mx, my = self.mouseX + 0.5, self.mouseY + 0.5
+    colors.set("k", 0.6); love.graphics.setLineWidth(3)
+    love.graphics.circle("line", mx, my, 5); love.graphics.line(mx - 9, my, mx - 4, my); love.graphics.line(mx + 4, my, mx + 9, my)
+    love.graphics.line(mx, my - 9, mx, my - 4); love.graphics.line(mx, my + 4, mx, my + 9)
+    colors.set("y", 0.9); love.graphics.setLineWidth(1)
+    love.graphics.circle("line", mx, my, 5); love.graphics.line(mx - 9, my, mx - 4, my); love.graphics.line(mx + 4, my, mx + 9, my)
+    love.graphics.line(mx, my - 9, mx, my - 4); love.graphics.line(mx, my + 4, mx, my + 9)
+    love.graphics.setColor(1, 1, 1, 1)
+  end
   if self.paused then pause.draw(self.pauseMenu) end
 end
 

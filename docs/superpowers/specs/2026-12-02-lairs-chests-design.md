@@ -67,10 +67,14 @@ without bullets doesn't read as a boss.
 
 ## Aiming (added with this step)
 
-Weapons fire the way you last moved (a small gold chevron shows it), like a swarm game's facing direction:
-the deck fans cards that way, dice land 55% of their range ahead, coins fly straight until they hit something and
-then ricochet as before; the roulette aura is unchanged. Options has an Auto-aim toggle (default off) that brings
-back nearest-enemy targeting.
+Options > Aim style has three settings, reachable from the main menu and the pause menu:
+- **Movement** (default): weapons fire the way you last moved, shown by a small gold chevron.
+- **Mouse**: weapons fire toward the cursor, drawn as a crosshair while you play.
+- **Auto**: weapons pick the nearest enemy, as before.
+
+With Movement or Mouse the deck fans cards along the aim, dice land 55% of their range ahead, and coins fly
+straight until they hit something, then ricochet as before; the roulette aura is unchanged. A save from the
+short-lived on/off Auto-aim switch carries over (on → Auto).
 
 ## Left to the builder
 

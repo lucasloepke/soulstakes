@@ -26,8 +26,9 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 
 ## Controls
 
-- Run: WASD / arrows / gamepad left stick to move. Weapons fire on their own, the way you last moved (the gold
-  chevron); turn on Auto-aim in Options to have them pick the nearest enemy instead. Esc / Start pauses.
+- Run: WASD / arrows / gamepad left stick to move. Weapons fire on their own; Options > Aim style picks where:
+  Movement (default: the way you last moved, shown by a gold chevron), Mouse (toward the cursor, which becomes a
+  crosshair) or Auto (the nearest enemy). Esc / Start pauses; the pause menu has Options too.
   Walk into crates, urns and coffins to smash them. Stand in a vault's ring for 8 s to open it.
   Next to a cursed slot machine, Enter / gamepad A pays from this run's chips for a buff (or a curse).
   Two lairs hold a sleeping guardian; they open at 1:30 and 3:00. Walk into the candle ring to wake it; from
@@ -44,7 +45,7 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
   that relic, two sevens a roulette wedge, two chips pay chips. A weapon is guaranteed on the 3rd spin without one.
 - Start Run asks which weapon to start with once you've won a second one. Blackjack upgrades the selected
   weapon; "Switch weapon" changes it.
-- F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu) sets music and sound volume, and Auto-aim.
+- F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu or pause menu) sets music and sound volume, fullscreen and the aim style.
 
 ## Debug keys
 
@@ -90,5 +91,6 @@ the boss in `data/boss.lua`; the lair guardians' patterns and drops in `data/lai
 presses keys, saves a screenshot to the save directory and quits. `--stress N` spawns N imps at run start; `--wedge <id>` forces the roulette wedge (ids in `data/roulette.lua`).
 `--at x,y` starts the run at an arena position (`--at slot` next to a cursed slot machine, `--at vault` in the
 first vault, which then appears at 0:01, `--at lair` next to lair 1 opened at 0:01, `--at lairfight` inside it,
-`--at lairchest` on its chest); `--haul N` starts with N chips.
+`--at lairchest` on its chest); `--haul N` starts with N chips; `--aim auto|movement|mouse` sets this run's aim
+style without saving it; `--mouse x,y` puts the cursor at that spot on the 640x360 screen once the keys are done.
 `love . --scene gallery` shows every sprite.
