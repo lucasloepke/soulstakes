@@ -14,7 +14,6 @@ local grace = require("src.ui.grace")
 local juice = require("src.ui.juice")
 
 local blackjack = {}
-local WEAPON = "deck"
 local EXIT = "casino"
 local REVEAL_EVERY = 0.35
 local CW, CH = 28, 40
@@ -32,7 +31,22 @@ function blackjack:enter()
   self:buildMenu()
 end
 
-local function level() return Game.save.startLevels[WEAPON] or 1 end
+-- The weapon on the table: your selected starting weapon (the deck if it isn't unlocked).
+local function weapon()
+  local id = Game.save.startWeapon
+  if weapons[id] and Game.save.unlocked[id] then return id end
+  return "deck"
+end
+local function level() return Game.save.startLevels[weapon()] or 1 end
+
+-- The next unlocked weapon after the current one, in display order; nil when only one is unlocked.
+function blackjack.nextWeapon(save, current)
+  local list = {}
+  for _, id in ipairs(weapons.order) do if save.unlocked[id] then list[#list + 1] = id end end
+  if #list < 2 then return nil end
+  for i, id in ipairs(list) do if id == current then return list[i % #list + 1] end end
+  return list[1]
+end
 
 function blackjack:buildMenu()
   local items
@@ -47,18 +61,24 @@ function blackjack:buildMenu()
         enabled = function() return rules.canSurrender(self.hand) end },
     }
   else
-    local ok, why = bj.canWager(Game.save, WEAPON)
+    local ok, why = bj.canWager(Game.save, weapon())
     items = {
-      { label = "Deal", onConfirm = function() self:deal() end, enabled = function() return (bj.canWager(Game.save, WEAPON)) end,
+      { label = "Deal", onConfirm = function() self:deal() end, enabled = function() return (bj.canWager(Game.save, weapon())) end,
         hint = why == "cap" and "Max level" or ("Need " .. bj.stake(Game.save) .. " chips") },
       { label = "Back", onConfirm = function() scene.switch(EXIT) end },
     }
+    if blackjack.nextWeapon(Game.save, weapon()) then
+      table.insert(items, 2, { label = "Switch weapon", onConfirm = function()
+        Game.save.startWeapon = blackjack.nextWeapon(Game.save, weapon()); Game.saveNow()
+        self.pop = 0.3; self:buildMenu(); self.list.selected = 2
+      end })
+    end
   end
   self.list = menu_list.new(items, { x = 452, y = 232, width = 150 })
 end
 
 function blackjack:deal()
-  local ok, paid = bj.begin(Game.save, WEAPON)
+  local ok, paid = bj.begin(Game.save, weapon())
   if not ok then return end
   Game.saveNow()
   self.paid, self.result, self.settled = paid, nil, false
@@ -81,7 +101,7 @@ function blackjack:settle()
   if self.settled then return end
   self.settled = true
   local h = self.hand
-  local gained = bj.settle(Game.save, WEAPON, h.outcome, self.paid)
+  local gained = bj.settle(Game.save, weapon(), h.outcome, self.paid)
   Game.saveNow()
   local r = RESULTS[h.outcome]
   local sub = ""
@@ -195,9 +215,9 @@ function blackjack:draw()
   love.graphics.setFont(Game.fonts.big)
   colors.set("y"); love.graphics.printf("BLACKJACK", 430, 34, 200, "center")
   love.graphics.setColor(1, 1, 1, 1)
-  sprites.draw(weapons.deck.icon, 470, 98, { sx = 2 + self.pop })
+  sprites.draw(weapons[weapon()].icon, 470, 98, { sx = 2 + self.pop })
   love.graphics.setFont(Game.fonts.normal)
-  colors.set("w"); love.graphics.print(weapons.deck.name, 494, 84)
+  colors.set("w"); love.graphics.print(weapons[weapon()].name, 494, 84)
   colors.set(self.pop > 0 and "y" or "G")
   love.graphics.print("Starts at Lv " .. level() .. "  (max " .. cfg.levelCap .. ")", 494, 100)
   colors.set("w")

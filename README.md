@@ -32,6 +32,10 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
 - Blackjack: Deal, then Hit / Stand / Double / Surrender. A win makes your weapon start every run
   one level higher (max Lv 4); a natural 21 gives +2; after 3 losses in a row the next win gives +2.
+- Slots: Spin costs 1 gold chip (beat the boss for one). Three of a kind wins a weapon, horseshoes a
+  relic, sevens a roulette wedge, chips pay chips. A weapon is guaranteed on the 3rd spin without one.
+- Start Run asks which weapon to start with once you've won a second one. Blackjack upgrades the selected
+  weapon; "Switch weapon" changes it.
 - F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu) sets music and sound volume.
 
 ## Debug keys
@@ -42,7 +46,7 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 | F2 | Cycle time scale 1 → 2 → 4 → 0.25 → 1 (run only) |
 | F3 | +1000 chips to the save |
 | F4 | Skip the run timer to 4:50; during the boss fight, drop the boss to 1 HP |
-| F5 | Overlay: FPS, enemies, cards, chips on the ground |
+| F5 | Overlay: FPS, enemies, weapon shots, chips on the ground |
 | F6 | Force a level-up (run only) |
 | F7 | Force the next roulette wedge (cycles; last step is random again) |
 | F12 | Reset save to defaults (press twice within 2 s) |
@@ -52,12 +56,14 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 Play 10 full runs. If run plus plinko isn't fun yet, fix that before adding anything else.
 All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and chip values in
 `data/enemies.lua`; blackjack stakes and caps in `data/blackjack.lua`; plinko physics and prices in
-`data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`.
+`data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`;
+the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`.
 
 ## Art
 
 - Any PNG in `assets/sprites/` is loaded under its file name, and replaces the placeholder sprite of
-  the same name (e.g. `player.png`, `imp.png`).
+  the same name (e.g. `player.png`, `imp.png`). Placeholders still waiting for real art include `pit_boss`,
+  `slots_cabinet`, the weapon icons (`icon_dice`, `icon_coin`, `icon_aura`), the reel symbols (`sym_*`) and relics (`relic_*`).
 - The devil comes from `assets/art/devil_sheet.png`. Split a sheet of separate pieces into one PNG each:
   `python3 tools/split_sheet.py assets/art/devil_sheet.png assets/sprites devil_face devil_hand_left devil_hand_right`
   (largest piece first, then left to right). Where the pieces sit relative to the face is in `data/devil.lua`.

@@ -13,4 +13,9 @@ return {
   { id = "thick_skin",   kind = "blessing", name = "Thick Skin",   desc = "+50 max HP", add = { maxHp = 50 } },
   { id = "lead_boots",   kind = "curse",    name = "Lead Boots",   desc = "-20% move speed", mul = { speed = 0.8 } },
   { id = "loaded_dice",  kind = "blessing", name = "Loaded Dice",  desc = "+15% damage, +15% fire rate", mul = { damageMult = 1.15, cooldownMult = 0.87 } },
+  -- locked: added to the wheel once the slots pay them out
+  { id = "midas",        kind = "blessing", locked = true, name = "Midas",          desc = "Enemies drop 2.5x the chips", mul = { chipMult = 2.5 } },
+  { id = "card_shark",   kind = "blessing", locked = true, name = "Card Shark",     desc = "+40% fire rate", mul = { cooldownMult = 0.71 } },
+  { id = "lucky_seven",  kind = "blessing", locked = true, name = "Lucky Seven",    desc = "+77 max HP", add = { maxHp = 77 } },
+  { id = "hound_pace",   kind = "blessing", locked = true, name = "Hellhound Pace", desc = "+40% move speed", mul = { speed = 1.4 } },
 }
