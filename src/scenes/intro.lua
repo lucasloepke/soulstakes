@@ -115,13 +115,13 @@ end
 
 function intro:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
-  if self.eyesAt then -- his hands come out of the dark once his eyes open
-    require("src.fx.devil_hands").draw(self.t, math.min(1, (self.t - self.eyesAt) / 1.5), 0.6)
-  end
   if self.devilAt then
     intro.drawDevil(math.min(1, (self.t - self.devilAt) / 1.0), self.eyesAt and (self.t - self.eyesAt), self.t)
   end
   hellfire.draw(0, 1)
+  if self.eyesAt then -- once his eyes open, his hands reach out of the dark toward you, in front of the fire
+    require("src.fx.devil_hands").draw(self.t, self.t - self.eyesAt, 0.65)
+  end
   local font = Game.fonts.huge or Game.fonts.big
   love.graphics.setFont(font)
   for i = 1, #WORD do

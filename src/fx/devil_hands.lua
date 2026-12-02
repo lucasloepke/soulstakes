@@ -1,12 +1,25 @@
--- The devil's hands floating out of the dark on either side of the title, clawed fingers hooked
--- toward it, slowly grasping and releasing. No arms, no body. Placement and pose are pure (tested).
+-- The devil's hands reaching out of the dark FROM him TOWARD the player: they start small and close
+-- beside his jaw (far away), then lunge out and down toward the screen, growing as they come at you,
+-- and hover there slowly clenching. No arms, no body. Placement and pose are pure (tested).
 local hands = {}
-local SCALE = 2
+local REACH_TIME = 2.0
+local START = { dx = 52, y = 118, scale = 1 }    -- beside his jaw, far away
+local FINISH = { dx = 210, y = 172, scale = 2.6 } -- out at you, near the screen
 
--- side: -1 left, 1 right. Sprites are drawn as a left hand, so the right one is mirrored.
-function hands.place(side, t)
-  local bob = math.sin(t * 1.1 + (side > 0 and 1.7 or 0)) * 3
-  return { x = 320 + side * 214, y = 150 + bob, sx = -side * SCALE }
+-- Reach progress for seconds since the reach began: fast start, slow finish, then holds at 1.
+function hands.reach(age)
+  local k = math.max(0, math.min(1, age / REACH_TIME))
+  return 1 - (1 - k) ^ 3
+end
+
+-- side: -1 = viewer's left, 1 = right. The sprite is the devil's right hand (thumb on its right),
+-- so the viewer-left hand is drawn as-is and the other mirrored: both thumbs point inward.
+function hands.place(side, t, reach)
+  local dx = START.dx + (FINISH.dx - START.dx) * reach
+  local y = START.y + (FINISH.y - START.y) * reach
+  local s = START.scale + (FINISH.scale - START.scale) * reach
+  local bob = math.sin(t * 1.1 + (side > 0 and 1.7 or 0)) * 3 * reach
+  return { x = 320 + side * dx, y = y + bob, sx = -side * s, sy = s }
 end
 
 -- Slowly clench and open; the two hands are slightly out of step.
@@ -15,14 +28,16 @@ function hands.pose(t, side)
   return phase > 0.35 and "devil_hand_grip" or "devil_hand"
 end
 
--- alpha: overall visibility; shade: 0..1 darkness tint (1 = full colour).
-function hands.draw(t, alpha, shade)
+-- age: seconds since the reach began; shade: darkness tint (1 = full colour).
+function hands.draw(t, age, shade)
   local sprites = require("src.gfx.sprites")
-  shade = shade or 0.7
+  local reach = hands.reach(age)
+  local alpha = math.min(1, age / 0.6)
+  shade = (shade or 0.6) * (0.55 + 0.45 * reach) -- darker while still far back in the shadows
   for _, side in ipairs({ -1, 1 }) do
-    local p = hands.place(side, t)
+    local p = hands.place(side, t, reach)
     love.graphics.setColor(shade, shade * 0.85, shade * 0.85)
-    sprites.draw(hands.pose(t, side), p.x, p.y, { sx = p.sx, sy = SCALE, alpha = alpha })
+    sprites.draw(hands.pose(t, side), p.x, p.y, { sx = p.sx, sy = p.sy, alpha = alpha })
   end
   love.graphics.setColor(1, 1, 1, 1)
 end
