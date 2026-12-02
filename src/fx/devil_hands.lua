@@ -4,7 +4,8 @@
 local devil = require("data.devil")
 local hands = {}
 local REACH_TIME = 2.0
-local OUT, DOWN, END_SCALE = 108, 52, 3   -- how far the reach carries them (px) and their final scale
+local OUT, DOWN, END_SCALE = 108, 36, 3   -- how far the reach carries them (px) and their final scale
+local TILT = 0.2                          -- radians each hand turns outward by the end of the reach
 
 -- Reach progress for seconds since the reach began: fast start, slow finish, then holds at 1.
 function hands.reach(age)
@@ -22,6 +23,7 @@ function hands.place(side, t, reach, face)
     x = face.x + h.dx * face.s + dir * OUT * reach,
     y = face.y + h.dy * face.s + DOWN * reach + bob,
     s = s,
+    r = dir * TILT * reach, -- outward: the left one counterclockwise, the right one clockwise
   }
 end
 
@@ -42,7 +44,7 @@ function hands.draw(t, age, face, shade)
     local p = hands.place(side, t, reach, face)
     local sx, sy, r = hands.clench(t, side)
     love.graphics.setColor(shade, shade * 0.9, shade * 0.9)
-    sprites.draw(devil.hands[side].file, p.x, p.y, { sx = p.s * sx, sy = p.s * sy, r = r, alpha = alpha })
+    sprites.draw(devil.hands[side].file, p.x, p.y, { sx = p.s * sx, sy = p.s * sy, r = p.r + r, alpha = alpha })
   end
   love.graphics.setColor(1, 1, 1, 1)
 end
