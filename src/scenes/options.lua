@@ -79,15 +79,15 @@ function options:draw()
   local s = Game.save.settings
   for i, key in ipairs(ROWS) do
     local y, sel = Y + (i - 1) * H, i == self.row
-    colors.set(sel and "r" or "d"); love.graphics.rectangle("fill", X, y, W, H - 6)
-    colors.set(sel and "y" or "g"); love.graphics.rectangle("line", X + 0.5, y + 0.5, W - 1, H - 7)
-    colors.set(sel and "y" or "w"); love.graphics.print(LABELS[key], X + 10, y + 5)
+    require("src.ui.button").draw(X, y, W, sel and "hot" or "normal")
+    love.graphics.setFont(Game.fonts.normal)
+    colors.set(sel and "y" or "w"); love.graphics.print(LABELS[key], X + 12, y + 5)
     if key == "music" or key == "sfx" then
       for n = 1, 10 do
         colors.set(n <= math.floor(s[key] * 10 + 0.5) and (s.muted and "g" or "y") or "k")
         love.graphics.rectangle("fill", X + 150 + (n - 1) * 10, y + 7, 8, 10)
       end
-      colors.set("w"); love.graphics.print(math.floor(s[key] * 100 + 0.5) .. "%", X + 256, y + 5)
+      colors.set("w"); love.graphics.print(math.floor(s[key] * 100 + 0.5) .. "%", X + 254, y + 5)
     elseif key == "fullscreen" then
       colors.set("w"); love.graphics.print(s.fullscreen and "On" or "Off", X + 150, y + 5)
     end

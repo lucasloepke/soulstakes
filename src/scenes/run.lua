@@ -26,13 +26,26 @@ local boss_patterns = require("src.game.boss_patterns")
 local spawner = require("src.game.spawner")
 local wedges = require("data.roulette")
 local bossDef = require("data.boss")
+local arena = require("src.game.arena")
+local arenaCfg = require("data.arena")
+local arena_view = require("src.run.arena_view")
+local darkness = require("src.fx.darkness")
+local breakables = require("src.run.breakables")
+local bspawn = require("src.game.breakable_spawn")
+local pickups = require("src.run.pickups")
+local run_mods = require("src.game.run_mods")
+local vaults = require("src.game.vaults")
+local vault_view = require("src.run.vault_view")
+local cursed = require("src.game.cursed_slots")
+local machines_view = require("src.run.machines_view")
+local arrows = require("src.run.arrows")
 
 local run = {}
 
 local function debugFlags() return Game.debug or { god = false, timeScale = 1 } end
 
 function run:recompute()
-  self.stats = stats.compute(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics)
+  self.stats = run_mods.stats(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics, self.runMods, self.powers)
   self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats)
   local p = self.player
   if p then
@@ -49,10 +62,19 @@ function run:enter()
   local wid = Game.save.startWeapon
   if not (weaponDefs[wid] and Game.save.unlocked[wid]) then wid = "deck" end
   self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid)
+  self.runMods, self.powers, self.vacuumT = {}, { damage = 0, speed = 0 }, 0 -- cursed slot results, power-ups
+  local layout = arena.layout(self.rng)
+  self.breakables, self.breakSpawn, self.pickups, self.machines = {}, bspawn.new(), {}, layout.slots
+  for _, m in ipairs(self.machines) do m.pulls, m.spinT, m.textT = 0, 0, 0 end
+  self.cursedLog, self.nearMachine = {}, nil
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
+  self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
   self.enemies = enemies.newManager(self.rng)
+  self.enemies.place = arena.spawnPoint
+  self.vaults = vaults.new(self.rng)
+  self.enemies.rate = function(t) return spawner.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
   self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
@@ -64,6 +86,15 @@ function run:enter()
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
   self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
+  do -- the first breakables, already out of view
+    local camX, camY = arena.camera(self.player.x, self.player.y)
+    bspawn.fill(self.breakables, self.player.x, self.player.y, camX, camY, self.rng, self:breakableAvoid())
+  end
+  local ds = require("src.devshot") -- dev: start somewhere else in the arena, with chips
+  if ds.at and ds.at.x then self.player.x, self.player.y = ds.at.x, ds.at.y end
+  if ds.at and ds.at.place == "slot" then self.player.x, self.player.y = self.machines[1].x, self.machines[1].y + 20 end
+  if ds.at and ds.at.place == "vault" then self.vaults.schedule[1] = 1 end
+  if ds.haul then self.haul = ds.haul end
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
@@ -73,7 +104,7 @@ function run:enter()
     local kinds = {}
     for id, k in pairs(require("data.enemies").kinds) do if not k.boss then kinds[#kinds + 1] = id end end
     table.sort(kinds)
-    for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 1) end
+    for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], arenaCfg.start.x + (self.rng() - 0.5) * 600, arenaCfg.start.y + (self.rng() - 0.5) * 340, 1) end
   end
 end
 
@@ -126,6 +157,119 @@ function run:onFallback(card)
   if card.chips then self.haul = self.haul + card.chips end
 end
 
+-- Spots new breakables keep clear of: the cursed slot machines and the vault.
+function run:breakableAvoid()
+  local list = self.avoidList or {}
+  for i = #list, 1, -1 do list[i] = nil end
+  for _, m in ipairs(self.machines) do list[#list + 1] = m end
+  local v = self.vaults and vaults.active(self.vaults)
+  if v then list[#list + 1] = v end
+  self.avoidList = list
+  return list
+end
+
+local SPLINTERS = { crate = { "N", "n", "o" }, urn = { "o", "N", "y" }, coffin = { "n", "N", "G" } }
+
+function run:smash(b)
+  bus.play("smash", { pitch = 0.9 + self.rng() * 0.2 }); juice.shake(1.5, 0.12)
+  self.fx:burst(b.x, b.y, 16, { speedMin = 40, speedMax = 160, life = 0.5, drag = 3, gravity = 200, colors = SPLINTERS[b.kind], size = 2 }, self.rng)
+  local kind = breakables.rollDrop(self.rng)
+  if kind == "chips" then
+    for _, c in ipairs(arenaCfg.drops.chips) do
+      local n = c.min + math.floor(self.rng() * (c.max - c.min + 1))
+      if n > 0 then self.chips:drop(b.x, b.y, c.color, n) end
+    end
+  else
+    pickups.add(self.pickups, kind, b.x, b.y)
+  end
+end
+
+function run:onPickup(kind)
+  local p, d = self.player, arenaCfg.drops
+  if kind == "potion" then
+    p.hp = math.min(p.maxHp, p.hp + p.maxHp * d.potionHeal)
+    bus.play("pickup_heal")
+    self.fx:burst(p.x, p.y, 14, { speedMin = 20, speedMax = 80, life = 0.6, drag = 2, gravity = -60, colors = { "R", "w" }, size = 2 }, self.rng)
+  elseif kind == "vacuum" then
+    self.vacuumT = d.vacuumTime
+    bus.play("vacuum")
+  else
+    local which = kind == "power_damage" and "damage" or "speed"
+    self.powers[which] = d.powerTime
+    self:recompute()
+    bus.play("pickup_power"); juice.shake(2, 0.15)
+    self.rings[#self.rings + 1] = { x = p.x, y = p.y, t = 0 }
+  end
+end
+
+function run:vaultEvent(kind, v)
+  if kind == "spawned" then
+    bus.play("vault_appear")
+    local ds = require("src.devshot") -- dev: walk straight into it for a screenshot
+    if ds.at and ds.at.place == "vault" then self.player.x, self.player.y = v.x, v.y + 10 end
+  elseif kind == "expired" then
+    bus.play("vault_gone")
+    self.fx:burst(v.x, v.y, 20, { speedMin = 10, speedMax = 60, life = 0.8, drag = 2, gravity = -40, colors = { "p", "g" }, size = 2 }, self.rng)
+  elseif kind == "opened" then
+    bus.play("vault_open"); bus.duck(0.8); juice.shake(4, 0.35); juice.freeze(0.05)
+    self.fx:burst(v.x, v.y, 50, { speedMin = 60, speedMax = 260, life = 0.9, drag = 2.5, colors = { "y", "y", "o", "w" }, size = 2 }, self.rng)
+    self.rings[#self.rings + 1] = { x = v.x, y = v.y, t = 0 }
+    for color, n in pairs(arenaCfg.vaults.burst) do
+      for _ = 1, n do
+        local a, d = self.rng() * math.pi * 2, 8 + self.rng() * 50
+        self.chips:drop(v.x + math.cos(a) * d, v.y + math.sin(a) * d, color, 1)
+      end
+    end
+  end
+end
+
+-- Cursed slot machines: walk up, press confirm, pay from the haul.
+function run:updateMachines(dt)
+  local p, reach = self.player, arenaCfg.cursed.reach
+  self.nearMachine = nil
+  for _, m in ipairs(self.machines) do
+    m.textT = math.max(0, m.textT - dt)
+    if m.spinT > 0 then
+      m.spinT = m.spinT - dt
+      if m.spinT <= 0 then self:machinePays(m) end
+    end
+    local dx, dy = m.x - p.x, m.y - p.y
+    if dx * dx + dy * dy <= reach * reach then self.nearMachine = m end
+  end
+end
+
+function run:weaponMaxed() return self.deal.weaponLevel >= weaponDefs[self.deal.weaponId].maxLevel end
+
+function run:pullMachine(m)
+  if m.spinT > 0 then return end
+  local r = cursed.pull(m, self.haul, self.rng, self:weaponMaxed())
+  if not r then bus.play("ui_disabled") return end
+  self.haul = self.haul - r.cost
+  m.spinT, m.pending, m.result = arenaCfg.cursed.spinTime, r, nil
+  bus.play("cursed_pull")
+end
+
+function run:machinePays(m)
+  local r = m.pending
+  m.pending, m.result, m.textT = nil, r, 2.5
+  if r.weapon then
+    if self:weaponMaxed() then r = { short = "+50 CHIPS", curse = false }; self.haul = self.haul + 50; m.result = r -- maxed meanwhile
+    else self.deal.weaponLevel = self.deal.weaponLevel + 1; hud.slotFlash() end
+  else
+    self.runMods[#self.runMods + 1] = r.mod
+  end
+  self:recompute()
+  self.cursedLog[#self.cursedLog + 1] = { short = r.short, curse = r.curse }
+  if #self.cursedLog > 5 then table.remove(self.cursedLog, 1) end
+  if r.curse then
+    bus.play("cursed_curse"); juice.shake(3, 0.25)
+    self.fx:burst(m.x, m.y - 20, 24, { speedMin = 20, speedMax = 100, life = 0.8, drag = 2, gravity = -50, colors = { "v", "V", "p" }, size = 2 }, self.rng)
+  else
+    bus.play("cursed_buff")
+    self.fx:burst(m.x, m.y - 20, 24, { speedMin = 40, speedMax = 160, life = 0.7, drag = 2.5, colors = { "y", "o", "w" }, size = 2 }, self.rng)
+  end
+end
+
 -- The wheel has landed: its wedge is this run's modifier.
 function run:startFight()
   self.mod = roulette_spin.wedge(self.spin)
@@ -154,9 +298,11 @@ function run:startBoss()
     self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
-  self.enemies.rate = function() return bossDef.trickle end
+  self.enemies.rate = function() return bossDef.trickle * vaults.surge(self.vaults) end
   self.enemies.pick = function(_, rng) return spawner.trickleKind(rng) end
-  local e = self.enemies:spawn(bossDef.kind, p.x, p.y - 150, 1)
+  local bx, by = arena.clamp(p.x, p.y - 150, 40)
+  if by > p.y - 60 then by = p.y + 150 end -- against the top wall he walks in from below
+  local e = self.enemies:spawn(bossDef.kind, bx, by, 1)
   e.maxHp = e.hp
   self.boss, self.bossPat = e, boss_patterns.new()
   self.bossPat.ringT, self.bossPat.fanT = 2.2, 3.0 -- a moment to see him before the first volley
@@ -227,6 +373,17 @@ function run:update(dt)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
+  p.x, p.y = arena.clampPlayer(p.x, p.y)
+  breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
+  local camX, camY = arena.camera(p.x, p.y)
+  bspawn.update(self.breakSpawn, self.breakables, dt, p.x, p.y, camX, camY, self.rng, self:breakableAvoid())
+  pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
+  if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
+  self.vacuumT = math.max(0, self.vacuumT - dt)
+  self:updateMachines(dt)
+  if self.phase == "fight" or self.phase == "boss" then -- a vault up at 5:00 stays through the boss fight
+    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight")) do self:vaultEvent(ev.kind, ev.vault) end
+  end
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
     bus.play("elite_shot")
@@ -249,7 +406,7 @@ function run:update(dt)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
     function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
-  local magnet = self.phase == "victory" and 2000 or self.stats.magnetRadius -- the winnings fly to you
+  local magnet = (self.phase == "victory" or self.vacuumT > 0) and 4000 or self.stats.magnetRadius -- the winnings fly to you
   self.chips:update(dt, p, magnet, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
@@ -278,7 +435,8 @@ function run:action(a)
   if self.paused then self.pauseMenu.list:action(a) return end
   if self.phase == "spin" then roulette_spin.action(self.spin, a) return end
   if self.phase == "offer" then self.offer:action(a) return end
-  if self.picking then card_pick.action(self.picking, a) end
+  if self.picking then card_pick.action(self.picking, a) return end
+  if a == "confirm" and self.nearMachine and (self.phase == "fight" or self.phase == "boss") then self:pullMachine(self.nearMachine) end
 end
 
 function run:mousemoved(x, y)
@@ -292,17 +450,48 @@ function run:mousepressed(x, y, b)
   elseif self.picking then card_pick.click(self.picking, x, y) end
 end
 
+-- Light sources this frame (world coordinates).
+function run:lights()
+  local p, l = self.player, self.lightList or {}
+  for i = #l, 1, -1 do l[i] = nil end
+  l[1] = { x = p.x, y = p.y, r = 230 + math.sin(self.t * 7) * 3, glow = { 1, 0.6, 0.25, 0.1 } }
+  arena_view.lights(self.t, l)
+  pickups.lights(self.pickups, l)
+  machines_view.lights(self.machines, self.haul, self.t, l)
+  local v = vaults.active(self.vaults)
+  if v then vault_view.light(v, self.t, l) end
+  local b = self.boss
+  if b and not b._dead then l[#l + 1] = { x = b.x, y = b.y, r = 110, glow = { 1, 0.2, 0.1, 0.12 } } end
+  self.lightList = l
+  return l
+end
+
 function run:draw()
   local p = self.player
-  local camX, camY = math.floor(p.x - 320 + 0.5), math.floor(p.y - 180 + 0.5)
+  local camX, camY = arena.camera(p.x, p.y)
   love.graphics.push()
   love.graphics.translate(-camX, -camY)
-  -- floor
+  arena_view.drawFloor(camX, camY)
+  arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
+  breakables.draw(self.breakables, camX, camY)
+  machines_view.draw(self.machines, camX, camY, self.t)
+  local chest = vaults.active(self.vaults)
+  if chest then vault_view.drawChest(chest, self.t) end
   love.graphics.setColor(1, 1, 1, 1)
-  local x0, y0 = math.floor(camX / 16) * 16, math.floor(camY / 16) * 16
-  for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
+  self.enemies:draw(sprites)
+  player.draw(p, sprites)
+  arena_view.drawLandmarks(camX, camY, self.t, p.y, "front")
+  love.graphics.pop()
+  darkness.draw(camX, camY, self:lights(), 0.72)
+  -- above the darkness: the lava, loot, shots and effects stay readable
+  love.graphics.push()
+  love.graphics.translate(-camX, -camY)
+  arena_view.drawEdge(camX, camY, self.t)
   love.graphics.setColor(1, 1, 1, 1)
+  local vault = vaults.active(self.vaults)
+  if vault then vault_view.draw(vault, self.t) end
   self.chips:draw(sprites)
+  pickups.draw(self.pickups)
   for _, r in ipairs(self.rings) do
     local k = r.t / 0.45
     colors.set("y", 1 - k); love.graphics.setLineWidth(3 - 2 * k)
@@ -310,17 +499,19 @@ function run:draw()
     love.graphics.setLineWidth(1)
   end
   love.graphics.setColor(1, 1, 1, 1)
-  self.enemies:draw(sprites)
-  player.draw(p, sprites)
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
   self.fx:draw()
+  machines_view.drawText(self.machines, self.nearMachine, self.haul, self.t)
   love.graphics.pop()
+  -- arrows to what matters off screen
+  for _, m in ipairs(self.machines) do
+    if self.haul >= cursed.cost(m.pulls) then arrows.draw(camX, camY, m.x, m.y - 16, "V", 0.45, 5) end
+  end
+  local vlt = vaults.active(self.vaults)
+  if vlt then arrows.draw(camX, camY, vlt.x, vlt.y, "y", 1, 9 + 1.5 * math.sin(self.t * 6)) end
+  if self.boss and not self.boss._dead then arrows.draw(camX, camY, self.boss.x, self.boss.y, "R", 0.95, 8) end
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
-  -- candle-light vignette
-  love.graphics.setColor(0, 0, 0, 0.35)
-  love.graphics.rectangle("fill", 0, 0, 640, 20); love.graphics.rectangle("fill", 0, 340, 640, 20)
-  love.graphics.setColor(1, 1, 1, 1)
   hud.draw(self)
   if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
   if self.spin then roulette_spin.draw(self.spin) end

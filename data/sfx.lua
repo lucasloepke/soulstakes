@@ -82,4 +82,17 @@ return {
   slot_pull  = { vol = 0.30, max = 1, layers = { blip("noise", 1800, 0.12, { slide = -8000 }), blip("square", 300, 0.1, { slide = 600, duty = 0.5, at = 0.05 }) } },
   slot_stop  = { vol = 0.32, max = 3, layers = { blip("noise", 2200, 0.04), blip("square", 220, 0.06, { duty = 0.5 }) } },
   slot_win   = { vol = 0.32, max = 1, layers = { note("C5", 0, 0.07), note("G5", 0.07, 0.07), note("C6", 0.14, 0.22) } },
+  -- arena
+  smash        = { vol = 0.34, max = 3, layers = { blip("noise", 1800, 0.12), blip("square", 160, 0.1, { slide = -600, duty = 0.5 }), blip("noise", 600, 0.08, { at = 0.04 }) } },
+  pickup_heal  = { vol = 0.32, max = 1, layers = { note("C5", 0, 0.06, "triangle"), note("E5", 0.06, 0.06, "triangle"), note("G5", 0.12, 0.16, "triangle") } },
+  pickup_power = { vol = 0.34, max = 1, layers = { note("G4", 0, 0.05), note("D5", 0.05, 0.05), note("G5", 0.1, 0.05), note("D6", 0.15, 0.2) } },
+  power_end    = { vol = 0.24, max = 1, layers = { blip("square", 900, 0.2, { slide = -2000, duty = 0.5 }) } },
+  vacuum       = { vol = 0.30, max = 1, layers = { blip("saw", 200, 0.5, { slide = 1600 }), blip("noise", 3000, 0.3) } },
+  vault_appear = { vol = 0.34, max = 1, layers = { note("A4", 0, 0.1, "triangle"), note("E5", 0.1, 0.1, "triangle"), note("A5", 0.2, 0.3, "triangle") } },
+  vault_open   = { vol = 0.42, max = 1, layers = { note("C5", 0, 0.06), note("E5", 0.06, 0.06), note("G5", 0.12, 0.06), note("C6", 0.18, 0.08),
+                   note("E6", 0.26, 0.08), note("G6", 0.34, 0.3), blip("noise", 4000, 0.2, { at = 0.18 }) } },
+  vault_gone   = { vol = 0.28, max = 1, layers = { blip("triangle", 300, 0.4, { slide = -400 }) } },
+  cursed_pull  = { vol = 0.30, max = 1, layers = { blip("saw", 120, 0.25, { slide = 200 }), blip("noise", 900, 0.15) } },
+  cursed_buff  = { vol = 0.34, max = 1, layers = { note("E5", 0, 0.07), note("B5", 0.07, 0.07), note("E6", 0.14, 0.25) } },
+  cursed_curse = { vol = 0.36, max = 1, layers = { note("E4", 0, 0.12, "saw"), note("A#3", 0.12, 0.12, "saw"), note("E3", 0.24, 0.35, "saw") } },
 }

@@ -27,6 +27,9 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 ## Controls
 
 - Run: WASD / arrows / gamepad left stick to move. Everything fires automatically. Esc / Start pauses.
+  Walk into crates, urns and coffins to smash them. Stand in a vault's ring for 8 s to open it.
+  Next to a cursed slot machine, Enter / gamepad A pays from this run's chips for a buff (or a curse).
+  Edge arrows point to the vault (gold), slot machines you can afford (green) and the boss (red).
 - Menus: Up/Down to move, Enter / Space / gamepad A / click to choose, Esc / gamepad B to go back.
 - Casino: Left/Right or the mouse to pick a table, Enter or click to sit down, Esc to leave.
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
@@ -57,13 +60,20 @@ Play 10 full runs. If run plus plinko isn't fun yet, fix that before adding anyt
 All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and chip values in
 `data/enemies.lua`; blackjack stakes and caps in `data/blackjack.lua`; plinko physics and prices in
 `data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`;
-the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`.
+the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`; the arena
+(size, landmarks, breakables and drops, vaults, cursed slot buffs and curses) in `data/arena.lua`.
 
 ## Art
 
 - Any PNG in `assets/sprites/` is loaded under its file name, and replaces the placeholder sprite of
   the same name (e.g. `player.png`, `imp.png`). Placeholders still waiting for real art include `pit_boss`,
   `slots_cabinet`, the weapon icons (`icon_dice`, `icon_coin`, `icon_aura`), the reel symbols (`sym_*`) and relics (`relic_*`).
+- The UI kit (buttons, panel, ring, bar) comes from `assets/art/ui_sheet.png`; `python3 tools/split_ui.py`
+  cuts it into `assets/sprites/ui_*.png`. Buttons and panels are drawn nine-sliced (`src/ui/nine.lua`,
+  `src/ui/button.lua`), so they fit any size.
+- Arena tiles and props (`arena_*`, `pickup_*`) are generated from the palette by
+  `python3 tools/gen_arena_art.py` (pass a path to also write a 4x contact sheet). Replace any of them with
+  a hand-made PNG of the same name.
 - The devil comes from `assets/art/devil_sheet.png`. Split a sheet of separate pieces into one PNG each:
   `python3 tools/split_sheet.py assets/art/devil_sheet.png assets/sprites devil_face devil_hand_left devil_hand_right`
   (largest piece first, then left to right). Where the pieces sit relative to the face is in `data/devil.lua`.
@@ -72,4 +82,6 @@ the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots od
 
 `love . --scene <name> --shot <seconds> <file.png> [--keys k1,k2] [--stress N]` starts in a scene,
 presses keys, saves a screenshot to the save directory and quits. `--stress N` spawns N imps at run start; `--wedge <id>` forces the roulette wedge (ids in `data/roulette.lua`).
+`--at x,y` starts the run at an arena position (`--at slot` next to a cursed slot machine, `--at vault` in the
+first vault, which then appears at 0:01); `--haul N` starts with N chips.
 `love . --scene gallery` shows every sprite.

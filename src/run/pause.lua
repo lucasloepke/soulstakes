@@ -13,20 +13,26 @@ end
 
 local function pct(v) return string.format("%+d%%", math.floor(v * 100 + 0.5)) end
 
+-- Rows for the weapon's own stats (weapons have different fields), then the player's.
 function pause.rows(run)
-  local s, w, u = run.stats, run.weapon, Game.save.upgrades
-  return {
-    { "Damage per card", string.format("%.1f", w.damage) },
-    { "Cards per throw", tostring(w.count) },
-    { "Throw every", string.format("%.2fs", w.cooldown) },
-    { "Pierce", tostring(w.pierce) },
-    { "Area", pct(s.areaMult - 1) },
-    { "Max HP", tostring(run.player.maxHp) },
-    { "Speed", tostring(math.floor(s.speed + 0.5)) },
-    { "Magnet", tostring(math.floor(s.magnetRadius + 0.5)) },
-    { "Chip drops", pct(s.chipMult - 1) },
-    { "Haul so far", tostring(run.haul) },
-  }
+  local s, w = run.stats, run.weapon
+  local rows = { { "Damage per hit", string.format("%.1f", w.damage) } }
+  local function add(label, value) rows[#rows + 1] = { label, value } end
+  local wid = run.deal and run.deal.weaponId or "deck"
+  local unit = ({ deck = "Cards", dice = "Dice", coin = "Coins", aura = "Chips" })[wid] or "Shots"
+  if w.count then add(unit .. (w.hitEvery and " orbiting" or " per throw"), tostring(w.count)) end
+  if w.cooldown then add("Throw every", string.format("%.2fs", w.cooldown)) end
+  if w.hitEvery then add("Hits every", string.format("%.2fs", w.hitEvery)) end
+  if w.pierce then add("Pierce", tostring(w.pierce)) end
+  if w.bounces then add("Bounces", tostring(w.bounces)) end
+  if w.radius then add(w.hitEvery and "Ring size" or "Blast size", tostring(math.floor(w.radius + 0.5))) end
+  add("Area", pct(s.areaMult - 1))
+  add("Max HP", tostring(run.player.maxHp))
+  add("Speed", tostring(math.floor(s.speed + 0.5)))
+  add("Magnet", tostring(math.floor(s.magnetRadius + 0.5)))
+  add("Chip drops", pct(s.chipMult - 1))
+  add("Haul so far", tostring(run.haul))
+  return rows
 end
 
 function pause.draw(pz)
@@ -35,15 +41,14 @@ function pause.draw(pz)
   love.graphics.setFont(Game.fonts.big)
   colors.set("y"); love.graphics.printf("PAUSED", 0, 40, 640, "center")
   -- build panel
-  colors.set("k", 0.8); love.graphics.rectangle("fill", 60, 90, 300, 236)
-  colors.set("d"); love.graphics.rectangle("line", 60.5, 90.5, 299, 235)
+  require("src.ui.button").panel(50, 82, 320, 258)
   love.graphics.setFont(Game.fonts.normal)
-  colors.set("R"); love.graphics.print("YOUR BUILD", 74, 98)
-  loadout.draw(240, 96, run.deal)
+  colors.set("R"); love.graphics.print("YOUR BUILD", 78, 100)
+  loadout.draw(244, 96, run.deal)
   for i, r in ipairs(pause.rows(run)) do
-    local y = 106 + i * 20
-    colors.set("G"); love.graphics.print(r[1], 74, y)
-    colors.set("w"); love.graphics.printf(r[2], 74, y, 272, "right")
+    local y = 110 + i * 17
+    colors.set("G"); love.graphics.print(r[1], 78, y)
+    colors.set("w"); love.graphics.printf(r[2], 78, y, 264, "right")
   end
   love.graphics.setColor(1, 1, 1, 1)
   pz.list:draw()

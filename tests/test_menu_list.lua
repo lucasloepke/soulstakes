@@ -28,4 +28,8 @@ return {
     local hit; local m = menu_list.new({ item("A"), { label = "B", onConfirm = function() hit = "B" end } }, { x = 0, y = 0, width = 100, spacing = 18 })
     T.ok(m:click(10, 20)); m:update(0.1); T.eq(hit, "B")
   end,
+  default_spacing_keeps_buttons_apart = function()
+    local m = menu_list.new({ item("A"), item("B") })
+    T.ok(m.spacing > menu_list.HEIGHT)
+  end,
 }

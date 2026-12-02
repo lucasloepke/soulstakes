@@ -4,6 +4,7 @@ local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local weapons = require("data.weapons")
 local sprites = require("src.gfx.sprites")
+local button = require("src.ui.button")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
@@ -76,24 +77,27 @@ function pick:draw()
     local w, x = weapons[id], panelX(i)
     local open, sel = Game.save.unlocked[id], i == self.sel
     local lift = sel and -4 or 0
-    colors.set("k", 0.8); love.graphics.rectangle("fill", x, PY + lift, PW, PH, 4, 4)
-    if sel then
-      colors.set("y", 0.6 + 0.4 * math.sin(self.t * 6)); love.graphics.setLineWidth(2)
-      love.graphics.rectangle("line", x, PY + lift, PW, PH, 4, 4); love.graphics.setLineWidth(1)
-    else colors.set("d"); love.graphics.rectangle("line", x + 0.5, PY + 0.5, PW - 1, PH - 1, 4, 4) end
+    if sel then -- a warm glow behind the chosen panel
+      colors.set("o", 0.18 + 0.1 * math.sin(self.t * 6)); love.graphics.rectangle("fill", x - 3, PY + lift - 3, PW + 6, PH + 6, 6, 6)
+    end
+    local v = sel and 1 or (open and 0.7 or 0.45)
+    love.graphics.setColor(v, v, v, 1)
+    button.panel(x, PY + lift, PW, PH, 1, v)
+    love.graphics.setColor(v, v, v, 1)
+    sprites.draw("ui_ring", x + PW / 2, PY + 40 + lift)
     if open then
       love.graphics.setColor(1, 1, 1, 1)
-      sprites.draw(w.icon, x + PW / 2, PY + 34 + lift, { sx = 3 })
+      sprites.draw(w.icon, x + PW / 2, PY + 40 + lift, { sx = 2 })
       love.graphics.setFont(Game.fonts.normal)
-      colors.set(sel and "y" or "w"); love.graphics.printf(w.name, x, PY + 66 + lift, PW, "center")
+      colors.set(sel and "y" or "w"); love.graphics.printf(w.name, x, PY + 78 + lift, PW, "center")
       love.graphics.setFont(Game.fonts.small)
-      colors.set("G"); love.graphics.printf(w.desc, x + 8, PY + 90 + lift, PW - 16, "center")
-      colors.set("o"); love.graphics.printf("Starts at Lv " .. (Game.save.startLevels[id] or 1), x, PY + PH - 18 + lift, PW, "center")
+      colors.set("G"); love.graphics.printf(w.desc, x + 14, PY + 100 + lift, PW - 28, "center")
+      colors.set("o"); love.graphics.printf("Starts at Lv " .. (Game.save.startLevels[id] or 1), x, PY + PH - 26 + lift, PW, "center")
     else
       love.graphics.setFont(Game.fonts.big)
-      colors.set("g"); love.graphics.printf("?", x, PY + 46, PW, "center")
+      colors.set("g"); love.graphics.printf("?", x, PY + 27, PW, "center")
       love.graphics.setFont(Game.fonts.small)
-      colors.set("g"); love.graphics.printf("Win it at the slots", x, PY + PH - 18, PW, "center")
+      colors.set("g"); love.graphics.printf("Win it at the slots", x, PY + PH - 26, PW, "center")
     end
   end
   love.graphics.setFont(Game.fonts.small)
