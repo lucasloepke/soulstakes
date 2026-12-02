@@ -35,6 +35,8 @@ local pickups = require("src.run.pickups")
 local run_mods = require("src.game.run_mods")
 local vaults = require("src.game.vaults")
 local vault_view = require("src.run.vault_view")
+local cursed = require("src.game.cursed_slots")
+local machines_view = require("src.run.machines_view")
 
 local run = {}
 
@@ -61,12 +63,12 @@ function run:enter()
   self.runMods, self.powers, self.vacuumT = {}, { damage = 0, speed = 0 }, 0 -- cursed slot results, power-ups
   local layout = arena.layout(self.rng)
   self.breakables, self.pickups, self.machines = breakables.new(layout.breakables), {}, layout.slots
+  for _, m in ipairs(self.machines) do m.pulls, m.spinT, m.textT = 0, 0, 0 end
+  self.cursedLog, self.nearMachine = {}, nil
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
-  local at = require("src.devshot").at -- dev: start somewhere else in the arena
-  if at then self.player.x, self.player.y = at.x, at.y end
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
@@ -82,6 +84,11 @@ function run:enter()
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
   self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
+  local ds = require("src.devshot") -- dev: start somewhere else in the arena, with chips
+  if ds.at and ds.at.x then self.player.x, self.player.y = ds.at.x, ds.at.y end
+  if ds.at and ds.at.place == "slot" then self.player.x, self.player.y = self.machines[1].x, self.machines[1].y + 20 end
+  if ds.at and ds.at.place == "vault" then self.vaults.schedule[1] = 1 end
+  if ds.haul then self.haul = ds.haul end
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
@@ -196,6 +203,53 @@ function run:vaultEvent(kind, v)
   end
 end
 
+-- Cursed slot machines: walk up, press confirm, pay from the haul.
+function run:updateMachines(dt)
+  local p, reach = self.player, arenaCfg.cursed.reach
+  self.nearMachine = nil
+  for _, m in ipairs(self.machines) do
+    m.textT = math.max(0, m.textT - dt)
+    if m.spinT > 0 then
+      m.spinT = m.spinT - dt
+      if m.spinT <= 0 then self:machinePays(m) end
+    end
+    local dx, dy = m.x - p.x, m.y - p.y
+    if dx * dx + dy * dy <= reach * reach then self.nearMachine = m end
+  end
+end
+
+function run:weaponMaxed() return self.deal.weaponLevel >= weaponDefs[self.deal.weaponId].maxLevel end
+
+function run:pullMachine(m)
+  if m.spinT > 0 then return end
+  local r = cursed.pull(m, self.haul, self.rng, self:weaponMaxed())
+  if not r then bus.play("ui_disabled") return end
+  self.haul = self.haul - r.cost
+  m.spinT, m.pending, m.result = arenaCfg.cursed.spinTime, r, nil
+  bus.play("cursed_pull")
+end
+
+function run:machinePays(m)
+  local r = m.pending
+  m.pending, m.result, m.textT = nil, r, 2.5
+  if r.weapon then
+    if self:weaponMaxed() then r = { short = "+50 CHIPS", curse = false }; self.haul = self.haul + 50; m.result = r -- maxed meanwhile
+    else self.deal.weaponLevel = self.deal.weaponLevel + 1; hud.slotFlash() end
+  else
+    self.runMods[#self.runMods + 1] = r.mod
+  end
+  self:recompute()
+  self.cursedLog[#self.cursedLog + 1] = { short = r.short, curse = r.curse }
+  if #self.cursedLog > 5 then table.remove(self.cursedLog, 1) end
+  if r.curse then
+    bus.play("cursed_curse"); juice.shake(3, 0.25)
+    self.fx:burst(m.x, m.y - 20, 24, { speedMin = 20, speedMax = 100, life = 0.8, drag = 2, gravity = -50, colors = { "v", "V", "p" }, size = 2 }, self.rng)
+  else
+    bus.play("cursed_buff")
+    self.fx:burst(m.x, m.y - 20, 24, { speedMin = 40, speedMax = 160, life = 0.7, drag = 2.5, colors = { "y", "o", "w" }, size = 2 }, self.rng)
+  end
+end
+
 -- The wheel has landed: its wedge is this run's modifier.
 function run:startFight()
   self.mod = roulette_spin.wedge(self.spin)
@@ -306,6 +360,7 @@ function run:update(dt)
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
   self.vacuumT = math.max(0, self.vacuumT - dt)
+  self:updateMachines(dt)
   if self.phase == "fight" then
     for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng)) do self:vaultEvent(ev.kind, ev.vault) end
   end
@@ -360,7 +415,8 @@ function run:action(a)
   if self.paused then self.pauseMenu.list:action(a) return end
   if self.phase == "spin" then roulette_spin.action(self.spin, a) return end
   if self.phase == "offer" then self.offer:action(a) return end
-  if self.picking then card_pick.action(self.picking, a) end
+  if self.picking then card_pick.action(self.picking, a) return end
+  if a == "confirm" and self.nearMachine and (self.phase == "fight" or self.phase == "boss") then self:pullMachine(self.nearMachine) end
 end
 
 function run:mousemoved(x, y)
@@ -381,6 +437,7 @@ function run:lights()
   l[1] = { x = p.x, y = p.y, r = 230 + math.sin(self.t * 7) * 3, glow = { 1, 0.6, 0.25, 0.1 } }
   arena_view.lights(self.t, l)
   pickups.lights(self.pickups, l)
+  machines_view.lights(self.machines, self.haul, self.t, l)
   local v = vaults.active(self.vaults)
   if v then vault_view.light(v, self.t, l) end
   local b = self.boss
@@ -397,6 +454,7 @@ function run:draw()
   arena_view.drawFloor(camX, camY)
   arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
   breakables.draw(self.breakables, camX, camY)
+  machines_view.draw(self.machines, camX, camY, self.t)
   love.graphics.setColor(1, 1, 1, 1)
   self.enemies:draw(sprites)
   player.draw(p, sprites)
@@ -422,6 +480,7 @@ function run:draw()
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
   self.fx:draw()
+  machines_view.drawText(self.machines, self.nearMachine, self.haul, self.t)
   love.graphics.pop()
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
   hud.draw(self)

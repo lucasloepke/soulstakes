@@ -46,5 +46,24 @@ return {
     need = 8, life = 60, surge = 2.5,
     burst = { red = 3, blue = 10, green = 16 },
   },
+  -- Cursed slot machines: pay from this run's haul for a run-long buff, or a curse.
+  cursed = {
+    cost = 100, buffChance = 0.75, reach = 30, spinTime = 0.9,
+    buffs = {
+      { title = "Sharper cards", short = "+15% DAMAGE", mod = { stat = "damageMult", mul = 1.15 } },
+      { title = "Quick hands", short = "+15% FIRE RATE", mod = { stat = "cooldownMult", mul = 1 / 1.15 } },
+      { title = "Light feet", short = "+12% SPEED", mod = { stat = "speed", mul = 1.12 } },
+      { title = "Long reach", short = "+40% MAGNET", mod = { stat = "magnetRadius", mul = 1.4 } },
+      { title = "Thick blood", short = "+25 MAX HP", mod = { stat = "maxHp", add = 25 } },
+      { title = "Weapon up", short = "+1 WEAPON LEVEL", weapon = true },
+    },
+    curses = {
+      { title = "Dull cards", short = "-15% DAMAGE", mod = { stat = "damageMult", mul = 0.85 } },
+      { title = "Heavy legs", short = "-12% SPEED", mod = { stat = "speed", mul = 0.88 } },
+      { title = "Thin blood", short = "-20 MAX HP", mod = { stat = "maxHp", add = -20 } },
+      { title = "Slow hands", short = "-12% FIRE RATE", mod = { stat = "cooldownMult", mul = 1.12 } },
+      { title = "Short reach", short = "-30% MAGNET", mod = { stat = "magnetRadius", mul = 0.7 } },
+    },
+  },
   slots = { count = 3, gap = 700, startClear = 380, wallMargin = 80 },
 }
