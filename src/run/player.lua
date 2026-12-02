@@ -27,8 +27,8 @@ function player.hurt(p, dmg, god)
   return true
 end
 
--- Where the 64x64 art's feet and hat brim sit, relative to the sprite's centre.
-player.FEET, player.TOP = 29, -31
+-- Where the sprite's feet and hat top sit, relative to its centre.
+player.FEET, player.TOP = 22, -24
 
 -- The whole pixel the player stands on, rounded the way the camera and sprites round, so anything
 -- drawn around the player moves with the sprite instead of slipping a pixel every other frame.
