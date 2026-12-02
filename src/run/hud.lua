@@ -1,6 +1,13 @@
 local colors = require("src.ui.colors")
 local chip_counter = require("src.ui.chip_counter")
+local deal = require("src.game.deal")
 local hud = {}
+
+local TOP = 12           -- everything else sits below the luck bar
+local pulseT, shownFrac = 0, 0
+
+function hud.reset() pulseT, shownFrac = 0, 0 end
+function hud.pulse() pulseT = 0.15 end
 
 local function bar(x, y, w, h, frac, fill)
   colors.set("k"); love.graphics.rectangle("fill", x - 1, y - 1, w + 2, h + 2)
@@ -8,23 +15,46 @@ local function bar(x, y, w, h, frac, fill)
   colors.set(fill); love.graphics.rectangle("fill", x, y, math.floor(w * math.max(0, math.min(1, frac)) + 0.5), h)
 end
 
-function hud.draw(run)
-  local p = run.player
-  bar(8, 8, 100, 6, p.hp / p.maxHp, "R")
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("w"); love.graphics.print(math.ceil(p.hp) .. "/" .. p.maxHp, 112, 6)
-  if run.deal then
-    local deal = require("src.game.deal")
-    bar(8, 18, 100, 3, run.deal.meter / deal.needed(run.deal.picks), "y")
+local function shadowText(text, x, y, w, align)
+  colors.set("k"); love.graphics.printf(text, x + 1, y + 1, w, align)
+  colors.set("w"); love.graphics.printf(text, x, y, w, align)
+end
+
+-- Full-width luck bar across the top: fills as chips come in; the deal opens when it's full.
+local function luckBar(run, dt, t)
+  local need = deal.needed(run.deal.picks)
+  local frac = math.max(0, math.min(1, run.deal.meter / need))
+  if frac < shownFrac then shownFrac = frac end -- a level-up empties it at once
+  shownFrac = shownFrac + (frac - shownFrac) * math.min(1, dt * 12)
+  pulseT = math.max(0, pulseT - dt)
+  colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 11)
+  colors.set("d"); love.graphics.rectangle("fill", 1, 1, 638, 9)
+  colors.set(pulseT > 0 and "w" or "y"); love.graphics.rectangle("fill", 1, 1, math.floor(638 * shownFrac + 0.5), 9)
+  colors.set("o", 0.6); love.graphics.rectangle("fill", 1, 8, math.floor(638 * shownFrac + 0.5), 2) -- shading
+  if frac >= 0.8 then -- nearly there: the frame glows
+    colors.set("V", 0.35 + 0.35 * math.sin(t * 12)); love.graphics.setLineWidth(2)
+    love.graphics.rectangle("line", 1, 1, 638, 9); love.graphics.setLineWidth(1)
   end
+  love.graphics.setFont(Game.fonts.small)
+  shadowText("LUCK", 6, 1, 100, "left")
+  shadowText(math.floor(run.deal.meter) .. " / " .. need .. "  NEXT PICK", 534, 1, 100, "right")
+end
+
+function hud.draw(run)
+  local dt = love.timer.getDelta()
+  if run.deal then luckBar(run, dt, run.t) end
+  local p = run.player
+  bar(8, TOP + 8, 100, 6, p.hp / p.maxHp, "R")
+  love.graphics.setFont(Game.fonts.small)
+  colors.set("w"); love.graphics.print(math.ceil(p.hp) .. "/" .. p.maxHp, 112, TOP + 6)
   local t = math.min(run.t, run.length)
   love.graphics.setFont(Game.fonts.normal)
   colors.set("w")
-  love.graphics.printf(string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, 6, 640, "center")
+  love.graphics.printf(string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, TOP + 4, 640, "center")
   love.graphics.setFont(Game.fonts.small)
-  colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, 22, 640, "center")
+  colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, TOP + 20, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
-  if run.haul then chip_counter.draw(632, 8, run.haul, nil, "haul") end
+  if run.haul then chip_counter.draw(632, TOP + 6, run.haul, nil, "haul") end
   -- loadout icons, bottom-left
   if run.deal then require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal) end
 end

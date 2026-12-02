@@ -48,6 +48,7 @@ function run:enter()
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
+  hud.reset()
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
     local kinds = {}
@@ -80,6 +81,7 @@ function run:onCollect(value, xp, color)
   self.owed = self.owed + owed
   local pitch = owed > 0 and 1.8 or chips.progressPitch(self.deal.meter, deal.needed(self.deal.picks))
   bus.play("chip_" .. (color or "grey"), { pitch = pitch })
+  hud.pulse()
 end
 
 function run:openDeal()
