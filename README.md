@@ -41,9 +41,10 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 | F1 | God mode (player takes no damage) |
 | F2 | Cycle time scale 1 → 2 → 4 → 0.25 → 1 (run only) |
 | F3 | +1000 chips to the save |
-| F4 | Skip the run timer to 4:50 |
+| F4 | Skip the run timer to 4:50; during the boss fight, drop the boss to 1 HP |
 | F5 | Overlay: FPS, enemies, cards, chips on the ground |
 | F6 | Force a level-up (run only) |
+| F7 | Force the next roulette wedge (cycles; last step is random again) |
 | F12 | Reset save to defaults (press twice within 2 s) |
 
 ## Milestone 1 check
@@ -64,5 +65,5 @@ All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and
 ## Dev screenshots
 
 `love . --scene <name> --shot <seconds> <file.png> [--keys k1,k2] [--stress N]` starts in a scene,
-presses keys, saves a screenshot to the save directory and quits. `--stress N` spawns N imps at run start.
+presses keys, saves a screenshot to the save directory and quits. `--stress N` spawns N imps at run start; `--wedge <id>` forces the roulette wedge (ids in `data/roulette.lua`).
 `love . --scene gallery` shows every sprite.

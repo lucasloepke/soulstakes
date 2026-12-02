@@ -1,0 +1,10 @@
+-- The circle's boss at 5:00. Health, speed and contact damage live in data/enemies.lua (tier "boss").
+return {
+  kind = "pit_boss", name = "THE PIT BOSS",
+  ring   = { every = 3.2, count = 14, speed = 85, damage = 15 },
+  fan    = { every = 1.9, count = 5, spread = 44, speed = 140, damage = 12 },
+  spiral = { every = 0.14, arms = 3, turn = 2.2, speed = 100, damage = 10 }, -- phase 2 only
+  phase2 = 0.5,               -- spiral starts below this share of health
+  trickle = 0.6,              -- swarm spawns per second during the fight
+  drop = { red = 6, blue = 10 }, -- chip burst on death, plus one gold chip
+}

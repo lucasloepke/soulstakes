@@ -70,12 +70,13 @@ end
 -- onShoot(e) is called when a shooter within range is ready to fire.
 function Manager:update(dt, t, player, onShoot)
   -- spawning
-  self.spawnAcc = self.spawnAcc + spawner.rate(t) * dt
+  -- rate / pick may be overridden (the boss fight thins the swarm to a trickle)
+  self.spawnAcc = self.spawnAcc + (self.rate or spawner.rate)(t) * dt
   while self.spawnAcc >= 1 do
     self.spawnAcc = self.spawnAcc - 1
     if #self.pool.live < defs.spawn.maxAlive then
       local x, y = spawner.position(player.x, player.y, self.rng)
-      self:spawn(spawner.pickKind(t, self.rng), x, y, spawner.hpMult(t))
+      self:spawn((self.pick or spawner.pickKind)(t, self.rng), x, y, spawner.hpMult(t))
     end
   end
   -- movement
@@ -124,12 +125,22 @@ end
 
 function Manager:hit(e, damage, fromX, fromY)
   e.hp = e.hp - damage
-  e.flash = 0.08
+  e.flash = e.stats.boss and 0.04 or 0.08 -- a big boss blinking white on every card is too much
   local dx, dy = e.x - fromX, e.y - fromY
   local d = math.sqrt(dx * dx + dy * dy)
   if d > 1e-6 then e.kbx, e.kby = dx / d * 2, dy / d * 2 end
   if e.hp <= 0 then self.pool:release(e) return true end
   return false
+end
+
+-- Removes every live enemy except `keep`, calling onEach(e) first (no kill credit, no chips).
+function Manager:clear(keep, onEach)
+  self.pool:each(function(e)
+    if e ~= keep then
+      if onEach then onEach(e) end
+      self.pool:release(e)
+    end
+  end)
 end
 
 function Manager:draw(sprites)

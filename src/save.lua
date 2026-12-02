@@ -4,9 +4,9 @@ local save = { PATH = "save.lua", BACKUP = "save.bak" }
 
 function save.defaults()
   return {
-    version = 1, chips = 0, ballsBought = 0,
+    version = 1, chips = 0, goldChips = 0, ballsBought = 0,
     upgrades = { damage = 0, fireRate = 0, area = 0, health = 0, speed = 0, magnet = 0, chipDrops = 0 },
-    stats = { runs = 0, wins = 0, bestHaul = 0 },
+    stats = { runs = 0, wins = 0, bestHaul = 0, bossKills = 0, betsWon = 0, betsLost = 0 },
     startLevels = { deck = 1 },
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
     settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false },

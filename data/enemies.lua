@@ -5,6 +5,8 @@ return {
     blue  = { hp = 100, speed = 50, damage = 20, radius = 10, chip = "blue" },
     red   = { hp = 300, speed = 35, damage = 25, radius = 13, chip = "red",
               shoot = { every = 2.5, speed = 120, damage = 15 } },
+    -- never spawned by the swarm (not in `mix`); the run places it at 5:00. Patterns: data/boss.lua
+    boss  = { hp = 2500, speed = 28, damage = 30, radius = 26, chip = "red" },
   },
   -- weight: how often a kind is picked within its tier (default 1). Most enemies charge straight;
   -- the swaying kinds are an occasional variant.
@@ -16,6 +18,7 @@ return {
     skeleton  = { tier = "blue",  sprite = "skeleton", weight = 9 },
     wraith    = { tier = "blue",  sprite = "wraith", weight = 1, sway = { amp = 16, freq = 0.8 } },
     demon     = { tier = "red",   sprite = "demon" },
+    pit_boss  = { tier = "boss",  sprite = "pit_boss", boss = true },
   },
   -- spawn share by minute (percent per tier; kinds within a tier are picked by weight)
   mix = {
@@ -32,5 +35,6 @@ return {
     green = { value = 5,   xp = 3 },
     blue  = { value = 25,  xp = 6 },
     red   = { value = 100, xp = 12 },
+    gold  = { value = 0,   xp = 0, gold = true }, -- the boss's prize: spent only at the slots
   },
 }
