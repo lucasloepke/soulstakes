@@ -37,6 +37,16 @@ function customers.unglow(rows, ring, all)
   return out
 end
 
+-- How many empty rows sit under the sprite's feet.
+function customers.footPad(rows)
+  local n = 0
+  for i = #rows, 1, -1 do
+    if rows[i]:find("[^.]") then break end
+    n = n + 1
+  end
+  return n
+end
+
 -- the floor around the machines: a lane in front of them, and an aisle each side
 local function floor(blocks)
   local left, right, bottom = math.huge, -math.huge, -math.huge

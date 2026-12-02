@@ -123,18 +123,20 @@ local function customerImage(kind)
   end
   local img = love.graphics.newImage(data)
   img:setFilter("nearest", "nearest")
-  customerImgs[kind] = img
-  return img
+  customerImgs[kind] = { img = img, pad = customers.footPad(def.rows) * k }
+  return customerImgs[kind]
 end
 
 local function drawCustomer(c)
-  local img = customerImage(c.kind)
-  local w, h = img:getWidth(), img:getHeight()
+  local art = customerImage(c.kind)
+  local img = art.img
+  local w, h = img:getWidth(), img:getHeight() - art.pad -- down to the feet, past the empty rows
   local x, y = math.floor(c.x + 0.5), math.floor(c.y + 0.5)
   love.graphics.setColor(0, 0, 0, 0.35)
   love.graphics.ellipse("fill", x, y, w * CUSTOMER_SCALE * 0.32, 3)
   love.graphics.setColor(1, 1, 1, 1)
-  love.graphics.draw(img, x, y - h * CUSTOMER_SCALE + customers.bob(c), 0, CUSTOMER_SCALE * c.facing, CUSTOMER_SCALE, w / 2, 0)
+  -- feet a pixel into the shadow, so they stand on it
+  love.graphics.draw(img, x, y + 1 - h * CUSTOMER_SCALE + customers.bob(c), 0, CUSTOMER_SCALE * c.facing, CUSTOMER_SCALE, w / 2, 0)
 end
 
 -- Where devil_eyes' two slits sit on devil_face, for the halo.
@@ -166,8 +168,8 @@ local function highRollers(t, devil)
         love.graphics.setColor(0.95, 0.76, 0.31, 0.35 * glow * flick); love.graphics.circle("fill", x + e[1] + 0.5, y + e[2] + 0.5, 3.5)
       end
       love.graphics.setBlendMode("alpha")
-      love.graphics.setColor(1, 1, 1, 1)
     end
+    love.graphics.setColor(1, 1, 1, 1) -- the frame is drawn next: never in the eyes' black
   else
     local name = sprites.faced("devil_pace", devil.facing)
     local img = sprites.get(name)

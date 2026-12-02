@@ -33,6 +33,17 @@ return {
       T.ok(not row:find("b"), "blue left: " .. row)
     end
   end,
+  -- the empty rows under a sprite's feet, so it can stand on its shadow instead of hovering
+  foot_pad_counts_the_empty_rows_below = function()
+    T.eq(customers.footPad({ "....", ".kk.", ".kk.", "....", "...." }), 2)
+    T.eq(customers.footPad({ ".kk.", ".kk." }), 0)
+    for kind in pairs(customers.RING) do
+      local rows = maps[kind].rows
+      local pad = customers.footPad(rows)
+      T.ok(rows[#rows - pad]:find("[^.]"), kind .. " stands on its lowest row")
+      for i = #rows - pad + 1, #rows do T.ok(not rows[i]:find("[^.]"), kind .. " row " .. i .. " is not empty") end
+    end
+  end,
   a_few_different_customers = function()
     local list = customers.new(seq(0.1, 0.6, 0.35, 0.8, 0.95, 0.2), 4, BLOCKS)
     T.eq(#list, 4)
