@@ -7,6 +7,7 @@ local chip_counter = require("src.ui.chip_counter")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
 local high_roller = require("src.fx.high_roller")
+local customers = require("src.fx.customers")
 
 local casino = {}
 
@@ -32,6 +33,7 @@ function casino:enter()
   self.from, self.tweenT = { self.gx, self.gy }, TWEEN
   self.facing = 1
   self.devil = high_roller.new()
+  self.crowd = customers.new(nil, 4, casino.hotspots)
   self.back = menu_list.new({ { label = "Back", onConfirm = function() scene.switch("menu") end } },
     { x = 12, y = 334, width = 70 })
   self.back.selected = 0 -- not highlighted until hovered
@@ -54,6 +56,7 @@ function casino:update(dt)
   self.grace:update(dt)
   self.back:update(dt)
   high_roller.update(self.devil, dt)
+  customers.update(self.crowd, dt)
   if self.tweenT < TWEEN then
     self.tweenT = math.min(TWEEN, self.tweenT + dt)
     local k = 1 - (1 - self.tweenT / TWEEN) ^ 3 -- ease out
@@ -102,6 +105,38 @@ end
 local FRAME = { x = 252, y = 6, w = 136, h = 104 }
 local POSTS = { 262, 378 }
 
+-- The run's enemies as customers, their tier ring blackened (src/fx/customers.lua), built once.
+local CUSTOMER_SCALE = 2
+local customerImgs = {}
+local function customerImage(kind)
+  if customerImgs[kind] then return customerImgs[kind] end
+  local def = require("data.sprites")[kind]
+  local rows, k = customers.unglow(def.rows, customers.RING[kind], customers.LINEWORK[kind]), def.scale or 1
+  local data = love.image.newImageData(#rows[1] * k, #rows * k)
+  for y, row in ipairs(rows) do
+    for x = 1, #row do
+      local c = colors[row:sub(x, x)]
+      if c then
+        for dy = 0, k - 1 do for dx = 0, k - 1 do data:setPixel((x - 1) * k + dx, (y - 1) * k + dy, c[1], c[2], c[3], 1) end end
+      end
+    end
+  end
+  local img = love.graphics.newImage(data)
+  img:setFilter("nearest", "nearest")
+  customerImgs[kind] = img
+  return img
+end
+
+local function drawCustomer(c)
+  local img = customerImage(c.kind)
+  local w, h = img:getWidth(), img:getHeight()
+  local x, y = math.floor(c.x + 0.5), math.floor(c.y + 0.5)
+  love.graphics.setColor(0, 0, 0, 0.35)
+  love.graphics.ellipse("fill", x, y, w * CUSTOMER_SCALE * 0.32, 3)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(img, x, y - h * CUSTOMER_SCALE + customers.bob(c), 0, CUSTOMER_SCALE * c.facing, CUSTOMER_SCALE, w / 2, 0)
+end
+
 -- Where devil_eyes' two slits sit on devil_face, for the halo.
 local EYES = { { 18, 36 }, { 33, 36 } }
 
@@ -117,10 +152,10 @@ local function highRollers(t, devil)
     local img = sprites.get("devil_face")
     local x, y = math.floor(cx - img:getWidth() / 2), base - img:getHeight() + 1
     love.graphics.draw(img, x, y)
-    -- the sockets are see-through in the face art, so they are always filled: a banked ember first,
+    -- the sockets are see-through in the face art, so they are always filled: black first,
     -- then the full glow over it as it ignites
     local eyes = sprites.get("devil_eyes")
-    love.graphics.setColor(0.62, 0.22, 0.12, 1); love.graphics.draw(eyes, x, y)
+    love.graphics.setColor(0, 0, 0, 1); love.graphics.draw(eyes, x, y)
     if glow > 0 then
       love.graphics.setColor(1, 1, 1, glow)
       love.graphics.draw(eyes, x, y)
@@ -178,9 +213,11 @@ function casino:draw()
   for i, h in ipairs(casino.hotspots) do items[#items + 1] = { y = h.y + h.h, i = i } end
   local hero = require("src.run.player")
   items[#items + 1] = { y = self.gy + hero.feet(hero.SHOW_SCALE), gambler = true }
+  for _, c in ipairs(self.crowd) do items[#items + 1] = { y = c.y, customer = c } end
   table.sort(items, function(a, b) return a.y < b.y end)
   for _, it in ipairs(items) do
-    if it.gambler then
+    if it.customer then drawCustomer(it.customer)
+    elseif it.gambler then
       love.graphics.setColor(0, 0, 0, 0.4)
       love.graphics.ellipse("fill", math.floor(self.gx + 0.5), math.floor(self.gy + 0.5) + hero.feet(hero.SHOW_SCALE), 11, 3)
       love.graphics.setColor(1, 1, 1, 1)
