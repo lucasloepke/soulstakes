@@ -19,6 +19,7 @@ function debug.keypressed(k)
     local now = love.timer.getTime()
     if now <= resetArmedUntil then
       Game.save = save.defaults(); Game.saveNow(); resetArmedUntil = -1
+      require("src.audio.audio").applySettings(Game.save.settings)
       debug.message, debug.messageUntil = "SAVE RESET", now + 2
       scene.switch("menu")
     else

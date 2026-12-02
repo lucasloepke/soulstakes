@@ -9,6 +9,7 @@ function save.defaults()
     stats = { runs = 0, wins = 0, bestHaul = 0 },
     startLevels = { deck = 1 },
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
+    settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false },
   }
 end
 

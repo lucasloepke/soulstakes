@@ -1,0 +1,50 @@
+-- Sound effect recipes. Each effect mixes one or more synth layers (see src/audio/synth.lua);
+-- `at` delays a layer (seconds). vol = overall level, max = how many copies may play at once.
+local function blip(wave, freq, dur, extra)
+  local s = { wave = wave, freq = freq, dur = dur, attack = 0.002, decay = dur, sustain = 0, release = 0.01 }
+  for k, v in pairs(extra or {}) do s[k] = v end
+  return s
+end
+local function note(n, at, dur, wave, duty)
+  local synth = require("src.audio.synth")
+  return { wave = wave or "square", duty = duty or 0.25, freq = synth.freq(n), at = at, dur = dur, attack = 0.003, decay = 0.05, sustain = 0.6, release = 0.06 }
+end
+
+return {
+  -- chips: brighter for small, heavier for big
+  chip_grey  = { vol = 0.30, max = 6, layers = { blip("square", 1900, 0.03, { duty = 0.25 }), blip("square", 2850, 0.04, { duty = 0.25, at = 0.02 }) } },
+  chip_green = { vol = 0.32, max = 6, layers = { blip("square", 1500, 0.04, { duty = 0.25 }), blip("square", 2250, 0.05, { duty = 0.25, at = 0.025 }), blip("triangle", 600, 0.05) } },
+  chip_blue  = { vol = 0.34, max = 6, layers = { blip("square", 1200, 0.05, { duty = 0.25 }), blip("square", 1800, 0.06, { duty = 0.25, at = 0.03 }), blip("triangle", 400, 0.08) } },
+  chip_red   = { vol = 0.36, max = 6, layers = { blip("square", 900, 0.05, { duty = 0.25 }), blip("square", 1350, 0.05, { duty = 0.25, at = 0.03 }),
+                 blip("square", 2025, 0.08, { duty = 0.25, at = 0.06 }), blip("triangle", 300, 0.12) } },
+  -- UI
+  ui_hover    = { vol = 0.12, max = 3, layers = { blip("square", 1000, 0.015, { duty = 0.5 }) } },
+  ui_press    = { vol = 0.28, max = 3, layers = { blip("square", 700, 0.05, { slide = -2500 }), blip("noise", 5000, 0.015) } },
+  ui_disabled = { vol = 0.35, max = 2, layers = { blip("triangle", 110, 0.09), blip("noise", 600, 0.04) } },
+  ui_back     = { vol = 0.22, max = 2, layers = { blip("square", 800, 0.07, { slide = -4000 }) } },
+  -- run
+  card_throw  = { vol = 0.14, max = 3, layers = { blip("noise", 7000, 0.05), blip("square", 500, 0.04, { slide = 6000, duty = 0.125 }) } },
+  enemy_hit   = { vol = 0.16, max = 4, layers = { blip("noise", 3000, 0.03) } },
+  enemy_die   = { vol = 0.20, max = 6, layers = { blip("square", 420, 0.08, { slide = -3500 }), blip("noise", 2000, 0.06) } },
+  player_hurt = { vol = 0.40, max = 2, layers = { blip("square", 240, 0.16, { slide = -900, duty = 0.5 }), blip("noise", 1500, 0.1) } },
+  elite_shot  = { vol = 0.22, max = 3, layers = { blip("saw", 190, 0.14, { slide = -350 }) } },
+  deal_open   = { vol = 0.25, max = 1, layers = { note("C5", 0, 0.05), note("E5", 0.05, 0.05), note("G5", 0.1, 0.05), note("C6", 0.15, 0.12) } },
+  card_pick   = { vol = 0.28, max = 2, layers = { blip("square", 880, 0.08, { slide = 6000, duty = 0.5 }), note("A5", 0.06, 0.1) } },
+  run_won     = { vol = 0.35, max = 1, layers = { note("A4", 0, 0.1, "square", 0.5), note("C#5", 0.1, 0.1, "square", 0.5), note("E5", 0.2, 0.1, "square", 0.5),
+                 note("A5", 0.3, 0.45, "square", 0.5), note("A3", 0.3, 0.45, "triangle") } },
+  run_lost    = { vol = 0.35, max = 1, layers = { note("A4", 0, 0.18, "square", 0.5), note("F4", 0.2, 0.18, "square", 0.5), note("D4", 0.4, 0.18, "square", 0.5),
+                 note("A3", 0.6, 0.5, "triangle") } },
+  -- plinko
+  plinko_peg     = { vol = 0.12, max = 6, layers = { blip("triangle", 1700, 0.025) } },
+  plinko_bucket  = { vol = 0.30, max = 3, layers = { note("E5", 0, 0.08), note("B5", 0.05, 0.12) } },
+  plinko_jackpot = { vol = 0.38, max = 1, layers = { note("A5", 0, 0.06), note("C#6", 0.06, 0.06), note("E6", 0.12, 0.06), note("A6", 0.18, 0.06),
+                     note("E6", 0.24, 0.06), note("A6", 0.3, 0.3), blip("noise", 9000, 0.3, { at = 0.18 }) } },
+  -- blackjack
+  bj_card      = { vol = 0.25, max = 3, layers = { blip("noise", 3500, 0.03), blip("noise", 1200, 0.02, { at = 0.02 }) } },
+  bj_bet       = { vol = 0.30, max = 2, layers = { blip("square", 1300, 0.03, { duty = 0.25 }), blip("square", 1300, 0.03, { duty = 0.25, at = 0.05 }), blip("triangle", 500, 0.06, { at = 0.05 }) } },
+  bj_win       = { vol = 0.32, max = 1, layers = { note("C5", 0, 0.08), note("E5", 0.08, 0.08), note("G5", 0.16, 0.25) } },
+  bj_blackjack = { vol = 0.36, max = 1, layers = { note("C5", 0, 0.07), note("E5", 0.07, 0.07), note("G5", 0.14, 0.07), note("C6", 0.21, 0.07),
+                   note("E6", 0.28, 0.35), blip("noise", 9000, 0.25, { at = 0.28 }) } },
+  bj_push      = { vol = 0.28, max = 1, layers = { note("E5", 0, 0.1), note("E5", 0.14, 0.12) } },
+  bj_lose      = { vol = 0.32, max = 1, layers = { blip("square", 330, 0.18, { slide = -150, duty = 0.5 }), blip("square", 260, 0.3, { slide = -180, duty = 0.5, at = 0.2 }) } },
+}

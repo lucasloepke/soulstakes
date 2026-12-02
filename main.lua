@@ -6,6 +6,7 @@ local devshot = require("src.devshot")
 local sprites = require("src.gfx.sprites")
 local save = require("src.save")
 local debugTools = require("src.debug")
+local audio = require("src.audio.audio")
 
 Game = { fonts = {}, debug = debugTools }
 function Game.saveNow() save.write(Game.fs, Game.save) end
@@ -32,6 +33,12 @@ function love.load(args)
   resize(love.graphics.getDimensions())
   Game.fs = save.loveFs()
   Game.save = save.load(Game.fs)
+  if Game.save.settings.fullscreen then love.window.setFullscreen(true); resize(love.graphics.getDimensions()) end
+  if not devshot.mute then
+    local t0 = love.timer.getTime()
+    audio.load(Game.save.settings)
+    if devshot.active then print(string.format("AUDIO LOAD %.2fs", love.timer.getTime() - t0)) end
+  end
   for _, name in ipairs(SCENES) do scene.register(name, require("src.scenes." .. name)) end
   scene.switch(devshot.scene or "menu")
 end
@@ -41,6 +48,7 @@ function love.resize(w, h) resize(w, h) end
 function love.update(dt)
   dt = math.min(dt, 1 / 20)
   devshot.update(dt)
+  audio.update(dt)
   local a = input.stickAction()
   if a then scene.dispatch("action", a) end
   scene.dispatch("update", dt)
@@ -62,6 +70,7 @@ end
 function love.keypressed(key)
   if key == "f11" or (key == "return" and love.keyboard.isDown("lalt", "ralt")) then
     love.window.setFullscreen(not love.window.getFullscreen())
+    Game.save.settings.fullscreen = love.window.getFullscreen(); Game.saveNow()
     resize(love.graphics.getDimensions())
     return
   end
