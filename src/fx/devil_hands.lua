@@ -4,7 +4,7 @@
 local devil = require("data.devil")
 local hands = {}
 local REACH_TIME = 2.0
-local OUT, DOWN, END_SCALE = 108, 36, 3   -- how far the reach carries them (px) and their final scale
+local OUT, DOWN, END_SCALE = 130, 20, 3   -- how far the reach carries them (px) and their final scale
 local TILT = 0.2                          -- radians each hand turns outward by the end of the reach
 
 -- Reach progress for seconds since the reach began: fast start, slow finish, then holds at 1.
