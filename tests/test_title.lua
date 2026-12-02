@@ -9,16 +9,18 @@ return {
       T.eq(#rows, font.height, ch .. " height")
       for i, r in ipairs(rows) do T.eq(#r, #rows[1], ch .. " row " .. i) end
     end
-    T.eq(#font.chip, font.height)
   end,
   soulstakes_lays_out_with_the_chip_and_tail = function()
     local t = title.build("SOULSTAKES")
-    -- 9 seven-wide letters but T and E are six, the chip is nine, a gap after each, then the tail
+    -- S O U L S T A K E S: T and E are six wide, the rest seven, the chip's slot nine, a gap after each
+    -- letter, then the tail (nine) right after the last S
     T.eq(t.w, 7 + 9 + 7 + 7 + 7 + 6 + 7 + 7 + 6 + 7 + 9 + 9)
     T.eq(t.h, font.height + 2) -- the red depth hangs 2 below
-    T.ok(count(t.fill, function(c) return c.glyph == 2 and c.chip end) > 0, "the O is a chip")
-    T.ok(count(t.fill, function(c) return c.chip and c.glyph ~= 2 end) == 0)
+    T.eq(t.chip.glyph, 2); T.eq(t.chip.x, 8); T.eq(t.chip.w, font.chipSlot)
+    T.eq(count(t.fill, function(c) return c.glyph == 2 end), 0, "the chip is a picture, not cells")
     T.ok(count(t.fill, function(c) return c.tail and c.glyph == 10 end) > 0, "the tail rides the last S")
+    T.eq(#t.boxes, 10)
+    T.eq(t.boxes[1].x, 0); T.eq(t.boxes[1].w, 7); T.eq(t.boxes[2].x, 8); T.eq(t.boxes[3].x, 18)
   end,
   outline_surrounds_each_letter_but_never_covers_it = function()
     local t = title.build("SOULSTAKES")

@@ -1,5 +1,5 @@
 -- The menu title's hand-made letters. '#' is letter (gold, ember-lit toward the bottom); the outline and
--- the red depth are added when drawn. The chip (SOUL's O) and the devil's tail use palette letters.
+-- the red depth are added when drawn. The devil's tail uses palette letters.
 return {
   height = 9,
   glyphs = {
@@ -81,18 +81,8 @@ return {
       "######",
     },
   },
-  -- SOUL's O: a red casino chip seen tilted, white inserts on its rim, its edge below, a gold spade.
-  chip = {
-    "..RRRRR..",
-    ".wRRyRRw.",
-    "RRRyyyRRR",
-    "RRyyyyyRR",
-    "RRRRyRRRR",
-    ".wRRRRRw.",
-    "rrRRRRRrr",
-    ".rwrrrwr.",
-    "..rrrrr..",
-  },
+  -- SOUL's O is the chip picture (assets/sprites/title_chip.png), centred in a slot this many pixels wide.
+  chipSlot = 9,
   -- A devil's tail curling off the last S, ending in a spade.
   tail = {
     "......R..",
