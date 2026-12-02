@@ -49,7 +49,7 @@ function view.drawText(list, near, haul, t)
       shadowPrint(m.result.short, m.x, m.y - 56 - k * 14, m.result.curse and "V" or "y", math.min(1, m.textT / 0.5))
     elseif m == near and m.spinT <= 0 then
       local cost = cursed.cost(m.pulls)
-      if haul >= cost then shadowPrint("PULL  " .. cost .. " CHIPS", m.x, m.y - 52 + math.sin(t * 4), "V", 1)
+      if haul >= cost then shadowPrint("ENTER  PULL FOR " .. cost, m.x, m.y - 52 + math.sin(t * 4), "V", 1)
       else shadowPrint("NEED " .. cost .. " CHIPS", m.x, m.y - 52, "G", 0.8) end
     end
   end

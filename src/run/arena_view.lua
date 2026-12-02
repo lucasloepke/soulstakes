@@ -8,6 +8,8 @@ local NX, NY = 2 * W / T, 2 * H / T
 
 -- Floor variant per cell: mostly plain stone, some cracked, the ember crack rare.
 local FLOOR = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 6, 7, 10 }
+local FLOOR_NAMES = {}
+for i = 1, 10 do FLOOR_NAMES[i] = "arena_floor_" .. i end
 local function hash(x, y)
   local v = math.sin(x * 12.9898 + y * 78.233) * 43758.5453
   return v - math.floor(v)
@@ -45,7 +47,7 @@ function view.drawFloor(camX, camY)
   for ix = ix0, ix1 do
     for iy = iy0, iy1 do
       local v = FLOOR[1 + math.floor(hash(ix, iy) * #FLOOR)]
-      love.graphics.draw(sprites.get("arena_floor_" .. v), -W + ix * T, -H + iy * T)
+      love.graphics.draw(sprites.get(FLOOR_NAMES[v]), -W + ix * T, -H + iy * T)
     end
   end
   for _, d in ipairs(decals) do
