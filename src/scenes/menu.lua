@@ -11,7 +11,8 @@ local hellfire = require("src.fx.hellfire")
 
 local menu = {}
 local VERSION = "v0.4 prototype"
-local BX, BY, BW, SPACING = 250, 142, 160, 24
+local BX, BY, BW, SPACING = 289, 142, 82, 28 -- the UI kit's labelled buttons are 82x24
+local ART = { ["Start Run"] = "ui_btn_play", Casino = "ui_btn_casino", Stats = "ui_btn_stats", Options = "ui_btn_options", Quit = "ui_btn_quit" }
 local CASCADE, CASCADE_EACH = 0.25, 0.06
 
 function menu:enter()
@@ -59,15 +60,14 @@ function menu:drawButtons()
     local x = BX + (1 - e) * 40 + self.slide[i] + (pressed and 1 or 0)
     local y = BY + (i - 1) * SPACING + (pressed and 1 or 0)
     local a = e
-    colors.set("k", 0.75 * a); love.graphics.rectangle("fill", x, y, BW, 18, 3, 3)
-    colors.set(sel and "y" or "d", a); love.graphics.rectangle("line", x + 0.5, y + 0.5, BW - 1, 17, 3, 3)
+    local v = sel and 1 or 0.6 -- the art is the lit button; unselected ones sit dimmed
+    love.graphics.setColor(v, v, v, a)
+    local img = sprites.get(ART[it.label] or "ui_button")
+    love.graphics.draw(img, math.floor(x), math.floor(y))
     if sel then
-      colors.set("y", 0.15 * a); love.graphics.rectangle("fill", x + 1, y + 1, BW - 2, 16, 3, 3)
       love.graphics.setColor(1, 1, 1, a)
-      sprites.draw("chip_grey", x - 10, y + 9, { alpha = a })
+      sprites.draw("chip_grey", x - 10, y + 12, { alpha = a })
     end
-    colors.set(sel and "y" or "G", a)
-    love.graphics.printf(it.label, x, y + 2, BW, "center")
   end
   love.graphics.setColor(1, 1, 1, 1)
 end

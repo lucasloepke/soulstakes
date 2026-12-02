@@ -5,7 +5,8 @@ local M = {}
 M.__index = M
 
 local PRESS_TIME = 0.08
-local HEIGHT = 16
+local HEIGHT = 24 -- the UI kit's button (src/ui/button.lua)
+M.HEIGHT = HEIGHT
 
 local function isEnabled(item) return item ~= nil and (not item.enabled or item.enabled()) end
 
@@ -13,7 +14,7 @@ function M.new(items, opts)
   opts = opts or {}
   local m = setmetatable({
     items = items, x = opts.x or 0, y = opts.y or 0, width = opts.width or 160,
-    spacing = opts.spacing or 20, selected = 1, pressT = nil,
+    spacing = opts.spacing or 27, selected = 1, pressT = nil,
   }, M)
   for i, it in ipairs(items) do if isEnabled(it) then m.selected = i break end end
   return m
@@ -44,7 +45,7 @@ function M:indexAt(vx, vy)
   if vx < self.x or vx > self.x + self.width then return nil end
   for i = 1, #self.items do
     local top = self.y + (i - 1) * self.spacing
-    if vy >= top and vy < top + HEIGHT then return i end
+    if vy >= top and vy < top + math.min(HEIGHT, self.spacing) then return i end
   end
 end
 
@@ -86,14 +87,10 @@ function M:draw()
     local sel, on = i == self.selected, isEnabled(it)
     local lift = sel and -1 or 0
     if sel and self.pressT then lift = 1 end
-    colors.set("k"); love.graphics.rectangle("fill", x + 2, y + 2, self.width, HEIGHT)
-    colors.set(sel and "r" or "d"); love.graphics.rectangle("fill", x, y + lift, self.width, HEIGHT)
-    colors.set(sel and "y" or (on and "g" or "d")); love.graphics.rectangle("line", x + 0.5, y + lift + 0.5, self.width - 1, HEIGHT - 1)
-    colors.set(not on and "g" or (sel and "y" or "w"))
-    love.graphics.printf(it.label, x, y + lift + 1, self.width, "center")
+    require("src.ui.button").draw(x, y + lift, self.width, not on and "off" or (sel and "hot" or "normal"), it.label)
     if not on and it.hint then
       love.graphics.setFont(Game.fonts.small)
-      colors.set("g"); love.graphics.print(it.hint, x + self.width + 6, y + 3)
+      colors.set("g"); love.graphics.print(it.hint, x + self.width + 6, y + 8)
       love.graphics.setFont(font)
     end
   end

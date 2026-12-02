@@ -87,7 +87,7 @@ function hud.draw(run)
     local cfgV = require("data.arena").vaults
     colors.set("y", 0.75 + 0.25 * math.sin(run.t * 5))
     love.graphics.printf(v.inside and string.format("OPENING %d%%", math.floor(v.progress / cfgV.need * 100))
-      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, TOP + 32, 640, "center")
+      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, (run.boss and not run.boss._dead) and TOP + 66 or TOP + 32, 640, "center")
   end
   for _, m in ipairs(run.cursedLog or {}) do
     colors.set(m.curse and "V" or "y", 0.85); love.graphics.print(m.short, 8, y); y = y + 10
@@ -107,9 +107,11 @@ end
 -- The boss's health across the top; its name slams in large when it arrives (bannerT counts down).
 function hud.bossBar(b, name, bannerT)
   local w, x, y = 300, 170, TOP + 46
-  bar(x, y, w, 5, b.hp / b.maxHp, "R")
+  local ix, iy, iw, ih = require("src.ui.button").bar(x, y - 6, w)
+  colors.set("R"); love.graphics.rectangle("fill", ix, iy, math.floor(iw * math.max(0, b.hp / b.maxHp) + 0.5), ih)
+  colors.set("o", 0.6); love.graphics.rectangle("fill", ix, iy + ih - 2, math.floor(iw * math.max(0, b.hp / b.maxHp) + 0.5), 2)
   love.graphics.setFont(Game.fonts.small)
-  shadowText(name, x, y - 10, w, "center")
+  shadowText(name, x, y - 16, w, "center")
   if bannerT > 0 then
     local a = math.min(1, bannerT / 0.4)
     love.graphics.setFont(Game.fonts.big)

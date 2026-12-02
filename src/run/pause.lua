@@ -41,15 +41,14 @@ function pause.draw(pz)
   love.graphics.setFont(Game.fonts.big)
   colors.set("y"); love.graphics.printf("PAUSED", 0, 40, 640, "center")
   -- build panel
-  colors.set("k", 0.8); love.graphics.rectangle("fill", 60, 90, 300, 236)
-  colors.set("d"); love.graphics.rectangle("line", 60.5, 90.5, 299, 235)
+  require("src.ui.button").panel(50, 82, 320, 258)
   love.graphics.setFont(Game.fonts.normal)
-  colors.set("R"); love.graphics.print("YOUR BUILD", 74, 98)
-  loadout.draw(240, 96, run.deal)
+  colors.set("R"); love.graphics.print("YOUR BUILD", 78, 100)
+  loadout.draw(244, 96, run.deal)
   for i, r in ipairs(pause.rows(run)) do
-    local y = 108 + i * 17
-    colors.set("G"); love.graphics.print(r[1], 74, y)
-    colors.set("w"); love.graphics.printf(r[2], 74, y, 272, "right")
+    local y = 110 + i * 17
+    colors.set("G"); love.graphics.print(r[1], 78, y)
+    colors.set("w"); love.graphics.printf(r[2], 78, y, 264, "right")
   end
   love.graphics.setColor(1, 1, 1, 1)
   pz.list:draw()

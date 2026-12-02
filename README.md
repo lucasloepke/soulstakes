@@ -68,6 +68,9 @@ the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots od
 - Any PNG in `assets/sprites/` is loaded under its file name, and replaces the placeholder sprite of
   the same name (e.g. `player.png`, `imp.png`). Placeholders still waiting for real art include `pit_boss`,
   `slots_cabinet`, the weapon icons (`icon_dice`, `icon_coin`, `icon_aura`), the reel symbols (`sym_*`) and relics (`relic_*`).
+- The UI kit (buttons, panel, ring, bar) comes from `assets/art/ui_sheet.png`; `python3 tools/split_ui.py`
+  cuts it into `assets/sprites/ui_*.png`. Buttons and panels are drawn nine-sliced (`src/ui/nine.lua`,
+  `src/ui/button.lua`), so they fit any size.
 - Arena tiles and props (`arena_*`, `pickup_*`) are generated from the palette by
   `python3 tools/gen_arena_art.py` (pass a path to also write a 4x contact sheet). Replace any of them with
   a hand-made PNG of the same name.
