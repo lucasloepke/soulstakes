@@ -1,6 +1,5 @@
 -- The SOULSTAKES title in hand-made pixel letters (data/title_font.lua): gold lit ember from the fire below,
--- a black outline and red depth, SOUL's O the casino chip picture (assets/sprites/title_chip.png) that
--- flips now and then, a devil's tail off the last S, a shine sweeping across, the letters bobbing a
+-- a black outline and red depth, SOUL's O a casino chip that flips now and then, a devil's tail off the last S, a shine sweeping across, the letters bobbing a
 -- little out of step. The intro drops the same letters in one by one (opts.offset).
 local font = require("data.title_font")
 local colors = require("src.ui.colors")
@@ -26,7 +25,7 @@ function title.build(text)
     end
     local width
     if ch == "O" then
-      width = font.chipSlot
+      width = #font.chip[1]
       chip = { glyph = i, x = x, w = width }
     else
       local rows = assert(font.glyphs[ch], "no title glyph for " .. ch)
@@ -89,7 +88,7 @@ function title.chipScale(t)
   return math.cos(2 * math.pi * k / title.FLIP_TIME)
 end
 
-local built, silhouette
+local built
 local function layout() built = built or title.build("SOULSTAKES"); return built end
 
 -- The title's size in screen pixels, and letter i's centre x (for dust and the like) when centred on cx.
@@ -132,39 +131,70 @@ function title.draw(cx, y, t, opts)
       colors.set(key); rect(c)
     end
   end
-  if b.chip and dy[b.chip.glyph] then title.drawChip(ox + (b.chip.x + b.chip.w / 2) * P,
-    y + font.height * P / 2 + dy[b.chip.glyph], P / 4, title.chipScale(t), opts.hot and opts.hot(b.chip.glyph)) end
+  if b.chip and dy[b.chip.glyph] then title.drawChip(ox + b.chip.x * P, y + dy[b.chip.glyph], P,
+    title.chipScale(t), opts.hot and opts.hot(b.chip.glyph)) end
   love.graphics.setColor(1, 1, 1, 1)
 end
 
--- The chip picture centred at (x, y), s screen pixels per picture pixel, turned to horizontal scale k:
--- its red depth under it like the letters', and its edge showing while it turns.
-function title.drawChip(x, y, s, k, hot)
-  local sprites = require("src.gfx.sprites")
-  silhouette = silhouette or love.graphics.newShader([[
-    vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) { return vec4(color.rgb, Texel(tex, tc).a * color.a); }
-  ]])
-  local img = sprites.get("title_chip")
-  local w, h = img:getDimensions()
-  local function draw(px, py, sx) love.graphics.draw(img, math.floor(px + 0.5), math.floor(py + 0.5), 0, sx, s, w / 2, h / 2) end
-  love.graphics.setShader(silhouette)
-  colors.set("d"); draw(x, y + 8 * s, s * k)
-  colors.set("r"); draw(x, y + 4 * s, s * k)
-  love.graphics.setShader()
-  if math.abs(k) < 1 then -- the chip's edge, seen as it turns
-    local ew = math.max(2, math.floor(4 * s * (1 - math.abs(k)) + 0.5))
-    local eh = math.floor((h - 4) * s)
-    colors.set("k"); love.graphics.rectangle("fill", math.floor(x - ew / 2) - 1, math.floor(y - eh / 2) - 1, ew + 2, eh + 2)
-    colors.set("r"); love.graphics.rectangle("fill", math.floor(x - ew / 2), math.floor(y - eh / 2), ew, eh)
+-- The chip as a grid of palette letters (rows of [x] = letter or nil): the chip shifted in by its
+-- outline, the black outline around it, its red depth two rows below, layered like the letters'.
+-- hot: the chip itself all white (falling in the intro), outline and depth as usual.
+function title.chipPixels(rows, hot)
+  local h, w = #rows, #rows[1]
+  local grid = { w = w + 2, h = h + 3 }
+  for y = 1, grid.h do grid[y] = {} end
+  local function on(x, y) local r = rows[y]; return r and x >= 1 and x <= w and r:sub(x, x) ~= "." end
+  for y = 1, h do for x = 1, w do
+    if on(x, y) then
+      for dy = -1, 1 do for dx = -1, 1 do
+        if not on(x + dx, y + dy) then grid[y + 1 + dy][x + 1 + dx] = "k" end
+      end end
+    end
+  end end
+  for _, d in ipairs({ 2, 1 }) do
+    for y = 1, h do for x = 1, w do
+      if on(x, y) and not on(x, y + d) then grid[y + 1 + d][x + 1] = d == 1 and "r" or "d" end
+    end end
+  end
+  for y = 1, h do for x = 1, w do if on(x, y) then grid[y + 1][x + 1] = hot and "w" or rows[y]:sub(x, x) end end end
+  return grid
+end
+
+local chipImgs = {}
+local function chipImage(hot)
+  local key = hot and "hot" or "cold"
+  if chipImgs[key] then return chipImgs[key] end
+  local grid = title.chipPixels(font.chip, hot)
+  local data = love.image.newImageData(grid.w, grid.h)
+  for y = 1, grid.h do
+    local row = grid[y]
+    for x = 1, grid.w do
+      local c = row[x] and colors[row[x]]
+      if c then data:setPixel(x - 1, y - 1, c[1], c[2], c[3], 1) end
+    end
+  end
+  local img = love.graphics.newImage(data)
+  img:setFilter("nearest", "nearest")
+  chipImgs[key] = img
+  return img
+end
+
+-- The chip with its top-left (inside the outline) at (x, y), P screen pixels per pixel, turned to
+-- horizontal scale k; its edge shows while it is nearly side-on.
+function title.drawChip(x, y, P, k, hot)
+  local img = chipImage(hot)
+  local w, h = #font.chip[1], #font.chip
+  local cx = x + w * P / 2
+  if math.abs(k) < 0.45 then -- the chip's edge, seen as it turns
+    local ew, eh = P, (h - 2) * P
+    local ex, ey = math.floor(cx - ew / 2), y + P
+    colors.set("k"); love.graphics.rectangle("fill", ex - 1, ey - 1, ew + 2, eh + 2)
+    colors.set("r"); love.graphics.rectangle("fill", ex, ey, ew, eh)
     colors.set("w")
-    for i = 0, 3 do love.graphics.rectangle("fill", math.floor(x - ew / 2), math.floor(y - eh / 2 + (i + 0.5) * eh / 4 - s), ew, 2 * s) end
+    for i = 0, 2 do love.graphics.rectangle("fill", ex, ey + P + i * 2 * P, ew, P) end
   end
   love.graphics.setColor(1, 1, 1, 1)
-  if math.abs(k) * w * s >= 1 then draw(x, y, s * k) end
-  if hot then
-    love.graphics.setShader(silhouette); colors.set("w", 0.7); draw(x, y, s * k); love.graphics.setShader()
-  end
-  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(img, cx, y + h * P / 2, 0, P * k, P, 1 + w / 2, 1 + h / 2)
 end
 
 return title
