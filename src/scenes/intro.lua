@@ -110,6 +110,9 @@ end
 
 function intro:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
+  if self.eyesAt then -- his arms come out of the dark once his eyes open
+    require("src.fx.devil_arms").draw(self.t, math.min(1, (self.t - self.eyesAt) / 1.5))
+  end
   if self.devilAt then
     intro.drawDevil(math.min(1, (self.t - self.devilAt) / 1.0), self.eyesAt and (self.t - self.eyesAt), self.t)
   end
