@@ -14,7 +14,7 @@ function save.defaults()
     wedges = {},                        -- extra roulette wedge id -> true once the slots pay it
     slots = { spins = 0, sinceWeapon = 0 },
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
-    settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false },
+    settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false, autoAim = false },
   }
 end
 

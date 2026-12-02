@@ -1,6 +1,7 @@
 -- Deck-of-cards weapon: fires fans of cards; cards pierce and hit each enemy once.
 local pool = require("src.core.pool")
 local enemiesMod = require("src.run.enemies")
+local aim = require("src.game.aim")
 
 local projectiles = {}
 local P = {}
@@ -10,14 +11,17 @@ local RANGE = 260
 
 function projectiles.new() return setmetatable({ pool = pool.new(function() return { hit = {} } end), cooldown = 0.3 }, P) end
 
-function P:fire(px, py, w, enemyList)
-  local target = enemiesMod.nearest(enemyList, px, py, 1, RANGE)[1]
-  if not target then return false end
-  local base = math.atan2(target.y - py, target.x - px)
-  local spread = math.rad(w.spread)
+-- (aimX, aimY): fire that way, always; without it, at the nearest enemy in range (auto-aim), or not at all.
+function P:fire(px, py, w, enemyList, aimX, aimY)
+  local base
+  if aimX then base = math.atan2(aimY, aimX)
+  else
+    local target = enemiesMod.nearest(enemyList, px, py, 1, RANGE)[1]
+    if not target then return false end
+    base = math.atan2(target.y - py, target.x - px)
+  end
   for i = 1, w.count do
-    local a = base
-    if w.count > 1 then a = base + spread * ((i - 1) / (w.count - 1) - 0.5) end
+    local a = aim.spread(base, i, w.count, w.spread)
     local c = self.pool:get()
     c.x, c.y = px, py
     c.vx, c.vy = math.cos(a) * w.speed, math.sin(a) * w.speed
@@ -33,7 +37,7 @@ end
 function P:update(dt, player, w, mgr, onKill, onHit, onFire)
   self.cooldown = self.cooldown - dt
   if self.cooldown <= 0 then
-    if self:fire(player.x, player.y, w, mgr.pool.live) then
+    if self:fire(player.x, player.y, w, mgr.pool.live, aim.of(player)) then
       self.cooldown = w.cooldown
       if onFire then onFire() end
     else self.cooldown = 0 end

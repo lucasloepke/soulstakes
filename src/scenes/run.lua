@@ -77,6 +77,7 @@ function run:enter()
   self:recompute()
   self.player = player.new(self.stats)
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
+  self.player.autoAim = Game.save.settings.autoAim -- off: weapons fire the way you last moved
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
@@ -116,7 +117,7 @@ function run:enter()
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
     local kinds = {}
-    for id, k in pairs(require("data.enemies").kinds) do if not k.boss then kinds[#kinds + 1] = id end end
+    for id, k in pairs(require("data.enemies").kinds) do if not k.boss and not k.guardian then kinds[#kinds + 1] = id end end
     table.sort(kinds)
     for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], arenaCfg.start.x + (self.rng() - 0.5) * 600, arenaCfg.start.y + (self.rng() - 0.5) * 340, 1) end
   end
@@ -616,6 +617,7 @@ function run:draw()
     love.graphics.setLineWidth(1)
   end
   love.graphics.setColor(1, 1, 1, 1)
+  player.drawAim(p, self.t)
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
   self.fx:draw()

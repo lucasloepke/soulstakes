@@ -1,16 +1,18 @@
 local balance = require("data.balance")
 local input = require("src.core.input")
+local aim = require("src.game.aim")
 local player = {}
 
 function player.new(stats)
   return { x = 0, y = 0, radius = balance.player.radius, hp = stats.maxHp, maxHp = stats.maxHp,
-    speed = stats.speed, iframes = 0, facing = 1, walkT = 0 }
+    speed = stats.speed, iframes = 0, facing = 1, walkT = 0, aimX = 1, aimY = 0, autoAim = false }
 end
 
 function player.update(p, dt)
   local dx, dy = input.moveVector()
   p.x, p.y = p.x + dx * p.speed * dt, p.y + dy * p.speed * dt
   if dx ~= 0 then p.facing = dx < 0 and -1 or 1 end
+  p.aimX, p.aimY = aim.follow(p.aimX, p.aimY, dx, dy)
   p.moving = dx ~= 0 or dy ~= 0
   if p.moving then p.walkT = p.walkT + dt end
   p.iframes = math.max(0, p.iframes - dt)
@@ -33,6 +35,24 @@ function player.draw(p, sprites)
   love.graphics.ellipse("fill", math.floor(p.x), math.floor(p.y + 22), 9, 3)
   love.graphics.setColor(1, 1, 1, 1)
   sprites.draw("player", p.x, p.y + bob, { sx = p.facing })
+end
+
+-- A small chevron ahead of the player showing where the weapon fires (manual aim only).
+function player.drawAim(p, t)
+  if p.autoAim then return end
+  local d = 20
+  local x, y = p.x + p.aimX * d, p.y + 4 + p.aimY * d
+  local ang = math.atan2(p.aimY, p.aimX)
+  local c, s = math.cos(ang), math.sin(ang)
+  local function pt(fx, fy) return x + c * fx - s * fy, y + s * fx + c * fy end
+  local ax, ay = pt(3, 0)
+  local bx, by = pt(-2, -3.5)
+  local cx, cy = pt(-2, 3.5)
+  love.graphics.setColor(0.95, 0.76, 0.31, 0.55 + 0.15 * math.sin(t * 5))
+  love.graphics.setLineWidth(1.5)
+  love.graphics.line(bx, by, ax, ay, cx, cy)
+  love.graphics.setLineWidth(1)
+  love.graphics.setColor(1, 1, 1, 1)
 end
 
 return player

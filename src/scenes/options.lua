@@ -1,4 +1,4 @@
--- Options: music and sound volume, fullscreen. Left/right changes a row; saved on every change.
+-- Options: music and sound volume, fullscreen, auto-aim. Left/right changes a row; saved on every change.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local colors = require("src.ui.colors")
@@ -8,8 +8,8 @@ local options = {}
 
 function options.stepVolume(v, dir) return math.max(0, math.min(1, math.floor((v + 0.1 * dir) * 10 + 0.5) / 10)) end
 
-local ROWS = { "music", "sfx", "fullscreen", "back" }
-local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", back = "Back" }
+local ROWS = { "music", "sfx", "fullscreen", "autoAim", "back" }
+local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", autoAim = "Auto-aim", back = "Back" }
 local X, Y, W, H = 170, 110, 300, 30
 options.BAR_X = X + 150 -- volume bar: 10 cells of 10 px
 
@@ -34,6 +34,8 @@ function options:change(dir)
   elseif key == "fullscreen" then
     love.window.setFullscreen(not love.window.getFullscreen())
     s.fullscreen = love.window.getFullscreen(); apply(); bus.play("ui_press")
+  elseif key == "autoAim" then
+    s.autoAim = not s.autoAim; Game.saveNow(); bus.play("ui_press")
   end
 end
 
@@ -46,7 +48,7 @@ function options:action(a)
   elseif a == "confirm" then
     local key = ROWS[self.row]
     if key == "back" then bus.play("ui_back"); scene.switch("menu")
-    elseif key == "fullscreen" then self:change(1)
+    elseif key == "fullscreen" or key == "autoAim" then self:change(1)
     else bus.play("ui_disabled") end -- volumes change with left / right
   end
 end
@@ -64,7 +66,7 @@ function options:mousepressed(x, y, b)
   self.row = i
   local key = ROWS[i]
   if key == "back" then self:action("confirm")
-  elseif key == "fullscreen" then self:change(1)
+  elseif key == "fullscreen" or key == "autoAim" then self:change(1)
   else
     local dir = options.clickStep(x)
     if dir then self:change(dir) end
@@ -90,10 +92,14 @@ function options:draw()
       colors.set("w"); love.graphics.print(math.floor(s[key] * 100 + 0.5) .. "%", X + 254, y + 5)
     elseif key == "fullscreen" then
       colors.set("w"); love.graphics.print(s.fullscreen and "On" or "Off", X + 150, y + 5)
+    elseif key == "autoAim" then
+      colors.set("w"); love.graphics.print(s.autoAim and "On" or "Off", X + 150, y + 5)
+      love.graphics.setFont(Game.fonts.small)
+      colors.set("G"); love.graphics.print(s.autoAim and "nearest enemy" or "where you move", X + 190, y + 7)
     end
   end
   love.graphics.setFont(Game.fonts.small)
-  colors.set("G"); love.graphics.printf("LEFT / RIGHT to change   M to mute" .. (s.muted and "  (MUTED)" or ""), 0, 240, 640, "center")
+  colors.set("G"); love.graphics.printf("LEFT / RIGHT to change   M to mute" .. (s.muted and "  (MUTED)" or ""), 0, 272, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
 end
 

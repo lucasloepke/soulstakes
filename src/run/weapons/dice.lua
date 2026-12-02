@@ -3,6 +3,7 @@
 local pool = require("src.core.pool")
 local enemiesMod = require("src.run.enemies")
 local bus = require("src.audio.bus")
+local aim = require("src.game.aim")
 local dice = {}
 local D = {}
 D.__index = D
@@ -27,17 +28,28 @@ function dice.new(rng)
   return setmetatable({ pool = pool.new(function() return {} end), blasts = {}, cooldown = 0.5, rng = rng or love.math.random }, D)
 end
 
-function D:fire(px, py, w, live)
+local function newDie(self, px, py, tx, ty)
+  local d = self.pool:get()
+  d.sx, d.sy, d.tx, d.ty = px, py, tx, ty
+  d.age, d.x, d.y, d.spin = 0, px, py, self.rng() * 6
+end
+
+-- (aimX, aimY): lob the dice that way, always; without it, at the nearest enemies in range, or not at all.
+function D:fire(px, py, w, live, aimX, aimY)
+  if aimX then
+    local base, reach = math.atan2(aimY, aimX), w.range * aim.DICE_REACH
+    for i = 1, w.count do
+      local a = aim.spread(base, i, w.count, aim.DICE_SPREAD)
+      newDie(self, px, py, px + math.cos(a) * reach, py + math.sin(a) * reach)
+    end
+    return true
+  end
   local targets = enemiesMod.nearest(live, px, py, w.count, w.range)
   if #targets == 0 then return false end
   for i = 1, w.count do
     local t = targets[(i - 1) % #targets + 1]
-    local d = self.pool:get()
     local jitter = i > #targets and 16 or 0 -- extra dice on the same enemy land around it
-    d.sx, d.sy = px, py
-    d.tx = t.x + (self.rng() - 0.5) * jitter * 2
-    d.ty = t.y + (self.rng() - 0.5) * jitter * 2
-    d.age, d.x, d.y, d.spin = 0, px, py, self.rng() * 6
+    newDie(self, px, py, t.x + (self.rng() - 0.5) * jitter * 2, t.y + (self.rng() - 0.5) * jitter * 2)
   end
   return true
 end
@@ -56,7 +68,7 @@ end
 function D:update(dt, player, w, mgr, onKill, onHit, onFire)
   self.cooldown = self.cooldown - dt
   if self.cooldown <= 0 then
-    if self:fire(player.x, player.y, w, mgr.pool.live) then
+    if self:fire(player.x, player.y, w, mgr.pool.live, aim.of(player)) then
       self.cooldown = w.cooldown
       if onFire then onFire() end
     else self.cooldown = 0 end

@@ -22,10 +22,9 @@ without bullets doesn't read as a boss.
   On opening the candles light (a light pool through the darkness) and a purple edge arrow points to it.
 - Walking into the ring of an open lair wakes its guardian: a short roar, a name banner, and its health bar
   (the boss bar frame) under the luck bar.
-- The guardian stays within 60 px of the lair's centre (it chases you inside that circle only) and is never
-  repositioned like the swarm. If you stay outside the ring for 5 s straight, it goes back to sleep and wakes next time at
-  full health. Guardian HP is fixed (not scaled by run time). Its bullets can still reach you outside the ring,
-  and your shots still hurt it there.
+- Once awake the guardian hunts you like the Pit Boss: it follows you anywhere and, if you outrun it, is brought
+  back near you like the swarm. It never goes back to sleep or heals (changed after playtest feedback: an earlier
+  version leashed it to the lair and put it back to sleep at full health). Guardian HP is fixed (not scaled by run time).
 - The swarm keeps spawning normally throughout.
 - A lair still open at 5:00 stays open during the Pit Boss fight; an awake guardian survives the Pit Boss's
   entrance (the swarm clear spares it). While the Pit Boss is alive, only his health bar shows.
@@ -64,7 +63,14 @@ without bullets doesn't read as a boss.
 - Goal: two optional, visible, learnable fights per run that pay in power, not just chips.
 - Non-goals: evolutions (6c), more passives (6c), guardian-specific attacks beyond ring and fan.
 - Anti-goals: a guardian that can be cheesed from outside its lair (sleeping guardians are not enemies, so
-  auto-aim ignores them), or that wanders off and gets lost in the swarm.
+  auto-aim ignores them), or a fight you can reset by walking away.
+
+## Aiming (added with this step)
+
+Weapons fire the way you last moved (a small gold chevron shows it), like a swarm game's facing direction:
+the deck fans cards that way, dice land 55% of their range ahead, coins fly straight until they hit something and
+then ricochet as before; the roulette aura is unchanged. Options has an Auto-aim toggle (default off) that brings
+back nearest-enemy targeting.
 
 ## Left to the builder
 
