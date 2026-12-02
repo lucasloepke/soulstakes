@@ -29,7 +29,11 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 - Run: WASD / arrows / gamepad left stick to move. Everything fires automatically. Esc / Start pauses.
   Walk into crates, urns and coffins to smash them. Stand in a vault's ring for 8 s to open it.
   Next to a cursed slot machine, Enter / gamepad A pays from this run's chips for a buff (or a curse).
-  Edge arrows point to the vault (gold), slot machines you can afford (green) and the boss (red).
+  Two lairs hold a sleeping guardian; they open at 1:30 and 3:00. Walk into the candle ring to wake it; stay
+  out for 5 s and it goes back to sleep (full health next time). Beat it for a chest: walk over it for 1, 3 or 5
+  free level-ups (Enter skips the reveal, Enter again takes them).
+  Edge arrows point to the vault (gold), open lairs and chests (purple), slot machines you can afford (green)
+  and the boss (red).
 - Menus: Up/Down to move, Enter / Space / gamepad A / click to choose, Esc / gamepad B to go back.
 - Casino: Left/Right or the mouse to pick a table, Enter or click to sit down, Esc to leave.
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
@@ -60,7 +64,8 @@ Play 10 full runs. If run plus plinko isn't fun yet, fix that before adding anyt
 All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and chip values in
 `data/enemies.lua`; blackjack stakes and caps in `data/blackjack.lua`; plinko physics and prices in
 `data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`;
-the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`; the arena
+the boss in `data/boss.lua`; the lair guardians' patterns and drops in `data/lairs.lua` (their HP and speed in
+`data/enemies.lua`, lair timing and chest odds in `data/arena.lua`); the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`; the arena
 (size, landmarks, breakables and drops, vaults, cursed slot buffs and curses) in `data/arena.lua`.
 
 ## Art
@@ -83,5 +88,6 @@ the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots od
 `love . --scene <name> --shot <seconds> <file.png> [--keys k1,k2] [--stress N]` starts in a scene,
 presses keys, saves a screenshot to the save directory and quits. `--stress N` spawns N imps at run start; `--wedge <id>` forces the roulette wedge (ids in `data/roulette.lua`).
 `--at x,y` starts the run at an arena position (`--at slot` next to a cursed slot machine, `--at vault` in the
-first vault, which then appears at 0:01); `--haul N` starts with N chips.
+first vault, which then appears at 0:01, `--at lair` next to lair 1 opened at 0:01, `--at lairfight` inside it,
+`--at lairchest` on its chest); `--haul N` starts with N chips.
 `love . --scene gallery` shows every sprite.
