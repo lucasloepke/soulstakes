@@ -44,6 +44,15 @@ return {
       for i = #rows - pad + 1, #rows do T.ok(not rows[i]:find("[^.]"), kind .. " row " .. i .. " is not empty") end
     end
   end,
+  ghosts_hover_above_their_shadows = function()
+    for _, kind in ipairs({ "ghost", "wraith" }) do
+      local c = { kind = kind, mode = "walk", t = 0 }
+      for i = 1, 60 do c.t = i / 10; T.ok(customers.lift(c) >= 3, kind .. " touches down") end
+    end
+    for _, kind in ipairs({ "imp", "imp_b", "hellhound", "skeleton", "demon" }) do
+      T.eq(customers.lift({ kind = kind, mode = "wait", t = 0 }), 0, kind .. " should stand")
+    end
+  end,
   a_few_different_customers = function()
     local list = customers.new(seq(0.1, 0.6, 0.35, 0.8, 0.95, 0.2), 4, BLOCKS)
     T.eq(#list, 4)

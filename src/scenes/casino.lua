@@ -135,8 +135,8 @@ local function drawCustomer(c)
   love.graphics.setColor(0, 0, 0, 0.35)
   love.graphics.ellipse("fill", x, y, w * CUSTOMER_SCALE * 0.32, 3)
   love.graphics.setColor(1, 1, 1, 1)
-  -- feet a pixel into the shadow, so they stand on it
-  love.graphics.draw(img, x, y + 1 - h * CUSTOMER_SCALE + customers.bob(c), 0, CUSTOMER_SCALE * c.facing, CUSTOMER_SCALE, w / 2, 0)
+  -- feet a pixel into the shadow, so they stand on it (ghosts and wraiths hover over it)
+  love.graphics.draw(img, x, y + 1 - h * CUSTOMER_SCALE - customers.lift(c), 0, CUSTOMER_SCALE * c.facing, CUSTOMER_SCALE, w / 2, 0)
 end
 
 -- Where devil_eyes' two slits sit on devil_face, for the halo.

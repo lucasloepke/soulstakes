@@ -127,4 +127,9 @@ function customers.bob(c)
   return -math.floor(math.abs(math.sin(c.t * 9)) + 0.5)
 end
 
+-- How far above the ground the sprite is drawn: ghosts and wraiths hover over their shadows, the
+-- rest stand on theirs (lifting with each step).
+customers.HOVER = 5
+function customers.lift(c) return (FLOAT[c.kind] and customers.HOVER or 0) - customers.bob(c) end
+
 return customers
