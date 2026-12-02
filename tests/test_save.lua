@@ -13,4 +13,14 @@ return {
   decode_rejects_code = function() T.eq(serialize.decode("os.exit()"), nil) end,
   decode_has_no_env = function() local t = serialize.decode("return {x = os}"); T.ok(t == nil or t.x == nil) end,
   encode_strings_escaped = function() local t = serialize.decode(serialize.encode({ s = 'a"b\nc' })); T.eq(t.s, 'a"b\nc') end,
+  open_maps_survive_roundtrip = function()
+    local d = save.defaults(); d.relics.horseshoe = 2; d.wedges.midas = true; d.unlocked.dice = true
+    local fs = memFs(); save.write(fs, d); local l = save.load(fs)
+    T.eq(l.relics.horseshoe, 2); T.eq(l.wedges.midas, true); T.eq(l.unlocked.dice, true); T.eq(l.unlocked.coin, false)
+  end,
+  old_save_gets_new_weapon_fields = function()
+    local fs = memFs(); fs.write(save.PATH, require("src.core.serialize").encode({ chips = 5, startLevels = { deck = 3 } }))
+    local l = save.load(fs)
+    T.eq(l.startLevels.deck, 3); T.eq(l.startLevels.dice, 1); T.eq(l.unlocked.deck, true); T.eq(l.startWeapon, "deck")
+  end,
 }

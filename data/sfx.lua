@@ -74,4 +74,12 @@ return {
                     note("E5", 0.7, 0.1, "square", 0.5), note("A5", 0.8, 0.5, "square", 0.5), note("A3", 0.8, 0.5, "triangle") } },
   chip_gold     = { vol = 0.40, max = 1, layers = { note("E6", 0, 0.06), note("G#6", 0.06, 0.06), note("B6", 0.12, 0.06), note("E7", 0.18, 0.3),
                     blip("noise", 9000, 0.3, { at = 0.18 }) } },
+  -- step 5b: new weapons and the slots
+  dice_boom  = { vol = 0.28, max = 3, layers = { blip("noise", 900, 0.18), blip("square", 160, 0.14, { slide = -400, duty = 0.5 }) } },
+  coin_ping  = { vol = 0.18, max = 4, layers = { blip("square", 2200, 0.05, { duty = 0.25 }), blip("triangle", 3300, 0.06, { at = 0.02 }) } },
+  coin_flip  = { vol = 0.30, max = 2, layers = { note("E6", 0, 0.05), note("B6", 0.05, 0.12), blip("noise", 8000, 0.08) } },
+  aura_hit   = { vol = 0.14, max = 4, layers = { blip("square", 1100, 0.03, { duty = 0.25 }), blip("noise", 4000, 0.02) } },
+  slot_pull  = { vol = 0.30, max = 1, layers = { blip("noise", 1800, 0.12, { slide = -8000 }), blip("square", 300, 0.1, { slide = 600, duty = 0.5, at = 0.05 }) } },
+  slot_stop  = { vol = 0.32, max = 3, layers = { blip("noise", 2200, 0.04), blip("square", 220, 0.06, { duty = 0.5 }) } },
+  slot_win   = { vol = 0.32, max = 1, layers = { note("C5", 0, 0.07), note("G5", 0.07, 0.07), note("C6", 0.14, 0.22) } },
 }

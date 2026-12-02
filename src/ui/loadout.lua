@@ -23,7 +23,8 @@ end
 
 -- Items in display order: { {icon, level, name}... } for the weapon and each passive slot (nil = empty).
 function loadout.items(deal)
-  local list = { { icon = weapons.deck.icon, level = deal.weaponLevel, name = weapons.deck.name } }
+  local wd = weapons[deal.weaponId or "deck"]
+  local list = { { icon = wd.icon, level = deal.weaponLevel, name = wd.name } }
   local ids = {}
   for id in pairs(deal.passives) do ids[#ids + 1] = id end
   table.sort(ids)

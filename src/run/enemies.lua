@@ -63,7 +63,7 @@ function Manager:spawn(kind, x, y, hpMult)
   e.hp = st.hp * hpMult
   e.shootT = st.shoot and st.shoot.every * (0.5 + self.rng() * 0.5) or nil
   e.age = self.rng() * 10
-  e.flash, e.kbx, e.kby = 0, 0, 0
+  e.flash, e.kbx, e.kby, e.slowT = 0, 0, 0, 0
   return e
 end
 
@@ -85,6 +85,7 @@ function Manager:update(dt, t, player, onShoot)
     e.age = e.age + dt
     e.flash = math.max(0, e.flash - dt)
     local vx, vy = enemies.velocity(e.stats, e.x, e.y, px, py, e.age)
+    if e.slowT > 0 then e.slowT = e.slowT - dt; vx, vy = vx * 0.5, vy * 0.5 end -- roulette aura slow
     e.x = e.x + vx * dt + e.kbx
     e.y = e.y + vy * dt + e.kby
     e.kbx, e.kby = 0, 0

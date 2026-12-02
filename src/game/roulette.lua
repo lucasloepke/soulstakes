@@ -2,6 +2,13 @@
 local roulette = {}
 local TAU = math.pi * 2
 
+-- The wheel this run: every unlocked wedge, plus locked ones the slots have paid (`won[id]`).
+function roulette.wheel(all, won)
+  local out = {}
+  for _, w in ipairs(all) do if not w.locked or (won and won[w.id]) then out[#out + 1] = w end end
+  return out
+end
+
 -- A uniformly random wedge index; `forced` (a wedge id) wins when it exists.
 function roulette.pick(wedges, rng, forced)
   if forced then for i, w in ipairs(wedges) do if w.id == forced then return i end end end

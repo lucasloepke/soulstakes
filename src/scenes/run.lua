@@ -8,7 +8,8 @@ local weapon_stats = require("src.game.weapon_stats")
 local deal = require("src.game.deal")
 local enemies = require("src.run.enemies")
 local player = require("src.run.player")
-local projectiles = require("src.run.projectiles")
+local weaponRuntimes = require("src.run.weapons")
+local weaponDefs = require("data.weapons")
 local hud = require("src.run.hud")
 local pause = require("src.run.pause")
 local chips = require("src.run.chips")
@@ -31,8 +32,8 @@ local run = {}
 local function debugFlags() return Game.debug or { god = false, timeScale = 1 } end
 
 function run:recompute()
-  self.stats = stats.compute(Game.save.upgrades, self.deal.passives, self.mod)
-  self.weapon = weapon_stats.deck(self.deal.weaponLevel, self.stats)
+  self.stats = stats.compute(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics)
+  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats)
   local p = self.player
   if p then
     local gained = self.stats.maxHp - p.maxHp
@@ -45,12 +46,14 @@ function run:enter()
   self.rng = love.math.random
   self.t, self.length, self.kills, self.haul = 0, balance.runLength, 0, 0
   self.ended, self.paused = nil, false
-  self.deal = deal.newState(Game.save.startLevels.deck)
+  local wid = Game.save.startWeapon
+  if not (weaponDefs[wid] and Game.save.unlocked[wid]) then wid = "deck" end
+  self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid)
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
   self.enemies = enemies.newManager(self.rng)
-  self.cards = projectiles.new()
+  self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
   self.owed, self.picking = 0, nil
@@ -60,7 +63,7 @@ function run:enter()
   self.flashT, self.levelTextT = 0, 0
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
-  self.spin = roulette_spin.new(wedges, self.rng, debugFlags().wedge or require("src.devshot").wedge)
+  self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)

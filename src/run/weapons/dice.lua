@@ -1,0 +1,98 @@
+-- Dice bombs: lobs dice at nearby enemies; each lands and explodes for 1 to 6 times its damage.
+-- Pure helpers (roll, inBlast) are unit-tested; the rest drives the pool and draws.
+local pool = require("src.core.pool")
+local enemiesMod = require("src.run.enemies")
+local bus = require("src.audio.bus")
+local dice = {}
+local D = {}
+D.__index = D
+local ARC, BLAST_TIME = 34, 0.35
+
+function dice.roll(rng) return math.min(6, math.floor(rng() * 6) + 1) end
+
+-- Live enemies whose centre is within r of (x, y).
+function dice.inBlast(list, x, y, r)
+  local out = {}
+  for i = 1, #list do
+    local o = list[i]
+    if not o._dead then
+      local dx, dy = o.x - x, o.y - y
+      if dx * dx + dy * dy <= r * r then out[#out + 1] = o end
+    end
+  end
+  return out
+end
+
+function dice.new(rng)
+  return setmetatable({ pool = pool.new(function() return {} end), blasts = {}, cooldown = 0.5, rng = rng or love.math.random }, D)
+end
+
+function D:fire(px, py, w, live)
+  local targets = enemiesMod.nearest(live, px, py, w.count, w.range)
+  if #targets == 0 then return false end
+  for i = 1, w.count do
+    local t = targets[(i - 1) % #targets + 1]
+    local d = self.pool:get()
+    local jitter = i > #targets and 16 or 0 -- extra dice on the same enemy land around it
+    d.sx, d.sy = px, py
+    d.tx = t.x + (self.rng() - 0.5) * jitter * 2
+    d.ty = t.y + (self.rng() - 0.5) * jitter * 2
+    d.age, d.x, d.y, d.spin = 0, px, py, self.rng() * 6
+  end
+  return true
+end
+
+function D:explode(d, w, mgr, onKill, onHit)
+  local roll = dice.roll(self.rng)
+  local dmg = w.damage * roll
+  local hits = dice.inBlast(mgr:query(d.tx, d.ty, w.radius), d.tx, d.ty, w.radius)
+  for _, e in ipairs(hits) do
+    if mgr:hit(e, dmg, d.tx, d.ty) then onKill(e) elseif onHit then onHit(e) end
+  end
+  self.blasts[#self.blasts + 1] = { x = d.tx, y = d.ty, r = w.radius, t = 0, roll = roll }
+  bus.play("dice_boom", { pitch = 1.25 - roll * 0.07 })
+end
+
+function D:update(dt, player, w, mgr, onKill, onHit, onFire)
+  self.cooldown = self.cooldown - dt
+  if self.cooldown <= 0 then
+    if self:fire(player.x, player.y, w, mgr.pool.live) then
+      self.cooldown = w.cooldown
+      if onFire then onFire() end
+    else self.cooldown = 0 end
+  end
+  self.pool:each(function(d)
+    d.age = d.age + dt
+    local k = math.min(1, d.age / w.flight)
+    d.x = d.sx + (d.tx - d.sx) * k
+    d.y = d.sy + (d.ty - d.sy) * k - math.sin(math.pi * k) * ARC
+    d.spin = d.spin + dt * 12
+    if k >= 1 then self:explode(d, w, mgr, onKill, onHit); self.pool:release(d) end
+  end)
+  for i = #self.blasts, 1, -1 do
+    local b = self.blasts[i]; b.t = b.t + dt
+    if b.t > BLAST_TIME then table.remove(self.blasts, i) end
+  end
+end
+
+function D:draw(sprites)
+  local colors = require("src.ui.colors")
+  for _, b in ipairs(self.blasts) do
+    local k = b.t / BLAST_TIME
+    colors.set("o", 0.45 * (1 - k)); love.graphics.circle("fill", b.x, b.y, b.r * (0.6 + 0.4 * k))
+    colors.set("y", 1 - k); love.graphics.setLineWidth(2); love.graphics.circle("line", b.x, b.y, b.r * (0.6 + 0.4 * k))
+    love.graphics.setLineWidth(1)
+    love.graphics.setFont(Game.fonts.small)
+    colors.set("w", 1 - k); love.graphics.printf(tostring(b.roll), b.x - 20, b.y - 14 - k * 8, 40, "center")
+  end
+  love.graphics.setColor(1, 1, 1, 1)
+  self.pool:each(function(d)
+    love.graphics.setColor(0, 0, 0, 0.35)
+    local k = math.min(1, d.age / 0.45)
+    love.graphics.ellipse("fill", d.sx + (d.tx - d.sx) * k, d.sy + (d.ty - d.sy) * k + 4, 4, 1.5)
+    love.graphics.setColor(1, 1, 1, 1)
+    sprites.draw("die", d.x, d.y, { r = d.spin })
+  end)
+end
+
+return dice

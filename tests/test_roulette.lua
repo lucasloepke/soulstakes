@@ -1,5 +1,5 @@
 local roulette = require("src.game.roulette")
-local wedges = require("data.roulette")
+local wedges = roulette.wheel(require("data.roulette"), {}) -- the starting wheel
 local stats = require("src.game.stats")
 
 return {
