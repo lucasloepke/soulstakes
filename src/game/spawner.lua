@@ -55,4 +55,7 @@ function spawner.position(px, py, rng)
   return px + math.cos(a) * d, py + math.sin(a) * d
 end
 
+-- During the boss fight the swarm thins to a trickle of grey and green enemies.
+function spawner.trickleKind(rng) return spawner.pickKind(60, rng) end
+
 return spawner

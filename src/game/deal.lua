@@ -4,7 +4,10 @@ local weapons = require("data.weapons")
 local passiveDefs = require("data.passives")
 local deal = {}
 
-function deal.newState(weaponLevel) return { meter = 0, picks = 0, owed = 0, weaponLevel = weaponLevel or 1, passives = {} } end
+-- weaponId: the run's one weapon (default the deck); weaponLevel: the level it starts at.
+function deal.newState(weaponLevel, weaponId)
+  return { meter = 0, picks = 0, owed = 0, weaponLevel = weaponLevel or 1, weaponId = weaponId or "deck", passives = {} }
+end
 
 function deal.needed(picks) return balance.luck.base + balance.luck.perLevel * picks end
 
@@ -24,11 +27,11 @@ local function passiveCount(state) local n = 0; for _ in pairs(state.passives) d
 
 local function candidates(state)
   local list = {}
-  local deck = weapons.deck
-  if state.weaponLevel < deck.maxLevel then
+  local wd = weapons[state.weaponId]
+  if state.weaponLevel < wd.maxLevel then
     local nextL = state.weaponLevel + 1
-    list[#list + 1] = { kind = "weapon", id = "deck", title = deck.name, icon = deck.icon,
-      level = "Lv " .. state.weaponLevel .. " > " .. nextL, desc = deck.pathText[nextL] }
+    list[#list + 1] = { kind = "weapon", id = state.weaponId, title = wd.name, icon = wd.icon,
+      level = "Lv " .. state.weaponLevel .. " > " .. nextL, desc = wd.pathText[nextL] }
   end
   local ids = {}
   for id in pairs(passiveDefs) do ids[#ids + 1] = id end
@@ -68,7 +71,7 @@ end
 
 function deal.apply(state, card, run)
   if card.kind == "weapon" then
-    state.weaponLevel = math.min(weapons.deck.maxLevel, state.weaponLevel + 1)
+    state.weaponLevel = math.min(weapons[state.weaponId].maxLevel, state.weaponLevel + 1)
   elseif card.kind == "passive" then
     state.passives[card.id] = (state.passives[card.id] or 0) + 1
   elseif run and run.onFallback then

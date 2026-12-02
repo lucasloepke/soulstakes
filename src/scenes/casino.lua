@@ -12,6 +12,8 @@ local casino = {}
 casino.hotspots = {
   { id = "plinko", x = 168, y = 178, w = 44, h = 60, scene = "plinko", title = "PLINKO",
     desc = "Drop balls for permanent stat upgrades.", stand = { 190, 276 }, cx = 190, cy = 208, sprite = "plinko_cabinet" },
+  { id = "slots", x = 300, y = 178, w = 40, h = 56, scene = "slots", title = "SLOTS",
+    desc = "Spend gold chips from the boss on weapons, relics and roulette wedges.", stand = { 320, 280 }, cx = 320, cy = 206, sprite = "slots_cabinet" },
   { id = "blackjack", x = 416, y = 214, w = 68, h = 36, scene = "blackjack", title = "BLACKJACK",
     desc = "Bet chips to make a weapon start runs at a higher level.", stand = { 450, 284 }, cx = 450, cy = 232, sprite = "bj_table" },
 }

@@ -4,18 +4,30 @@ local save = { PATH = "save.lua", BACKUP = "save.bak" }
 
 function save.defaults()
   return {
-    version = 1, chips = 0, ballsBought = 0,
+    version = 1, chips = 0, goldChips = 0, ballsBought = 0,
     upgrades = { damage = 0, fireRate = 0, area = 0, health = 0, speed = 0, magnet = 0, chipDrops = 0 },
-    stats = { runs = 0, wins = 0, bestHaul = 0 },
-    startLevels = { deck = 1 },
+    stats = { runs = 0, wins = 0, bestHaul = 0, bossKills = 0, betsWon = 0, betsLost = 0 },
+    startLevels = { deck = 1, dice = 1, coin = 1, aura = 1 },
+    unlocked = { deck = true, dice = false, coin = false, aura = false }, -- weapons won at the slots
+    startWeapon = "deck",
+    relics = {},                        -- relic id -> how many you hold
+    wedges = {},                        -- extra roulette wedge id -> true once the slots pay it
+    slots = { spins = 0, sinceWeapon = 0 },
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
     settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false },
   }
 end
 
 -- Copies values from src over defaults, keeping the default wherever types disagree.
+-- An empty default table is an open map (relics, wedges): every string-keyed scalar in src is kept.
 local function merge(defaults, src)
   if type(src) ~= "table" then return defaults end
+  if next(defaults) == nil then
+    for k, v in pairs(src) do
+      if type(k) == "string" and (type(v) == "number" or type(v) == "boolean") then defaults[k] = v end
+    end
+    return defaults
+  end
   for k, dv in pairs(defaults) do
     local sv = src[k]
     if type(dv) == "table" then defaults[k] = merge(dv, sv)

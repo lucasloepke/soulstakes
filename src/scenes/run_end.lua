@@ -14,16 +14,21 @@ local run_end = {}
 function run_end:enter(p)
   self.t, self.p = 0, p
   self.grace = grace.new(0.5) -- keys held from the run (Esc, Enter) must not skip the summary
-  self.kept = economy.bank(p.haul or 0, p.won, balance.deathKeep)
+  self.kept = economy.bank(p.haul or 0, p.won, balance.deathKeep, p.bet)
   local s = Game.save
   s.chips = s.chips + self.kept
+  s.goldChips = s.goldChips + (p.gold or 0)
+  if p.won then s.stats.bossKills = s.stats.bossKills + 1 end
+  if p.bet then
+    if p.won then s.stats.betsWon = s.stats.betsWon + 1 else s.stats.betsLost = s.stats.betsLost + 1 end
+  end
   s.stats.runs = s.stats.runs + 1
   if p.won then s.stats.wins = s.stats.wins + 1 end
   s.stats.bestHaul = math.max(s.stats.bestHaul, p.haul or 0)
   Game.saveNow()
   self.list = menu_list.new({
     { label = "Continue", onConfirm = function() scene.switch("menu") end },
-  }, { x = 240, y = 260, width = 160 })
+  }, { x = 240, y = 290, width = 160 })
 end
 
 function run_end:update(dt) self.t = self.t + dt; self.grace:update(dt); self.list:update(dt) end
@@ -40,18 +45,24 @@ function run_end:draw()
   local p = self.p
   love.graphics.setFont(Game.fonts.big)
   colors.set(p.won and "y" or "R")
-  love.graphics.printf(p.won and "SURVIVED" or "YOU DIED", 0, 50, 640, "center")
+  love.graphics.printf(p.won and "BOSS BEATEN" or "YOU DIED", 0, 50, 640, "center")
   love.graphics.setFont(Game.fonts.normal)
   local rows = {
     { "Time", string.format("%d:%02d", math.floor(p.time / 60), math.floor(p.time % 60)) },
     { "Kills", tostring(p.kills) },
     { "Haul", tostring(p.haul) },
-    { "Kept", self.kept .. (p.won and "" or string.format("  (%d%% on death)", math.floor(balance.deathKeep * 100 + 0.5))) },
   }
+  if p.modifier then table.insert(rows, 1, { "Roulette", p.modifier }) end
+  if p.bet then rows[#rows + 1] = { "Bet", p.won and "Won  x2" or "Lost" } end
+  local note = ""
+  if not p.won and not p.bet then note = string.format("  (%d%% on death)", math.floor(balance.deathKeep * 100 + 0.5)) end
+  rows[#rows + 1] = { "Kept", self.kept .. note }
+  if (p.gold or 0) > 0 then rows[#rows + 1] = { "Gold chips", "+" .. p.gold } end
   for i, r in ipairs(rows) do
-    local y = 110 + i * 22
-    colors.set("G"); love.graphics.print(r[1], 220, y)
-    colors.set(i == 4 and "y" or "w"); love.graphics.printf(r[2], 300, y, 140, "right")
+    local y = 92 + i * 22
+    colors.set("G"); love.graphics.print(r[1], 200, y)
+    local hi = r[1] == "Kept" or r[1] == "Gold chips"
+    colors.set(hi and "y" or "w"); love.graphics.printf(r[2], 280, y, 160, "right")
   end
   love.graphics.setColor(1, 1, 1, 1)
   self.list:draw()
