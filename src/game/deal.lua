@@ -25,7 +25,7 @@ end
 
 local function passiveCount(state) local n = 0; for _ in pairs(state.passives) do n = n + 1 end; return n end
 
-local function candidates(state)
+function deal.candidates(state)
   local list = {}
   local wd = weapons[state.weaponId]
   if state.weaponLevel < wd.maxLevel then
@@ -58,7 +58,7 @@ local function fallbacks()
 end
 
 function deal.draw(state, rng)
-  local list = candidates(state)
+  local list = deal.candidates(state)
   for i = #list, 2, -1 do local j = rng(i); list[i], list[j] = list[j], list[i] end
   local out = {}
   for i = 1, math.min(3, #list) do out[i] = list[i] end
@@ -77,6 +77,15 @@ function deal.apply(state, card, run)
   elseif run and run.onFallback then
     run:onFallback(card)
   end
+end
+
+-- One free level-up (a chest): a random candidate, applied. nil when nothing can level.
+function deal.levelUp(state, rng)
+  local list = deal.candidates(state)
+  if #list == 0 then return nil end
+  local card = list[rng(#list)]
+  deal.apply(state, card)
+  return card
 end
 
 return deal
