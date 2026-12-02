@@ -3,12 +3,16 @@ local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local juice = require("src.ui.juice")
 local colors = require("src.ui.colors")
+local fire = require("src.fx.fire")
+local particles = require("src.fx.particles")
 
 local intro = {}
 local WORD = "SOULSTAKES"
 local FALL = 0.22        -- seconds a letter takes to fall
 local TITLE_Y = 130
 local SKIP_AFTER = 0.2
+local CELL, COLS, ROWS, HEAT = 4, 160, 46, 22 -- Doom fire grid over the bottom of the screen
+local RAMP = { "d", "d", "r", "r", "R", "R", "R", "o", "o", "o", "y", "w" } -- heat mapped onto these (mostly reds)
 
 intro.timeline = { { at = 0, sound = "intro_rumble" } }
 for i = 1, #WORD do
@@ -26,6 +30,10 @@ function intro:enter()
   self.t, self.fired, self.left = 0, {}, false
   self.landed, self.dust = {}, {}
   self.fireAt, self.eyesAt, self.fadeAt = nil, nil, nil
+  self.fire = fire.new(COLS, ROWS, HEAT, 1337)
+  for x = 1, COLS do self.fire.heat[ROWS][x] = 0 end -- unlit until the roar
+  self.fireStepT = 0
+  self.embers = particles.new(120)
 end
 
 function intro:finish()
@@ -41,7 +49,10 @@ function intro:update(dt)
     if not self.fired[i] and self.t >= e.at then
       self.fired[i] = true
       if e.sound then bus.play(e.sound) end
-      if e.fire then self.fireAt = e.at end
+      if e.fire then
+        self.fireAt = e.at
+        for x = 1, COLS do self.fire.heat[ROWS][x] = HEAT end -- ignite the base row
+      end
       if e.eyes then self.eyesAt = e.at end
       if e.fade then self.fadeAt = e.at end
       if e.done then self:finish() return end
@@ -56,6 +67,13 @@ function intro:update(dt)
       end
     end
   end
+  self.fireStepT = self.fireStepT + dt
+  while self.fireStepT >= 1 / 30 do self.fireStepT = self.fireStepT - 1 / 30; fire.step(self.fire) end
+  if self.fireAt and math.random() < 0.6 then
+    self.embers:burst(math.random() * 640, 360 - 60 - math.random() * 60, 1,
+      { angle = -math.pi / 2, spread = 0.8, speedMin = 20, speedMax = 70, life = 1.4, colors = { "o", "y", "R" }, size = 1 }, math.random)
+  end
+  self.embers:update(dt)
   for i = #self.dust, 1, -1 do
     local d = self.dust[i]
     d.x, d.y, d.vy, d.life = d.x + d.vx * dt, d.y + d.vy * dt, d.vy + 160 * dt, d.life - dt
@@ -74,20 +92,20 @@ local function letterX(font, i)
 end
 
 local function drawFire(self)
-  local k = math.min(1, (self.t - self.fireAt) / 0.6)
-  local t = self.t
-  local shades = { "r", "R", "o", "y" }
-  for layer = 1, 4 do
-    for x = 0, 640, 4 do
-      local h = (70 + 40 * math.sin(x * 0.05 + t * 3 + layer) + 25 * math.sin(x * 0.13 - t * 5.3 + layer * 2)) * k
-      h = h * (1.15 - layer * 0.22)
+  local top = 360 - ROWS * CELL
+  for y = 1, ROWS do
+    local row = self.fire.heat[y]
+    for x = 1, COLS do
+      local h = row[x]
       if h > 0 then
-        colors.set(shades[layer], 0.9)
-        love.graphics.rectangle("fill", x, 360 - h, 4, h)
+        colors.set(RAMP[math.ceil(h * #RAMP / HEAT)])
+        love.graphics.rectangle("fill", (x - 1) * CELL, top + (y - 1) * CELL, CELL, CELL)
       end
     end
   end
-  colors.set("o", 0.12 * k); love.graphics.rectangle("fill", 0, 0, 640, 360) -- glow
+  self.embers:draw()
+  local k = math.min(1, (self.t - self.fireAt) / 0.8)
+  colors.set("o", 0.08 * k); love.graphics.rectangle("fill", 0, 0, 640, 360) -- warm glow over everything
 end
 
 function intro:draw()
