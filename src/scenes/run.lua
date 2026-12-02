@@ -91,6 +91,7 @@ function run:enter()
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
   self.flashT, self.levelTextT = 0, 0
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
+  self.musicT = nil
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
   self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
   do -- the first breakables, already out of view
@@ -385,7 +386,8 @@ function run:startFight()
   self:recompute()
   self.player.hp = self.player.maxHp
   self.phase = "fight"
-  bus.music("run")
+  bus.music(nil) -- the jingle fades out; the run music comes in after a breath
+  self.musicT = 1.6
 end
 
 -- 5:00: the world stops and the devil offers double or nothing.
@@ -466,6 +468,10 @@ function run:update(dt)
   if self.paused then self.pauseMenu.list:update(dt) return end
   if self.ended then return end
   self:updateFx(dt)
+  if self.musicT then
+    self.musicT = self.musicT - dt
+    if self.musicT <= 0 then self.musicT = nil; bus.music("run") end
+  end
   if self.phase == "spin" then
     roulette_spin.update(self.spin, dt)
     if self.spin.done then self:startFight() end

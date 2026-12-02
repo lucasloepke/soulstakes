@@ -41,8 +41,6 @@ local function luckBar(run, dt, t)
     colors.set("w", 0.35 + 0.35 * math.sin(t * 12)); love.graphics.setLineWidth(2)
     love.graphics.rectangle("line", 1, 1, 638, 9); love.graphics.setLineWidth(1)
   end
-  love.graphics.setFont(Game.fonts.small)
-  shadowText(math.floor(run.deal.meter) .. " / " .. need .. "  NEXT PICK", 534, 1, 100, "right")
 end
 
 function hud.draw(run)
@@ -54,16 +52,9 @@ function hud.draw(run)
   colors.set(bossTime and "R" or "w")
   love.graphics.printf(bossTime and "BOSS" or string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, TOP + 4, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
-  if run.haul then chip_counter.draw(632, TOP + 6, run.haul, nil, "haul") end
-  -- kills under the chips: a skull and the count
+  if run.haul then chip_counter.draw(632, TOP + 4, run.haul, nil, "haul") end -- level with the timer
   love.graphics.setFont(Game.fonts.small)
-  local kills = tostring(run.kills)
-  local kw = Game.fonts.small:getWidth(kills)
-  colors.set("G"); love.graphics.print(kills, 632 - kw, TOP + 22)
-  love.graphics.setColor(1, 1, 1, 0.85)
-  require("src.gfx.sprites").draw("arena_skull", 632 - kw - 8, TOP + 27)
-  love.graphics.setColor(1, 1, 1, 1)
-  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 36, 200, "right") end
+  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 22, 200, "right") end
   if run.mod then -- this run's roulette modifier
     colors.set(({ blessing = "y", pair = "o", curse = "V" })[run.mod.kind] or "G")
     love.graphics.print(run.mod.name:upper(), 8, TOP + 4)
