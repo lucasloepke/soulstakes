@@ -1,7 +1,8 @@
--- Builds images from data/sprites.lua pixel maps; assets/sprites/<name>.png overrides a map.
+-- Builds images from data/sprites.lua pixel maps; assets/sprites/<name>.png overrides a map, and any
+-- other PNG in assets/sprites/ is loaded too under its file name (e.g. hand-drawn art with no map).
 local maps = require("data.sprites")
 local palette = require("data.palette")
-local sprites = { images = {} }
+local sprites = { images = {}, fromArt = {} }
 local flashShader
 
 local function build(name, def)
@@ -23,10 +24,13 @@ local function build(name, def)
 end
 
 function sprites.load()
-  for name, def in pairs(maps) do
-    local path = "assets/sprites/" .. name .. ".png"
-    if love.filesystem.getInfo(path) then sprites.images[name] = love.graphics.newImage(path)
-    else sprites.images[name] = build(name, def) end
+  for name, def in pairs(maps) do sprites.images[name] = build(name, def) end
+  for _, file in ipairs(love.filesystem.getDirectoryItems("assets/sprites")) do
+    local name = file:match("^(.+)%.png$")
+    if name then
+      sprites.images[name] = love.graphics.newImage("assets/sprites/" .. file)
+      sprites.fromArt[name] = true
+    end
   end
   flashShader = love.graphics.newShader([[
     vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
@@ -34,6 +38,9 @@ function sprites.load()
     }
   ]])
 end
+
+-- True when the sprite comes from a PNG in assets/sprites/ rather than a placeholder map.
+function sprites.isArt(name) return sprites.fromArt[name] == true end
 
 function sprites.get(name) return assert(sprites.images[name], "unknown sprite " .. tostring(name)) end
 
