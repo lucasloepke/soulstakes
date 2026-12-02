@@ -1,0 +1,22 @@
+local hellfire = require("src.fx.hellfire")
+local function heatAbove(rowsUp)
+  local f, total = hellfire.grid(), 0
+  for x = 1, f.cols do total = total + f.heat[f.rows - rowsUp][x] end
+  return total
+end
+return {
+  reset_is_unlit = function() hellfire.reset(); T.eq(hellfire.lit(), false); for i = 1, 30 do hellfire.update(1 / 30) end; T.eq(heatAbove(5), 0) end,
+  ignite_warm_starts_burning = function() hellfire.reset(); hellfire.ignite(true); T.eq(hellfire.lit(), true); T.ok(heatAbove(10) > 0) end,
+  ensure_lights_an_unlit_fire_warm = function() hellfire.reset(); hellfire.ensureLit(); T.ok(heatAbove(10) > 0) end,
+  ensure_keeps_a_burning_fire = function()
+    hellfire.reset(); hellfire.ignite(false); for i = 1, 40 do hellfire.update(1 / 30) end
+    local before = hellfire.grid(); hellfire.ensureLit(); T.eq(hellfire.grid(), before)
+  end,
+  embers_spawn_by_time_not_frames = function()
+    hellfire.reset(); hellfire.ignite(true)
+    local n60 = hellfire.emberCountAfter(1.0, 1 / 60)
+    hellfire.reset(); hellfire.ignite(true)
+    local n144 = hellfire.emberCountAfter(1.0, 1 / 144)
+    T.ok(math.abs(n60 - n144) <= 3, n60 .. " vs " .. n144)
+  end,
+}

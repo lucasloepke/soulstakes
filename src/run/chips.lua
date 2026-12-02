@@ -2,6 +2,11 @@
 local pool = require("src.core.pool")
 local defs = require("data.enemies")
 local chips = {}
+-- Pickup pitch tells you how close the next level-up is: 1.0 on an empty luck meter, 1.8 when full.
+function chips.progressPitch(meter, needed)
+  if needed <= 0 then return 1.8 end
+  return 1 + 0.8 * math.max(0, math.min(1, meter / needed))
+end
 
 -- floor(mult) chips, plus one more with probability equal to the fractional part.
 function chips.dropCount(chipMult, rng)
@@ -37,14 +42,14 @@ function M:drop(x, y, color, count)
   end
 end
 
--- Calls onCollect(value, xp) for each chip picked up.
+-- Calls onCollect(value, xp, color) for each chip picked up.
 function M:update(dt, player, magnetRadius, pullSpeed, onCollect)
   local pickup = player.radius + 4
   self.pool:each(function(c)
     c.age = c.age + dt
     if chips.step(c, player.x, player.y, magnetRadius, pullSpeed, pickup, dt) then
       self.pool:release(c)
-      onCollect(c.value, c.xp)
+      onCollect(c.value, c.xp, c.color)
     end
   end)
 end

@@ -39,7 +39,7 @@ function board.dropBall(b, x)
   return ball
 end
 
-local function substep(b, ball, rng)
+local function substep(b, ball, rng, onPeg)
   local cfg = b.cfg
   local br, pr = cfg.ballRadius, cfg.pegRadius
   ball.vy = ball.vy + cfg.gravity * SUB
@@ -62,6 +62,7 @@ local function substep(b, ball, rng)
         ball.vx = ball.vx + (rng() - 0.5) * 2 * cfg.jitter * speed
         if cfg.maxVx then ball.vx = math.max(-cfg.maxVx, math.min(cfg.maxVx, ball.vx)) end
         ball.hitPeg = p
+        if onPeg then onPeg(ball, p) end
       end
     end
   end
@@ -87,14 +88,15 @@ local function substep(b, ball, rng)
 end
 
 -- Advances all balls; returns { {ball, bucketIndex}, ... } for balls that landed (and removes them).
-function board.step(b, dt, rng)
+-- onPeg(ball, peg), if given, is called on each peg bounce.
+function board.step(b, dt, rng, onPeg)
   local landed = {}
   b.acc = b.acc + dt
   while b.acc >= SUB do
     b.acc = b.acc - SUB
     for i = #b.balls, 1, -1 do
       local ball = b.balls[i]
-      substep(b, ball, rng)
+      substep(b, ball, rng, onPeg)
       if ball.y >= b.bottom then
         table.remove(b.balls, i)
         landed[#landed + 1] = { ball = ball, bucketIndex = board.bucketAt(b, ball.x) }

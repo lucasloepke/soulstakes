@@ -1,5 +1,6 @@
 -- The casino floor: pick a table. The devil watches from the high-roller window.
 local scene = require("src.core.scene")
+local bus = require("src.audio.bus")
 local sprites = require("src.gfx.sprites")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
@@ -19,6 +20,7 @@ local WALL_BOTTOM = 150
 local TWEEN = 0.25
 
 function casino:enter()
+  bus.music("casino")
   self.t = 0
   self.grace = grace.new(0.2)
   self.sel = self.sel or 1
@@ -38,10 +40,11 @@ function casino:select(i)
   self.sel = i
   local new = casino.hotspots[i].stand
   self.from, self.tweenT = { self.gx, self.gy }, 0
+  bus.play("ui_hover")
   self.facing = new[1] < old[1] and -1 or 1
 end
 
-function casino:enterTable() scene.switch(casino.hotspots[self.sel].scene) end
+function casino:enterTable() bus.play("ui_press"); scene.switch(casino.hotspots[self.sel].scene) end
 
 function casino:update(dt)
   self.t = self.t + dt
@@ -60,7 +63,7 @@ end
 
 function casino:action(a)
   local n = #casino.hotspots
-  if a == "back" then scene.switch("menu")
+  if a == "back" then bus.play("ui_back"); scene.switch("menu")
   elseif a == "left" or a == "up" then self:select((self.sel - 2) % n + 1)
   elseif a == "right" or a == "down" then self:select(self.sel % n + 1)
   elseif a == "confirm" and self.grace:ready() then self:enterTable() end
@@ -120,7 +123,7 @@ function casino:draw()
   for _, it in ipairs(items) do
     if it.gambler then
       love.graphics.setColor(0, 0, 0, 0.4)
-      love.graphics.ellipse("fill", math.floor(self.gx), math.floor(self.gy + 20), 10, 3)
+      love.graphics.ellipse("fill", math.floor(self.gx), math.floor(self.gy + 22), 9, 3)
       love.graphics.setColor(1, 1, 1, 1)
       local walking = self.tweenT < TWEEN
       local hop = walking and -math.abs(math.sin(self.tweenT * 40)) * 2 or 0

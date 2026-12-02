@@ -29,10 +29,14 @@ function P:fire(px, py, w, enemyList)
 end
 
 -- Advances weapon cooldown and cards. onKill(enemy) is called for each kill.
-function P:update(dt, player, w, mgr, onKill)
+-- onKill(enemy) on each kill; onHit(enemy) on each non-lethal hit; onFire() once per volley.
+function P:update(dt, player, w, mgr, onKill, onHit, onFire)
   self.cooldown = self.cooldown - dt
   if self.cooldown <= 0 then
-    if self:fire(player.x, player.y, w, mgr.pool.live) then self.cooldown = w.cooldown else self.cooldown = 0 end
+    if self:fire(player.x, player.y, w, mgr.pool.live) then
+      self.cooldown = w.cooldown
+      if onFire then onFire() end
+    else self.cooldown = 0 end
   end
   self.pool:each(function(c)
     c.x, c.y = c.x + c.vx * dt, c.y + c.vy * dt
@@ -47,7 +51,7 @@ function P:update(dt, player, w, mgr, onKill)
         local r = e.radius + c.radius
         if dx * dx + dy * dy <= r * r then
           c.hit[e] = true
-          if mgr:hit(e, c.damage, c.x, c.y) then onKill(e) end
+          if mgr:hit(e, c.damage, c.x, c.y) then onKill(e) elseif onHit then onHit(e) end
           c.hitsLeft = c.hitsLeft - 1
           if c.hitsLeft <= 0 then self.pool:release(c) return end
         end

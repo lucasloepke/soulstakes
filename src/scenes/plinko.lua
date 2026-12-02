@@ -1,5 +1,6 @@
 -- The plinko table: aim the dropper, pay per ball, every bucket pays a permanent stat.
 local scene = require("src.core.scene")
+local bus = require("src.audio.bus")
 local cfg = require("data.plinko")
 local board = require("src.plinko.board")
 local sprites = require("src.gfx.sprites")
@@ -8,18 +9,21 @@ local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
+local juice = require("src.ui.juice")
 
 local plinko = {}
 local BX, BY = 96, 46          -- board origin on screen
 local DROPPER_SPEED = 120
 
 function plinko:enter()
+  bus.music("casino")
   self.t = 0
   self.grace = grace.new(0.3) -- the click/press that opened the table must not buy a ball
+  self.dragging = false
   self.board = board.new(cfg, BX, BY)
   self.minX, self.maxX = cfg.dropMin, cfg.dropMax
   self.dropX = self.board.width / 2
-  self.popups, self.flash, self.shake, self.priceShake = {}, {}, 0, 0
+  self.popups, self.flash, self.priceShake = {}, {}, 0
   self.lastWin = nil
   self.list = menu_list.new({
     { label = "Drop Ball", onConfirm = function() self:drop() end,
@@ -30,8 +34,10 @@ function plinko:enter()
 end
 
 function plinko:drop()
+  self.dragging = false -- a keyboard drop ends any drag, so the release can't buy a second ball
   local ok = board.tryBuy(Game.save, cfg)
-  if not ok then self.priceShake = 0.4 return end
+  if not ok then self.priceShake = 0.4; bus.play("ui_disabled") return end
+  bus.play("chip_grey", { pitch = 0.8 })
   Game.saveNow()
   board.dropBall(self.board, self.dropX + (love.math.random() - 0.5) * 2 * cfg.dropJitter)
 end
@@ -52,7 +58,12 @@ function plinko:update(dt)
     end
   end
   self.dropX = math.max(self.minX, math.min(self.maxX, self.dropX + dx * DROPPER_SPEED * dt))
-  for _, hit in ipairs(board.step(self.board, dt * cfg.simSpeed, love.math.random)) do
+  for _, hit in ipairs(board.step(self.board, dt * cfg.simSpeed, love.math.random, function(ball)
+    if (ball.tickT or 0) <= self.t then
+      ball.tickT = self.t + 0.03
+      bus.play("plinko_peg", { pitch = 0.9 + love.math.random() * 0.3 })
+    end
+  end)) do
     local bucket = cfg.buckets[hit.bucketIndex]
     board.award(Game.save, bucket)
     Game.saveNow()
@@ -60,7 +71,8 @@ function plinko:update(dt)
     self.popups[#self.popups + 1] = { x = cx, y = self.board.bottom, t = 0, text = bucket.label, big = hit.bucketIndex == 1 or hit.bucketIndex == #cfg.buckets }
     self.flash[hit.bucketIndex] = 0.4
     self.lastWin = bucket.label
-    if self.popups[#self.popups].big then self.shake = 0.15 end
+    if self.popups[#self.popups].big then juice.freeze(0.08); juice.shake(3, 0.2); bus.play("plinko_jackpot"); bus.duck(1)
+    else bus.play("plinko_bucket", { pitch = 0.95 + love.math.random() * 0.1 }) end
   end
   for i = #self.popups, 1, -1 do
     local p = self.popups[i]
@@ -68,7 +80,6 @@ function plinko:update(dt)
     if p.t > 1 then table.remove(self.popups, i) end
   end
   for k, v in pairs(self.flash) do self.flash[k] = v > dt and v - dt or nil end
-  self.shake = math.max(0, self.shake - dt)
   self.priceShake = math.max(0, self.priceShake - dt)
 end
 
@@ -80,11 +91,11 @@ end
 plinko.quit = plinko.leave
 
 function plinko:action(a)
-  if a == "back" then scene.switch("casino") return end
+  if a == "back" then bus.play("ui_back"); scene.switch("casino") return end
   if a == "left" or a == "right" then return end -- dropper is moved in update()
   if a == "confirm" and not self.grace:ready() then return end
   if a == "confirm" and self.list.selected == 1 and Game.save.chips < board.nextPrice(Game.save, cfg) then
-    self.priceShake = 0.4 return
+    self.priceShake = 0.4; bus.play("ui_disabled") return
   end
   self.list:action(a)
 end
@@ -93,22 +104,30 @@ local function inBoard(self, x, y)
   return x >= BX - 8 and x <= BX + self.board.width + 8 and y >= BY - 20 and y <= BY + self.board.bottom
 end
 
+local function aimAt(self, x) self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)) end
+
+-- Mouse: press on the board and drag to aim; release over the board to drop. Hovering never moves the dropper.
 function plinko:mousemoved(x, y)
   self.list:hover(x, y)
-  if inBoard(self, x, y) then self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)) end
+  if self.dragging then aimAt(self, x) end
 end
 
 function plinko:mousepressed(x, y, b)
   if b ~= 1 or not self.grace:ready() then return end
-  if inBoard(self, x, y) then self.dropX = math.max(self.minX, math.min(self.maxX, x - BX)); self:drop() return end
+  if inBoard(self, x, y) then self.dragging = true; aimAt(self, x); bus.play("ui_hover") return end
   self.list:click(x, y)
+end
+
+function plinko:mousereleased(x, y, b)
+  if b ~= 1 or not self.dragging then return end
+  self.dragging = false
+  if inBoard(self, x, y) then self:drop() end
 end
 
 function plinko:draw()
   backdrop.draw(self.t)
   local b = self.board
-  local sx = self.shake > 0 and math.floor((love.math.random() - 0.5) * 6) or 0
-  local sy = self.shake > 0 and math.floor((love.math.random() - 0.5) * 6) or 0
+  local sx, sy = 0, 0
   love.graphics.push()
   love.graphics.translate(BX + sx, BY + sy)
   -- cabinet
@@ -152,7 +171,7 @@ function plinko:draw()
   love.graphics.printf("Next ball: " .. price .. " chips", 400 + px, 90, 190, "center")
   love.graphics.setFont(Game.fonts.small)
   colors.set("G")
-  love.graphics.printf("Every bucket pays a permanent upgrade.\nGold edge buckets pay double.\n\nLEFT/RIGHT or mouse to aim\nENTER or click the board to drop", 400, 116, 190, "center")
+  love.graphics.printf("Every bucket pays a permanent upgrade.\nGold edge buckets pay double.\n\nLEFT/RIGHT or drag on the board to aim\nENTER or release to drop", 400, 116, 190, "center")
   if self.lastWin then colors.set("y"); love.graphics.printf("Last win: " .. self.lastWin, 400, 200, 190, "center") end
   love.graphics.setColor(1, 1, 1, 1)
   self.list:draw()

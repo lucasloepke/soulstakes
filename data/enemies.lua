@@ -6,16 +6,18 @@ return {
     red   = { hp = 300, speed = 35, damage = 25, radius = 13, chip = "red",
               shoot = { every = 2.5, speed = 120, damage = 15 } },
   },
+  -- weight: how often a kind is picked within its tier (default 1). Most enemies charge straight;
+  -- the swaying kinds are an occasional variant.
   kinds = {
-    imp       = { tier = "grey",  sprite = "imp" },
-    imp_b     = { tier = "grey",  sprite = "imp_b", sway = { amp = 20, freq = 2 } },
-    hellhound = { tier = "green", sprite = "hellhound" },
-    ghost     = { tier = "green", sprite = "ghost", sway = { amp = 24, freq = 1.5 } },
-    skeleton  = { tier = "blue",  sprite = "skeleton" },
-    wraith    = { tier = "blue",  sprite = "wraith", sway = { amp = 28, freq = 1.2 } },
+    imp       = { tier = "grey",  sprite = "imp", weight = 9 },
+    imp_b     = { tier = "grey",  sprite = "imp_b", weight = 1, sway = { amp = 12, freq = 1.2 } },
+    hellhound = { tier = "green", sprite = "hellhound", weight = 9 },
+    ghost     = { tier = "green", sprite = "ghost", weight = 1, sway = { amp = 14, freq = 1.0 } },
+    skeleton  = { tier = "blue",  sprite = "skeleton", weight = 9 },
+    wraith    = { tier = "blue",  sprite = "wraith", weight = 1, sway = { amp = 16, freq = 0.8 } },
     demon     = { tier = "red",   sprite = "demon" },
   },
-  -- spawn share by minute (percent per tier; kinds within a tier are picked evenly)
+  -- spawn share by minute (percent per tier; kinds within a tier are picked by weight)
   mix = {
     [0] = { grey = 100 },
     [1] = { grey = 80, green = 20 },

@@ -1,5 +1,6 @@
 -- Run summary: banks the haul exactly once on entry, then offers what to do next.
 local scene = require("src.core.scene")
+local bus = require("src.audio.bus")
 local balance = require("data.balance")
 local economy = require("src.game.economy")
 local menu_list = require("src.ui.menu_list")
@@ -28,7 +29,7 @@ end
 function run_end:update(dt) self.t = self.t + dt; self.grace:update(dt); self.list:update(dt) end
 function run_end:action(a)
   if not self.grace:ready() then return end
-  if a == "back" then scene.switch("menu") return end
+  if a == "back" then bus.play("ui_back"); scene.switch("menu") return end
   self.list:action(a)
 end
 function run_end:mousemoved(x, y) self.list:hover(x, y) end

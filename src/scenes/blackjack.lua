@@ -1,5 +1,6 @@
 -- The blackjack table: bet chips to make a weapon start runs at a higher level.
 local scene = require("src.core.scene")
+local bus = require("src.audio.bus")
 local cfg = require("data.blackjack")
 local rules = require("src.blackjack.rules")
 local bj = require("src.blackjack.table")
@@ -10,6 +11,7 @@ local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
+local juice = require("src.ui.juice")
 
 local blackjack = {}
 local WEAPON = "deck"
@@ -23,6 +25,7 @@ local RESULTS = {
 }
 
 function blackjack:enter()
+  bus.music("casino")
   self.t, self.hand, self.paid, self.result = 0, nil, 0, nil
   self.grace = grace.new(0.3)
   self.pop = 0
@@ -35,9 +38,9 @@ function blackjack:buildMenu()
   local items
   if self.hand and self.hand.phase == "player" then
     items = {
-      { label = "Hit", onConfirm = function() rules.hit(self.hand); self:afterAction() end },
+      { label = "Hit", onConfirm = function() rules.hit(self.hand); bus.play("bj_card"); self:afterAction() end },
       { label = "Stand", onConfirm = function() rules.stand(self.hand); self:afterAction() end },
-      { label = "Double", onConfirm = function() self.paid = bj.doDouble(Game.save, self.paid); rules.double(self.hand); Game.saveNow(); self:afterAction() end,
+      { label = "Double", onConfirm = function() self.paid = bj.doDouble(Game.save, self.paid); bus.play("bj_bet"); rules.double(self.hand); bus.play("bj_card"); Game.saveNow(); self:afterAction() end,
         enabled = function() return bj.canDouble(Game.save, self.hand, self.paid) end,
         hint = rules.canDouble(self.hand) and ("Need " .. self.paid .. " chips") or nil },
       { label = "Surrender", onConfirm = function() rules.surrender(self.hand); self:afterAction() end,
@@ -60,6 +63,7 @@ function blackjack:deal()
   Game.saveNow()
   self.paid, self.result, self.settled = paid, nil, false
   self.hand = rules.deal(rules.newDeck(love.math.random))
+  bus.play("bj_bet"); bus.play("bj_card")
   self.shown = 1 -- dealer cards face up
   self.revealT = REVEAL_EVERY
   self.grace = grace.new(0.3)
@@ -86,6 +90,10 @@ function blackjack:settle()
   elseif h.outcome == "surrender" then sub = "Half the stake back"
   elseif rules.value(h.player) > 21 then r = { "BUST", "R" } end
   self.result = { text = r[1], color = r[2], sub = sub, t = 0 }
+  local sting = ({ win = "bj_win", natural = "bj_blackjack", push = "bj_push" })[h.outcome] or "bj_lose"
+  bus.play(sting)
+  if h.outcome == "natural" then juice.freeze(0.1); juice.shake(4, 0.25); bus.duck(1)
+  elseif h.outcome == "win" then juice.shake(2, 0.15); bus.duck(1) end
   self.hand.phase = "settled"
   self:buildMenu()
   self.grace = grace.new(0.4) -- a confirm mashed through the reveal must not deal (and pay for) the next hand
@@ -101,7 +109,7 @@ function blackjack:update(dt)
   if h and h.phase == "done" then
     self.revealT = self.revealT - dt
     if self.revealT <= 0 then
-      if self.shown < #h.dealer then self.shown = self.shown + 1; self.revealT = REVEAL_EVERY
+      if self.shown < #h.dealer then self.shown = self.shown + 1; self.revealT = REVEAL_EVERY; bus.play("bj_card", { pitch = 0.9 + self.shown * 0.05 })
       else self:settle() end
     end
   end
@@ -109,7 +117,8 @@ end
 
 function blackjack:action(a)
   if a == "back" then
-    if not self.hand or self.hand.phase == "settled" then scene.switch(EXIT) end
+    if not self.hand or self.hand.phase == "settled" then bus.play("ui_back"); scene.switch(EXIT)
+    else bus.play("ui_disabled") end -- can't leave mid-hand
     return
   end
   if self.hand and self.hand.phase == "done" then return end -- dealer is revealing; no buttons
