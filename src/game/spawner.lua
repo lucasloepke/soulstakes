@@ -27,8 +27,14 @@ function spawner.pickKind(t, rng)
     if roll < w then tier = name break end
     roll = roll - w
   end
-  local list = kindsByTier[tier]
-  return list[rng(#list)]
+  local list, total = kindsByTier[tier], 0
+  for _, id in ipairs(list) do total = total + (enemies.kinds[id].weight or 1) end
+  local pick = rng() * total
+  for _, id in ipairs(list) do
+    pick = pick - (enemies.kinds[id].weight or 1)
+    if pick < 0 then return id end
+  end
+  return list[#list]
 end
 
 local cache = {}

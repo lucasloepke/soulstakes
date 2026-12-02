@@ -1,5 +1,6 @@
 -- Navigable vertical button list: keyboard/gamepad actions, mouse hover/click.
 -- Pure except draw(), so navigation is unit-tested.
+local bus = require("src.audio.bus")
 local M = {}
 M.__index = M
 
@@ -22,7 +23,10 @@ function M:move(dir)
   local n = #self.items
   for step = 1, n do
     local i = (self.selected - 1 + dir * step) % n + 1
-    if isEnabled(self.items[i]) then self.selected = i return end
+    if isEnabled(self.items[i]) then
+      if i ~= self.selected then bus.play("ui_hover") end
+      self.selected = i return
+    end
   end
 end
 
@@ -31,7 +35,8 @@ function M:action(a)
   if a == "up" then self:move(-1)
   elseif a == "down" then self:move(1)
   elseif a == "confirm" then
-    if isEnabled(self.items[self.selected]) then self.pressT = PRESS_TIME end
+    if isEnabled(self.items[self.selected]) then self.pressT = PRESS_TIME; bus.play("ui_press")
+    elseif self.items[self.selected] then bus.play("ui_disabled") end
   end
 end
 
@@ -46,11 +51,12 @@ end
 function M:hover(vx, vy)
   if self.pressT then return end
   local i = self:indexAt(vx, vy)
-  if i and isEnabled(self.items[i]) then self.selected = i end
+  if i and isEnabled(self.items[i]) and i ~= self.selected then self.selected = i; bus.play("ui_hover") end
 end
 
 function M:click(vx, vy)
   local i = self:indexAt(vx, vy)
+  if i and not isEnabled(self.items[i]) then bus.play("ui_disabled") end
   if not i or not isEnabled(self.items[i]) then return false end
   self:hover(vx, vy)
   self:action("confirm")

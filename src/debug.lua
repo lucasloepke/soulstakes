@@ -15,10 +15,14 @@ function debug.keypressed(k)
     local cur = scene.current()
     if scene.currentName() == "run" and cur.t < cur.length - 10 then cur.t = cur.length - 10 end
   elseif k == "f5" then debug.overlay = not debug.overlay
+  elseif k == "f6" then
+    local cur = scene.current()
+    if scene.currentName() == "run" and cur.owed then cur.owed = cur.owed + 1 end -- force a level-up
   elseif k == "f12" then
     local now = love.timer.getTime()
     if now <= resetArmedUntil then
       Game.save = save.defaults(); Game.saveNow(); resetArmedUntil = -1
+      require("src.audio.audio").applySettings(Game.save.settings)
       debug.message, debug.messageUntil = "SAVE RESET", now + 2
       scene.switch("menu")
     else

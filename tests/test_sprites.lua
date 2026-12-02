@@ -9,7 +9,14 @@ return {
       T.eq(#s.rows[1] * (s.scale or 1), size, name .. " width")
     end
   end,
-  player_is_20x22_at_2x = function() local p = sprites.player; T.eq(p.scale, 2); T.eq(#p.rows, 22); T.eq(#p.rows[1], 20) end,
+  player_is_20x24_at_2x = function() local p = sprites.player; T.eq(p.scale, 2); T.eq(#p.rows, 24); T.eq(#p.rows[1], 20) end,
+  player_is_lean = function()
+    local function filled(row) local n = 0; for c in row:gmatch("[^.]") do n = n + 1 end; return n end
+    local widest = 0
+    for _, r in ipairs(sprites.player.rows) do widest = math.max(widest, filled(r)) end
+    T.ok(widest <= 14, "widest row " .. widest)
+    for i = 15, 17 do T.ok(filled(sprites.player.rows[i]) <= 10, "waist row " .. i .. " is " .. filled(sprites.player.rows[i])) end
+  end,
   floor_is_brighter_but_still_dark = function()
     local sum, n = 0, 0
     for _, row in ipairs(sprites.floor.rows) do for c in row:gmatch(".") do
