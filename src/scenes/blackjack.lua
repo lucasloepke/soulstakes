@@ -11,6 +11,7 @@ local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
+local juice = require("src.ui.juice")
 
 local blackjack = {}
 local WEAPON = "deck"
@@ -90,7 +91,9 @@ function blackjack:settle()
   elseif rules.value(h.player) > 21 then r = { "BUST", "R" } end
   self.result = { text = r[1], color = r[2], sub = sub, t = 0 }
   local sting = ({ win = "bj_win", natural = "bj_blackjack", push = "bj_push" })[h.outcome] or "bj_lose"
-  bus.play(sting); if h.outcome == "natural" or h.outcome == "win" then bus.duck(1) end
+  bus.play(sting)
+  if h.outcome == "natural" then juice.freeze(0.1); juice.shake(4, 0.25); bus.duck(1)
+  elseif h.outcome == "win" then juice.shake(2, 0.15); bus.duck(1) end
   self.hand.phase = "settled"
   self:buildMenu()
   self.grace = grace.new(0.4) -- a confirm mashed through the reveal must not deal (and pay for) the next hand

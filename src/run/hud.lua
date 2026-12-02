@@ -24,7 +24,7 @@ function hud.draw(run)
   love.graphics.setFont(Game.fonts.small)
   colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, 22, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
-  if run.haul then chip_counter.draw(632, 8, run.haul) end
+  if run.haul then chip_counter.draw(632, 8, run.haul, nil, "haul") end
   -- loadout icons, bottom-left
   if run.deal then require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal) end
 end

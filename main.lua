@@ -7,6 +7,8 @@ local sprites = require("src.gfx.sprites")
 local save = require("src.save")
 local debugTools = require("src.debug")
 local audio = require("src.audio.audio")
+local juice = require("src.ui.juice")
+local chip_counter = require("src.ui.chip_counter")
 
 Game = { fonts = {}, debug = debugTools }
 function Game.saveNow() save.write(Game.fs, Game.save) end
@@ -51,7 +53,8 @@ function love.update(dt)
   audio.update(dt)
   local a = input.stickAction()
   if a then scene.dispatch("action", a) end
-  scene.dispatch("update", dt)
+  chip_counter.update(dt)
+  scene.dispatch("update", juice.update(dt)) -- 0 during a freeze-frame; input still works
 end
 
 function love.draw()
@@ -64,7 +67,8 @@ function love.draw()
   love.graphics.setCanvas()
   love.graphics.clear(0, 0, 0, 1)
   love.graphics.setColor(1, 1, 1, 1)
-  love.graphics.draw(canvas, view.ox, view.oy, 0, view.scale, view.scale)
+  local sx, sy = juice.offset(love.math.random)
+  love.graphics.draw(canvas, view.ox + sx * view.scale, view.oy + sy * view.scale, 0, view.scale, view.scale)
 end
 
 function love.keypressed(key)

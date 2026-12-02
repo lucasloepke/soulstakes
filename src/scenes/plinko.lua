@@ -9,6 +9,7 @@ local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
+local juice = require("src.ui.juice")
 
 local plinko = {}
 local BX, BY = 96, 46          -- board origin on screen
@@ -21,7 +22,7 @@ function plinko:enter()
   self.board = board.new(cfg, BX, BY)
   self.minX, self.maxX = cfg.dropMin, cfg.dropMax
   self.dropX = self.board.width / 2
-  self.popups, self.flash, self.shake, self.priceShake = {}, {}, 0, 0
+  self.popups, self.flash, self.priceShake = {}, {}, 0
   self.lastWin = nil
   self.list = menu_list.new({
     { label = "Drop Ball", onConfirm = function() self:drop() end,
@@ -68,7 +69,7 @@ function plinko:update(dt)
     self.popups[#self.popups + 1] = { x = cx, y = self.board.bottom, t = 0, text = bucket.label, big = hit.bucketIndex == 1 or hit.bucketIndex == #cfg.buckets }
     self.flash[hit.bucketIndex] = 0.4
     self.lastWin = bucket.label
-    if self.popups[#self.popups].big then self.shake = 0.15; bus.play("plinko_jackpot"); bus.duck(1)
+    if self.popups[#self.popups].big then juice.freeze(0.08); juice.shake(3, 0.2); bus.play("plinko_jackpot"); bus.duck(1)
     else bus.play("plinko_bucket", { pitch = 0.95 + love.math.random() * 0.1 }) end
   end
   for i = #self.popups, 1, -1 do
@@ -77,7 +78,6 @@ function plinko:update(dt)
     if p.t > 1 then table.remove(self.popups, i) end
   end
   for k, v in pairs(self.flash) do self.flash[k] = v > dt and v - dt or nil end
-  self.shake = math.max(0, self.shake - dt)
   self.priceShake = math.max(0, self.priceShake - dt)
 end
 
@@ -116,8 +116,7 @@ end
 function plinko:draw()
   backdrop.draw(self.t)
   local b = self.board
-  local sx = self.shake > 0 and math.floor((love.math.random() - 0.5) * 6) or 0
-  local sy = self.shake > 0 and math.floor((love.math.random() - 0.5) * 6) or 0
+  local sx, sy = 0, 0
   love.graphics.push()
   love.graphics.translate(BX + sx, BY + sy)
   -- cabinet
