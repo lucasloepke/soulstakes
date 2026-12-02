@@ -25,7 +25,7 @@ function title.build(text)
     end
     local width
     if ch == "O" then
-      width = #font.chip[1]
+      width = font.chipSlot
       chip = { glyph = i, x = x, w = width }
     else
       local rows = assert(font.glyphs[ch], "no title glyph for " .. ch)
@@ -131,70 +131,80 @@ function title.draw(cx, y, t, opts)
       colors.set(key); rect(c)
     end
   end
-  if b.chip and dy[b.chip.glyph] then title.drawChip(ox + b.chip.x * P, y + dy[b.chip.glyph], P,
-    title.chipScale(t), opts.hot and opts.hot(b.chip.glyph)) end
+  if b.chip and dy[b.chip.glyph] then
+    title.drawChip(ox + (b.chip.x + b.chip.w / 2) * P, y + font.height * P / 2 + dy[b.chip.glyph],
+      font.chipScale * P / title.P, title.chipScale(t), opts.hot and opts.hot(b.chip.glyph))
+  end
   love.graphics.setColor(1, 1, 1, 1)
 end
 
--- The chip as a grid of palette letters (rows of [x] = letter or nil): the chip shifted in by its
--- outline, the black outline around it, its red depth two rows below, layered like the letters'.
--- hot: the chip itself all white (falling in the intro), outline and depth as usual.
-function title.chipPixels(rows, hot)
-  local h, w = #rows, #rows[1]
-  local grid = { w = w + 2, h = h + 3 }
+-- The chip picture with the letters' red depth under it, as a grid ([y][x] = { r, g, b, a } from the
+-- picture, or "r" / "d" for the depth, or nil), two rows taller than the picture. src = { w, h,
+-- get(x, y) -> { r, g, b, a } or nil }. hot: everything but the dark outline turns white ("w").
+function title.chipComposite(src, hot)
+  local grid = { w = src.w, h = src.h + 2 }
   for y = 1, grid.h do grid[y] = {} end
-  local function on(x, y) local r = rows[y]; return r and x >= 1 and x <= w and r:sub(x, x) ~= "." end
-  for y = 1, h do for x = 1, w do
-    if on(x, y) then
-      for dy = -1, 1 do for dx = -1, 1 do
-        if not on(x + dx, y + dy) then grid[y + 1 + dy][x + 1 + dx] = "k" end
-      end end
-    end
-  end end
+  local function on(x, y) return y >= 1 and y <= src.h and src.get(x, y) ~= nil end
   for _, d in ipairs({ 2, 1 }) do
-    for y = 1, h do for x = 1, w do
-      if on(x, y) and not on(x, y + d) then grid[y + 1 + d][x + 1] = d == 1 and "r" or "d" end
+    for y = 1, src.h do for x = 1, src.w do
+      if on(x, y) and not on(x, y + d) then grid[y + d][x] = d == 1 and "r" or "d" end
     end end
   end
-  for y = 1, h do for x = 1, w do if on(x, y) then grid[y + 1][x + 1] = hot and "w" or rows[y]:sub(x, x) end end end
+  for y = 1, src.h do for x = 1, src.w do
+    local c = src.get(x, y)
+    if c then grid[y][x] = (hot and c[1] + c[2] + c[3] > 0.25) and "w" or c end
+  end end
+  -- the picture's drawn part, for centring
+  local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+  for y = 1, src.h do for x = 1, src.w do
+    if on(x, y) then x0, x1, y0, y1 = math.min(x0, x), math.max(x1, x), math.min(y0, y), math.max(y1, y) end
+  end end
+  grid.box = { x0 = x0, x1 = x1, y0 = y0, y1 = y1 }
   return grid
 end
 
 local chipImgs = {}
 local function chipImage(hot)
   local key = hot and "hot" or "cold"
-  if chipImgs[key] then return chipImgs[key] end
-  local grid = title.chipPixels(font.chip, hot)
+  if chipImgs[key] then return chipImgs[key], chipImgs.box end
+  local pic = love.image.newImageData("assets/sprites/title_chip.png")
+  local src = { w = pic:getWidth(), h = pic:getHeight(), get = function(x, y)
+    local r, g, b, a = pic:getPixel(x - 1, y - 1)
+    if a > 0 then return { r, g, b, a } end
+  end }
+  local grid = title.chipComposite(src, hot)
   local data = love.image.newImageData(grid.w, grid.h)
   for y = 1, grid.h do
-    local row = grid[y]
     for x = 1, grid.w do
-      local c = row[x] and colors[row[x]]
+      local c = grid[y][x]
+      if type(c) == "string" then c = colors[c] end
       if c then data:setPixel(x - 1, y - 1, c[1], c[2], c[3], 1) end
     end
   end
   local img = love.graphics.newImage(data)
   img:setFilter("nearest", "nearest")
-  chipImgs[key] = img
-  return img
+  chipImgs[key], chipImgs.box = img, grid.box
+  return img, grid.box
 end
 
--- The chip with its top-left (inside the outline) at (x, y), P screen pixels per pixel, turned to
--- horizontal scale k; its edge shows while it is nearly side-on.
-function title.drawChip(x, y, P, k, hot)
-  local img = chipImage(hot)
-  local w, h = #font.chip[1], #font.chip
-  local cx = x + w * P / 2
+-- The chip centred on (cx, cy), s screen pixels per picture pixel, turned to horizontal scale k; its
+-- edge shows while it is nearly side-on.
+function title.drawChip(cx, cy, s, k, hot)
+  local img, box = chipImage(hot)
+  local cw, ch = box.x1 - box.x0 + 1, box.y1 - box.y0 + 1
+  -- whole-pixel top-left at rest, so the picture lands on the screen grid
+  local left, top = math.floor(cx - cw * s / 2 + 0.5), math.floor(cy - ch * s / 2 + 0.5)
+  local mx = left + cw * s / 2
   if math.abs(k) < 0.45 then -- the chip's edge, seen as it turns
-    local ew, eh = P, (h - 2) * P
-    local ex, ey = math.floor(cx - ew / 2), y + P
-    colors.set("k"); love.graphics.rectangle("fill", ex - 1, ey - 1, ew + 2, eh + 2)
+    local ew, eh = 2 * s, (ch - 4) * s
+    local ex, ey = math.floor(mx - ew / 2), top + 2 * s
+    colors.set("k"); love.graphics.rectangle("fill", ex - s, ey - s, ew + 2 * s, eh + 2 * s)
     colors.set("r"); love.graphics.rectangle("fill", ex, ey, ew, eh)
-    colors.set("w")
-    for i = 0, 2 do love.graphics.rectangle("fill", ex, ey + P + i * 2 * P, ew, P) end
+    colors.set("y")
+    for i = 0, 2 do love.graphics.rectangle("fill", ex, ey + math.floor((i + 0.5) * eh / 3 - s / 2), ew, s) end
   end
   love.graphics.setColor(1, 1, 1, 1)
-  love.graphics.draw(img, cx, y + h * P / 2, 0, P * k, P, 1 + w / 2, 1 + h / 2)
+  love.graphics.draw(img, mx, top, 0, s * k, s, box.x0 - 1 + cw / 2, box.y0 - 1)
 end
 
 return title
