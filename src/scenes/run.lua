@@ -14,6 +14,10 @@ local chips = require("src.run.chips")
 local card_pick = require("src.run.card_pick")
 local bullets = require("src.run.bullets")
 local bus = require("src.audio.bus")
+local levelup = require("src.run.levelup")
+local particles = require("src.fx.particles")
+local juice = require("src.ui.juice")
+local colors = require("src.ui.colors")
 
 local run = {}
 
@@ -45,6 +49,8 @@ function run:enter()
   self.owed, self.picking = 0, nil
   self.pauseMenu = pause.new(self)
   self.hitSoundT = 0
+  self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
+  self.flashT, self.levelTextT = 0, 0
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
@@ -85,7 +91,6 @@ function run:onCollect(value, xp, color)
 end
 
 function run:openDeal()
-  bus.play("deal_open")
   self.owed = self.owed - 1
   self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
     deal.apply(self.deal, card, self)
@@ -99,12 +104,43 @@ function run:onFallback(card)
   if card.chips then self.haul = self.haul + card.chips end
 end
 
+-- Level-up effects run on real time so they keep moving during slow-mo and behind the card overlay.
+function run:updateFx(dt)
+  self.fx:update(dt)
+  for i = #self.rings, 1, -1 do
+    local r = self.rings[i]; r.t = r.t + dt
+    if r.t > 0.45 then table.remove(self.rings, i) end
+  end
+  self.flashT = math.max(0, self.flashT - dt)
+  self.levelTextT = math.max(0, self.levelTextT - dt)
+end
+
+function run:levelUpEvent(e)
+  local p = self.player
+  if e == "burst" then
+    bus.play("level_up"); bus.duck(0.8)
+    juice.freeze(0.06); juice.shake(3, 0.25)
+    self.fx:burst(p.x, p.y, 40, { speedMin = 60, speedMax = 260, life = 0.8, drag = 2.5, colors = { "y", "y", "o", "w" }, size = 2 }, self.rng)
+    self.fx:burst(p.x, p.y, 14, { speedMin = 30, speedMax = 120, life = 1.1, gravity = 160, colors = { "G", "w" }, size = 3 }, self.rng) -- chips
+    self.rings[#self.rings + 1] = { x = p.x, y = p.y, t = 0 }
+    hud.drainFlash()
+  elseif e == "flash" then self.flashT = 0.12
+  elseif e == "text" then self.levelTextT = 1.0
+  elseif e == "open_deal" then self:openDeal() end
+end
+
 function run:update(dt)
   if self.paused then self.pauseMenu.list:update(dt) return end
   if self.ended then return end
+  self:updateFx(dt)
   if self.picking then card_pick.update(self.picking, dt) return end
-  if self.owed > 0 then self:openDeal() return end
-  dt = dt * (debugFlags().timeScale or 1)
+  if self.owed > 0 and not self.levelup.active then self.levelup:start() end
+  local scale, events = self.levelup:update(dt)
+  for _, e in ipairs(events) do
+    self:levelUpEvent(e)
+    if self.picking then return end
+  end
+  dt = dt * scale * (debugFlags().timeScale or 1)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
@@ -152,6 +188,23 @@ function run:mousepressed(x, y, b)
   if self.paused then self.pauseMenu.list:click(x, y) elseif self.picking then card_pick.click(self.picking, x, y) end
 end
 
+-- "LEVEL UP!" slams in oversized and settles with a bounce.
+function run:drawLevelText()
+  local age = 1.0 - self.levelTextT
+  local s
+  if age < 0.12 then s = 3 - 2 * (age / 0.12) -- slam down from 3x
+  else s = 1 + 0.12 * math.sin((age - 0.12) * 18) * math.exp(-(age - 0.12) * 6) end
+  local alpha = math.min(1, self.levelTextT / 0.25)
+  local font = Game.fonts.huge or Game.fonts.big
+  love.graphics.setFont(font)
+  local text = "LEVEL UP!"
+  local w, h = font:getWidth(text), font:getHeight()
+  local y = self.picking and 40 or 120
+  colors.set("k", alpha); love.graphics.print(text, 323, y + 3, 0, s, s, w / 2, h / 2)
+  colors.set("y", alpha); love.graphics.print(text, 320, y, 0, s, s, w / 2, h / 2)
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
 function run:draw()
   local p = self.player
   local camX, camY = math.floor(p.x - 320 + 0.5), math.floor(p.y - 180 + 0.5)
@@ -163,17 +216,27 @@ function run:draw()
   for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
   love.graphics.setColor(1, 1, 1, 1)
   self.chips:draw(sprites)
+  for _, r in ipairs(self.rings) do
+    local k = r.t / 0.45
+    colors.set("y", 1 - k); love.graphics.setLineWidth(3 - 2 * k)
+    love.graphics.circle("line", r.x, r.y, 8 + k * 120)
+    love.graphics.setLineWidth(1)
+  end
+  love.graphics.setColor(1, 1, 1, 1)
   self.enemies:draw(sprites)
   player.draw(p, sprites)
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
+  self.fx:draw()
   love.graphics.pop()
+  if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
   -- candle-light vignette
   love.graphics.setColor(0, 0, 0, 0.35)
   love.graphics.rectangle("fill", 0, 0, 640, 20); love.graphics.rectangle("fill", 0, 340, 640, 20)
   love.graphics.setColor(1, 1, 1, 1)
   hud.draw(self)
   if self.picking then card_pick.draw(self.picking) end
+  if self.levelTextT > 0 then self:drawLevelText() end
   if self.paused then pause.draw(self.pauseMenu) end
 end
 

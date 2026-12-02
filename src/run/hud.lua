@@ -4,9 +4,10 @@ local deal = require("src.game.deal")
 local hud = {}
 
 local TOP = 12           -- everything else sits below the luck bar
-local pulseT, shownFrac = 0, 0
+local pulseT, shownFrac, drainT = 0, 0, 0
 
-function hud.reset() pulseT, shownFrac = 0, 0 end
+function hud.reset() pulseT, shownFrac, drainT = 0, 0, 0 end
+function hud.drainFlash() drainT = 0.35 end
 function hud.pulse() pulseT = 0.15 end
 
 local function bar(x, y, w, h, frac, fill)
@@ -27,10 +28,14 @@ local function luckBar(run, dt, t)
   if frac < shownFrac then shownFrac = frac end -- a level-up empties it at once
   shownFrac = shownFrac + (frac - shownFrac) * math.min(1, dt * 12)
   pulseT = math.max(0, pulseT - dt)
+  drainT = math.max(0, drainT - dt)
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 11)
   colors.set("d"); love.graphics.rectangle("fill", 1, 1, 638, 9)
   colors.set(pulseT > 0 and "w" or "y"); love.graphics.rectangle("fill", 1, 1, math.floor(638 * shownFrac + 0.5), 9)
   colors.set("o", 0.6); love.graphics.rectangle("fill", 1, 8, math.floor(638 * shownFrac + 0.5), 2) -- shading
+  if drainT > 0 then -- level-up: the whole bar flashes white as it empties
+    colors.set("w", drainT / 0.35); love.graphics.rectangle("fill", 1, 1, 638, 9)
+  end
   if frac >= 0.8 then -- nearly there: the frame glows
     colors.set("w", 0.35 + 0.35 * math.sin(t * 12)); love.graphics.setLineWidth(2)
     love.graphics.rectangle("line", 1, 1, 638, 9); love.graphics.setLineWidth(1)

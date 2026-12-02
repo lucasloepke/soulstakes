@@ -55,4 +55,8 @@ return {
                    blip("saw", 70, 1.1, { attack = 0.2, decay = 0.9, sustain = 0.5, release = 0.15, slide = 15 }) } },
   intro_sting  = { vol = 0.35, max = 1, layers = { blip("saw", 220, 0.7, { attack = 0.05, decay = 0.5, sustain = 0.6, release = 0.2, slide = 230 }),
                    note("A4", 0.45, 0.5, "square", 0.5), note("E5", 0.45, 0.5, "square", 0.25), note("A2", 0.45, 0.5, "triangle") } },
+  -- level up: ding-ding-DING with a sparkle
+  level_up  = { vol = 0.40, max = 1, layers = { note("C6", 0, 0.07, "square", 0.25), note("E6", 0.08, 0.07, "square", 0.25),
+                note("G6", 0.16, 0.35, "square", 0.25), note("C5", 0.16, 0.35, "triangle"), blip("noise", 9000, 0.3, { at = 0.16 }) } },
+  card_flip = { vol = 0.22, max = 3, layers = { blip("noise", 4500, 0.025), blip("square", 1400, 0.03, { at = 0.02, slide = 3000, duty = 0.25 }) } },
 }
