@@ -45,4 +45,19 @@ return {
       T.eq(pz.options, nil); T.eq(run.paused, true)
     end)
   end,
+  r_cycles_aim_from_any_row = function()
+    withGame(function()
+      local p = panel.new({ onBack = function() end })
+      p.row = 1
+      p:action("aim"); T.eq(Game.save.settings.aim, "mouse")
+      p:action("aim"); T.eq(Game.save.settings.aim, "auto")
+      T.eq(p.row, 1)
+    end)
+  end,
+  r_is_the_aim_key = function()
+    local input = require("src.core.input")
+    T.eq(input.menuAction("key", "r"), "aim")
+    T.eq(input.menuAction("pad", "y"), "aim")
+  end,
+  aim_row_shows_the_key = function() T.eq(panel.LABELS.aim, "Aim style (R)") end,
 }

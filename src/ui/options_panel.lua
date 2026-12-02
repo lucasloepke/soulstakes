@@ -8,7 +8,8 @@ local panel = {}
 panel.__index = panel
 
 panel.ROWS = { "music", "sfx", "fullscreen", "aim", "back" }
-local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", aim = "Aim style", back = "Back" }
+local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", aim = "Aim style (R)", back = "Back" }
+panel.LABELS = LABELS
 local X, Y, W, H = 170, 110, 300, 30
 panel.BAR_X = X + 150 -- volume bar: 10 cells of 10 px
 
@@ -46,7 +47,10 @@ end
 
 function panel:action(a)
   local n = #panel.ROWS
-  if a == "back" then bus.play("ui_back"); self.onBack()
+  if a == "aim" then -- R cycles the aim style from any row
+    local s = Game.save.settings
+    s.aim = aim.cycle(s.aim, 1); Game.saveNow(); bus.play("ui_press")
+  elseif a == "back" then bus.play("ui_back"); self.onBack()
   elseif a == "up" then self.row = (self.row - 2) % n + 1; bus.play("ui_hover")
   elseif a == "down" then self.row = self.row % n + 1; bus.play("ui_hover")
   elseif a == "left" then self:change(-1)

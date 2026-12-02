@@ -513,6 +513,7 @@ function run:update(dt)
   self:updateGuardians(dt)
   self.bannerT = math.max(0, self.bannerT - dt)
   self.guardianBannerT = math.max(0, self.guardianBannerT - dt)
+  self.aimToastT = math.max(0, (self.aimToastT or 0) - dt)
   self.bullets:update(dt, p, debugFlags().god)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
@@ -548,6 +549,13 @@ function run:action(a)
     return
   end
   if self.paused then self.pauseMenu.list:action(a) return end
+  if a == "aim" then -- R: the next aim style, saved, with a short label over the player
+    local s = Game.save.settings
+    s.aim = aim.cycle(s.aim, 1); Game.saveNow()
+    self.aimToastT = 1.2
+    bus.play("ui_press")
+    return
+  end
   if self.phase == "spin" then roulette_spin.action(self.spin, a) return end
   if self.phase == "offer" then self.offer:action(a) return end
   if self.picking then card_pick.action(self.picking, a) return end
@@ -667,6 +675,16 @@ function run:draw()
   if self.picking then card_pick.draw(self.picking) end
   if self.chestScreen then chest_screen.draw(self.chestScreen) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
+  if (self.aimToastT or 0) > 0 and not self.paused then -- "AIM  MOUSE" over the player after R
+    local a = math.min(1, self.aimToastT / 0.3)
+    local style = require("src.devshot").aim or Game.save.settings.aim
+    local text = "AIM  " .. (aim.LABELS[style] or style):upper()
+    love.graphics.setFont(Game.fonts.small)
+    local x, y = math.floor(p.x - camX - 60), math.floor(p.y - camY - 40)
+    colors.set("k", a); love.graphics.printf(text, x + 1, y + 1, 120, "center")
+    colors.set("y", a); love.graphics.printf(text, x, y, 120, "center")
+    love.graphics.setColor(1, 1, 1, 1)
+  end
   local cross = self:crosshairUp()
   love.mouse.setVisible(not cross)
   if cross then
