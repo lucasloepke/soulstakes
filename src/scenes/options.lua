@@ -24,7 +24,7 @@ local function apply()
   require("src.audio.audio").applySettings(Game.save.settings)
 end
 
-function options:enter() self.t, self.row = 0, 1; bus.music("casino") end
+function options:enter() self.t, self.row = 0, 1; bus.music("menu") end
 function options:update(dt) self.t = self.t + dt end
 
 function options:change(dir)

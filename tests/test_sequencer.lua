@@ -26,6 +26,14 @@ return {
   patterns_only_known_tokens = function()
     for name, track in pairs(music) do for ch, c in pairs(track.channels) do T.ok(pcall(seq.parse, c.pattern), name .. "." .. ch) end end
   end,
+  test_scene_music_names_exist = function()
+    local used = {}
+    for f in io.popen("ls src/scenes/*.lua"):lines() do
+      for name in io.open(f):read("*a"):gmatch('bus%.music%("([%w_]+)"%)') do used[name] = f end
+    end
+    T.ok(used.menu and used.casino and used.run, "expected menu, casino and run tracks to be used")
+    for name, f in pairs(used) do T.ok(music[name], f .. " uses missing track " .. name) end
+  end,
   tracks_are_not_silent = function()
     for name, track in pairs(music) do local s, peak = seq.render(track), 0; for i = 1, #s do peak = math.max(peak, math.abs(s[i])) end; T.ok(peak > 0.2, name .. " peak " .. peak) end
   end,

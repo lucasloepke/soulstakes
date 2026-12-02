@@ -11,7 +11,7 @@ local stats = {}
 local function pct(v) return string.format("+%d%%", math.floor(v * 100 + 0.5)) end
 
 function stats:enter()
-  bus.music("casino")
+  bus.music("menu")
   self.t = 0
   self.list = menu_list.new({ { label = "Back", onConfirm = function() scene.switch("menu") end } },
     { x = 240, y = 316, width = 160 })

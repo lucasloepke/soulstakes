@@ -9,7 +9,7 @@ local sprites = require("src.gfx.sprites")
 local menu = {}
 
 function menu:enter()
-  bus.music("casino")
+  bus.music("menu")
   self.t = 0
   self.list = menu_list.new({
     { label = "Start Run", onConfirm = function() scene.switch("run") end },
