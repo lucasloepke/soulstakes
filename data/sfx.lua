@@ -47,4 +47,12 @@ return {
                    note("E6", 0.28, 0.35), blip("noise", 9000, 0.25, { at = 0.28 }) } },
   bj_push      = { vol = 0.28, max = 1, layers = { note("E5", 0, 0.1), note("E5", 0.14, 0.12) } },
   bj_lose      = { vol = 0.32, max = 1, layers = { blip("square", 330, 0.18, { slide = -150, duty = 0.5 }), blip("square", 260, 0.3, { slide = -180, duty = 0.5, at = 0.2 }) } },
+  -- launch intro
+  intro_rumble = { vol = 0.45, max = 1, layers = { blip("noise", 140, 1.25, { attack = 0.4, decay = 0.85, sustain = 0.5, release = 0.2 }),
+                   blip("triangle", 48, 1.25, { attack = 0.3, decay = 0.9, sustain = 0.6, release = 0.2, slide = -10 }) } },
+  intro_crunch = { vol = 0.45, max = 4, layers = { blip("noise", 1400, 0.12), blip("square", 95, 0.1, { slide = -250, duty = 0.5 }), blip("noise", 400, 0.08, { at = 0.02 }) } },
+  intro_roar   = { vol = 0.40, max = 1, layers = { blip("noise", 500, 1.1, { attack = 0.25, decay = 0.85, sustain = 0.4, release = 0.15 }),
+                   blip("saw", 70, 1.1, { attack = 0.2, decay = 0.9, sustain = 0.5, release = 0.15, slide = 15 }) } },
+  intro_sting  = { vol = 0.35, max = 1, layers = { blip("saw", 220, 0.7, { attack = 0.05, decay = 0.5, sustain = 0.6, release = 0.2, slide = 230 }),
+                   note("A4", 0.45, 0.5, "square", 0.5), note("E5", 0.45, 0.5, "square", 0.25), note("A2", 0.45, 0.5, "triangle") } },
 }

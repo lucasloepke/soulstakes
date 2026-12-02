@@ -18,7 +18,7 @@ local canvas, view
 local function resize(w, h) view = viewport.compute(w, h) end
 
 -- Scenes registered at load (src/scenes/<name>.lua).
-local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack", "casino", "options" }
+local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack", "casino", "options", "intro" }
 
 function love.load(args)
   devshot.parse(args or {})
@@ -29,6 +29,7 @@ function love.load(args)
   Game.fonts.small = love.graphics.newFont(8, "mono")
   Game.fonts.normal = love.graphics.newFont(12, "mono")
   Game.fonts.big = love.graphics.newFont(24, "mono")
+  Game.fonts.huge = love.graphics.newFont(40, "mono")
   for _, f in pairs(Game.fonts) do f:setFilter("nearest", "nearest") end
   love.graphics.setFont(Game.fonts.normal)
   sprites.load()
@@ -42,7 +43,7 @@ function love.load(args)
     if devshot.active then print(string.format("AUDIO LOAD %.2fs", love.timer.getTime() - t0)) end
   end
   for _, name in ipairs(SCENES) do scene.register(name, require("src.scenes." .. name)) end
-  scene.switch(devshot.scene or "menu")
+  scene.switch(devshot.scene or "intro")
 end
 
 function love.resize(w, h) resize(w, h) end
@@ -85,13 +86,17 @@ function love.keypressed(key)
     return
   end
   if debugTools.keypressed(key) then return end
+  local before = scene.current()
   scene.dispatch("keypressed", key)
+  if scene.current() ~= before then return end -- the key changed scenes (e.g. skipping the intro): don't reuse it
   local a = input.menuAction("key", key)
   if a then scene.dispatch("action", a) end
 end
 
 function love.gamepadpressed(j, button)
+  local before = scene.current()
   scene.dispatch("gamepadpressed", j, button)
+  if scene.current() ~= before then return end
   local a = input.menuAction("pad", button)
   if a then scene.dispatch("action", a) end
 end
