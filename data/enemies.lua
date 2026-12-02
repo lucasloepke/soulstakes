@@ -17,7 +17,7 @@ return {
     wraith    = { tier = "blue",  sprite = "wraith", weight = 1, sway = { amp = 16, freq = 0.8 } },
     demon     = { tier = "red",   sprite = "demon" },
   },
-  -- spawn share by minute (percent per tier; kinds within a tier are picked evenly)
+  -- spawn share by minute (percent per tier; kinds within a tier are picked by weight)
   mix = {
     [0] = { grey = 100 },
     [1] = { grey = 80, green = 20 },

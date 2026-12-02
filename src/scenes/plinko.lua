@@ -34,6 +34,7 @@ function plinko:enter()
 end
 
 function plinko:drop()
+  self.dragging = false -- a keyboard drop ends any drag, so the release can't buy a second ball
   local ok = board.tryBuy(Game.save, cfg)
   if not ok then self.priceShake = 0.4; bus.play("ui_disabled") return end
   bus.play("chip_grey", { pitch = 0.8 })

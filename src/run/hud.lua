@@ -32,7 +32,7 @@ local function luckBar(run, dt, t)
   colors.set(pulseT > 0 and "w" or "y"); love.graphics.rectangle("fill", 1, 1, math.floor(638 * shownFrac + 0.5), 9)
   colors.set("o", 0.6); love.graphics.rectangle("fill", 1, 8, math.floor(638 * shownFrac + 0.5), 2) -- shading
   if frac >= 0.8 then -- nearly there: the frame glows
-    colors.set("V", 0.35 + 0.35 * math.sin(t * 12)); love.graphics.setLineWidth(2)
+    colors.set("w", 0.35 + 0.35 * math.sin(t * 12)); love.graphics.setLineWidth(2)
     love.graphics.rectangle("line", 1, 1, 638, 9); love.graphics.setLineWidth(1)
   end
   love.graphics.setFont(Game.fonts.small)

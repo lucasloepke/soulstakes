@@ -3,6 +3,7 @@ local bus = require("src.audio.bus")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
+local grace = require("src.ui.grace")
 local colors = require("src.ui.colors")
 local sprites = require("src.gfx.sprites")
 
@@ -11,6 +12,7 @@ local menu = {}
 function menu:enter()
   bus.music("menu")
   self.t = 0
+  self.grace = grace.new(0.4) -- presses meant to skip the intro (or leave a screen) must not pick an item
   self.list = menu_list.new({
     { label = "Start Run", onConfirm = function() scene.switch("run") end },
     { label = "Casino", onConfirm = function() scene.switch("casino") end },
@@ -20,10 +22,10 @@ function menu:enter()
   }, { x = 240, y = 190, width = 160, spacing = 20 })
 end
 
-function menu:update(dt) self.t = self.t + dt; self.list:update(dt) end
-function menu:action(a) self.list:action(a) end
+function menu:update(dt) self.t = self.t + dt; self.grace:update(dt); self.list:update(dt) end
+function menu:action(a) if self.grace:ready() then self.list:action(a) end end
 function menu:mousemoved(x, y) self.list:hover(x, y) end
-function menu:mousepressed(x, y, b) if b == 1 then self.list:click(x, y) end end
+function menu:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
 
 function menu:draw()
   backdrop.draw(self.t)

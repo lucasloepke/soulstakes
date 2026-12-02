@@ -2,6 +2,7 @@ io.stdout:setvbuf("no")
 local viewport = require("src.core.viewport")
 local scene = require("src.core.scene")
 local input = require("src.core.input")
+local route = require("src.core.route")
 local devshot = require("src.devshot")
 local sprites = require("src.gfx.sprites")
 local save = require("src.save")
@@ -86,19 +87,11 @@ function love.keypressed(key)
     return
   end
   if debugTools.keypressed(key) then return end
-  local before = scene.current()
-  scene.dispatch("keypressed", key)
-  if scene.current() ~= before then return end -- the key changed scenes (e.g. skipping the intro): don't reuse it
-  local a = input.menuAction("key", key)
-  if a then scene.dispatch("action", a) end
+  route.key(key, input.menuAction("key", key))
 end
 
 function love.gamepadpressed(j, button)
-  local before = scene.current()
-  scene.dispatch("gamepadpressed", j, button)
-  if scene.current() ~= before then return end
-  local a = input.menuAction("pad", button)
-  if a then scene.dispatch("action", a) end
+  route.pad(j, button, input.menuAction("pad", button))
 end
 
 function love.mousemoved(x, y)
