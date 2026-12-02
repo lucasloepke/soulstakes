@@ -19,6 +19,7 @@ return {
     T.eq(t.chip.glyph, 2); T.eq(t.chip.x, 8); T.eq(t.chip.w, font.chipSlot)
     T.eq(count(t.fill, function(c) return c.glyph == 2 end), 0, "the chip is drawn as one image, not cells")
     T.ok(count(t.fill, function(c) return c.tail and c.glyph == 10 end) > 0, "the tail rides the last S")
+    T.eq(t.lw, 7 + 12 + 7 + 7 + 7 + 6 + 7 + 7 + 6 + 7 + 9, "the letters alone, without the tail")
     T.eq(#t.boxes, 10)
     T.eq(t.boxes[1].x, 0); T.eq(t.boxes[1].w, 7); T.eq(t.boxes[2].x, 8); T.eq(t.boxes[3].x, 21)
   end,
@@ -53,5 +54,12 @@ return {
     T.eq(g[1][3], nil)
     local hot = title.chipComposite(src, true)
     T.eq(hot[1][1][1], 0); T.eq(hot[1][2], "w")
+  end,
+  -- Centring ignores the tail: the letters sit centred and the tail hangs off to the right.
+  centred_on_the_letters = function()
+    local t = title.build("SOULSTAKES")
+    local first = title.letterCenter(1, 320) - t.boxes[1].w / 2 * title.P
+    local last = title.letterCenter(10, 320) + t.boxes[10].w / 2 * title.P
+    T.eq(first + last, 640)
   end,
 }
