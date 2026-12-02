@@ -34,8 +34,9 @@ return {
     local got = recording(function() local m = menu_list.new({ item("A"), item("B") }, { x = 0, y = 0, width = 100 }); m:hover(10, 5); m:hover(10, 6) end)
     T.eq(#got, 0)
   end,
-  chain_pitch_rises_and_caps = function()
-    T.near(chips.chainPitch(0), 1); T.near(chips.chainPitch(3), 1.18); T.near(chips.chainPitch(50), chips.chainPitch(12))
+  test_progress_pitch_range = function()
+    T.near(chips.progressPitch(0, 10), 1.0); T.near(chips.progressPitch(5, 10), 1.4)
+    T.near(chips.progressPitch(10, 10), 1.8); T.near(chips.progressPitch(25, 10), 1.8); T.near(chips.progressPitch(3, 0), 1.8)
   end,
   chips_manager_reports_color = function()
     local m = chips.newManager(constRng(0.5)); m:drop(0, 0, "green", 1)

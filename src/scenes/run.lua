@@ -74,10 +74,12 @@ function run:onKill(e)
   self.chips:drop(e.x, e.y, e.stats.chip, chips.dropCount(self.stats.chipMult, self.rng))
 end
 
-function run:onCollect(value, xp, color, pitch)
-  bus.play("chip_" .. (color or "grey"), { pitch = pitch })
+function run:onCollect(value, xp, color)
   self.haul = self.haul + value
-  self.owed = self.owed + deal.addChips(self.deal, xp)
+  local owed = deal.addChips(self.deal, xp)
+  self.owed = self.owed + owed
+  local pitch = owed > 0 and 1.8 or chips.progressPitch(self.deal.meter, deal.needed(self.deal.picks))
+  bus.play("chip_" .. (color or "grey"), { pitch = pitch })
 end
 
 function run:openDeal()
@@ -115,7 +117,7 @@ function run:update(dt)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
     function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
-  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp, c, pitch) self:onCollect(v, xp, c, pitch) end)
+  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
   for i = 1, #cand do
