@@ -28,6 +28,8 @@ local wedges = require("data.roulette")
 local bossDef = require("data.boss")
 local arena = require("src.game.arena")
 local arenaCfg = require("data.arena")
+local arena_view = require("src.run.arena_view")
+local darkness = require("src.fx.darkness")
 
 local run = {}
 
@@ -55,6 +57,8 @@ function run:enter()
   self:recompute()
   self.player = player.new(self.stats)
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
+  local at = require("src.devshot").at -- dev: start somewhere else in the arena
+  if at then self.player.x, self.player.y = at.x, at.y end
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
   self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
@@ -299,15 +303,35 @@ function run:mousepressed(x, y, b)
   elseif self.picking then card_pick.click(self.picking, x, y) end
 end
 
+-- Light sources this frame (world coordinates).
+function run:lights()
+  local p, l = self.player, self.lightList or {}
+  for i = #l, 1, -1 do l[i] = nil end
+  l[1] = { x = p.x, y = p.y, r = 230 + math.sin(self.t * 7) * 3, glow = { 1, 0.6, 0.25, 0.1 } }
+  arena_view.lights(self.t, l)
+  local b = self.boss
+  if b and not b._dead then l[#l + 1] = { x = b.x, y = b.y, r = 110, glow = { 1, 0.2, 0.1, 0.12 } } end
+  self.lightList = l
+  return l
+end
+
 function run:draw()
   local p = self.player
   local camX, camY = arena.camera(p.x, p.y)
   love.graphics.push()
   love.graphics.translate(-camX, -camY)
-  -- floor
+  arena_view.drawFloor(camX, camY)
+  arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
   love.graphics.setColor(1, 1, 1, 1)
-  local x0, y0 = math.floor(camX / 16) * 16, math.floor(camY / 16) * 16
-  for x = x0, camX + 640, 16 do for y = y0, camY + 360, 16 do sprites.draw("floor", x + 8, y + 8) end end
+  self.enemies:draw(sprites)
+  player.draw(p, sprites)
+  arena_view.drawLandmarks(camX, camY, self.t, p.y, "front")
+  love.graphics.pop()
+  darkness.draw(camX, camY, self:lights(), 0.72)
+  -- above the darkness: the lava, loot, shots and effects stay readable
+  love.graphics.push()
+  love.graphics.translate(-camX, -camY)
+  arena_view.drawEdge(camX, camY, self.t)
   love.graphics.setColor(1, 1, 1, 1)
   self.chips:draw(sprites)
   for _, r in ipairs(self.rings) do
@@ -317,17 +341,11 @@ function run:draw()
     love.graphics.setLineWidth(1)
   end
   love.graphics.setColor(1, 1, 1, 1)
-  self.enemies:draw(sprites)
-  player.draw(p, sprites)
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
   self.fx:draw()
   love.graphics.pop()
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
-  -- candle-light vignette
-  love.graphics.setColor(0, 0, 0, 0.35)
-  love.graphics.rectangle("fill", 0, 0, 640, 20); love.graphics.rectangle("fill", 0, 340, 640, 20)
-  love.graphics.setColor(1, 1, 1, 1)
   hud.draw(self)
   if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
   if self.spin then roulette_spin.draw(self.spin) end

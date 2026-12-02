@@ -10,6 +10,7 @@ function devshot.parse(args)
     if args[i] == "--scene" then devshot.scene = args[i + 1] end
     if args[i] == "--mute" then devshot.mute = true end
     if args[i] == "--wedge" then devshot.wedge = args[i + 1] end
+    if args[i] == "--at" then local x, y = args[i + 1]:match("^(-?%d+),(-?%d+)$"); devshot.at = { x = tonumber(x), y = tonumber(y) } end
     if args[i] == "--stress" then devshot.stress = tonumber(args[i + 1]) end
     if args[i] == "--keys" then for k in args[i + 1]:gmatch("[^,]+") do keys[#keys + 1] = k end end
   end

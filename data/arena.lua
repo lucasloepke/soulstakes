@@ -22,7 +22,7 @@ return {
     { kind = "candelabra", x = 40, y = -720, r = 16 },   { kind = "candelabra", x = -40, y = 720, r = 16 },
   },
   -- Small decals scattered by a fixed hash (bones, spilled chips): purely visual.
-  decals = { count = 70, kinds = { "bones", "bones", "skull", "chips_spill", "chips_spill", "crack" } },
+  decals = { count = 70, kinds = { "bones", "bones", "skull", "chips_spill", "chips_spill" } },
 
   breakables = {
     count = 30, gap = 90, startClear = 160, wallMargin = 40, landmarkGap = 24,
