@@ -661,6 +661,7 @@ function run:draw()
   end
   love.graphics.setColor(1, 1, 1, 1)
   player.drawAim(p, self.t)
+  hud.playerHealth(p)
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
   self.fx:draw()

@@ -42,34 +42,34 @@ local function luckBar(run, dt, t)
     love.graphics.rectangle("line", 1, 1, 638, 9); love.graphics.setLineWidth(1)
   end
   love.graphics.setFont(Game.fonts.small)
-  shadowText("LUCK", 6, 1, 100, "left")
   shadowText(math.floor(run.deal.meter) .. " / " .. need .. "  NEXT PICK", 534, 1, 100, "right")
 end
 
 function hud.draw(run)
   local dt = love.timer.getDelta()
   if run.deal then luckBar(run, dt, run.t) end
-  local p = run.player
-  bar(8, TOP + 8, 100, 6, p.hp / p.maxHp, "R")
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("w"); love.graphics.print(math.ceil(p.hp) .. "/" .. p.maxHp, 112, TOP + 6)
   local t = math.min(run.t, run.length)
   love.graphics.setFont(Game.fonts.normal)
   local bossTime = run.phase == "boss" or run.phase == "victory"
   colors.set(bossTime and "R" or "w")
   love.graphics.printf(bossTime and "BOSS" or string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, TOP + 4, 640, "center")
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, TOP + 20, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
   if run.haul then chip_counter.draw(632, TOP + 6, run.haul, nil, "haul") end
+  -- kills under the chips: a skull and the count
   love.graphics.setFont(Game.fonts.small)
-  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 24, 200, "right") end
+  local kills = tostring(run.kills)
+  local kw = Game.fonts.small:getWidth(kills)
+  colors.set("G"); love.graphics.print(kills, 632 - kw, TOP + 22)
+  love.graphics.setColor(1, 1, 1, 0.85)
+  require("src.gfx.sprites").draw("arena_skull", 632 - kw - 8, TOP + 27)
+  love.graphics.setColor(1, 1, 1, 1)
+  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 36, 200, "right") end
   if run.mod then -- this run's roulette modifier
     colors.set(({ blessing = "y", pair = "o", curse = "V" })[run.mod.kind] or "G")
-    love.graphics.print(run.mod.name:upper(), 8, TOP + 18)
+    love.graphics.print(run.mod.name:upper(), 8, TOP + 4)
   end
   -- active power-ups and cursed slot results
-  local y = TOP + 32
+  local y = TOP + 18
   love.graphics.setFont(Game.fonts.small)
   for _, k in ipairs({ "damage", "speed" }) do
     local left = run.powers and run.powers[k] or 0
@@ -119,6 +119,14 @@ function hud.bossBar(b, name, bannerT, bannerColor)
     colors.set("k", a); love.graphics.printf(name, 1, 101, 640, "center")
     colors.set(bannerColor or "R", a); love.graphics.printf(name, 0, 100, 640, "center")
   end
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- The player's health: a small bar over their head, in world coordinates (drawn above the darkness).
+function hud.playerHealth(p)
+  local w, h = 24, 3
+  local x, y = math.floor(p.x - w / 2), math.floor(p.y - 30)
+  bar(x, y, w, h, p.hp / p.maxHp, p.hp / p.maxHp > 0.3 and "R" or (math.floor(love.timer.getTime() * 6) % 2 == 0 and "R" or "o"))
   love.graphics.setColor(1, 1, 1, 1)
 end
 
