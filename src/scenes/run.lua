@@ -59,7 +59,7 @@ function run:enter()
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
   self.flashT, self.levelTextT = 0, 0
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
-  self.boss, self.bossPat, self.bannerT, self.victoryT = nil, nil, 0, nil
+  self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
   self.spin = roulette_spin.new(wedges, self.rng, debugFlags().wedge or require("src.devshot").wedge)
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
@@ -80,7 +80,7 @@ function run:finish(result)
   bus.play(result == "won" and "run_won" or "run_lost"); bus.duck(1.5)
   scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = self.t,
     weaponLevel = self.deal.weaponLevel, bet = self.bet, gold = result == "won" and self.gold or 0,
-    reachedBoss = self.phase == "boss" or self.phase == "victory", modifier = self.mod and self.mod.name })
+    modifier = self.mod and self.mod.name })
 end
 
 -- Closing the window mid-run counts as abandoning it (keeps the death share, records the run).
@@ -237,7 +237,8 @@ function run:update(dt)
     local ev = boss_patterns.update(self.bossPat, bossDef, dt, b.x, b.y, p.x, p.y, b.hp / b.maxHp, function(x, y, vx, vy, dmg)
       self.bullets:fire(x, y, vx, vy, dmg); shot = true
     end)
-    if shot then bus.play("boss_shot") end
+    self.bossShotT = self.bossShotT - dt
+    if shot and self.bossShotT <= 0 then bus.play("boss_shot"); self.bossShotT = 0.3 end -- the spiral fires ~7x a second
     if ev == "phase2" then bus.play("boss_roar"); juice.shake(4, 0.4); self.flashT = 0.12 end
   end
   self.bannerT = math.max(0, self.bannerT - dt)
