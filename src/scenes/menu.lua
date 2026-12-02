@@ -44,6 +44,7 @@ function menu:action(a) if self.grace:ready() then self.list:action(a) end end
 function menu:mousemoved(x, y) self.list:hover(x, y) end
 function menu:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
 
+
 function menu:drawButtons()
   local font = Game.fonts.normal
   love.graphics.setFont(font)
@@ -70,8 +71,6 @@ end
 
 function menu:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
-  -- the devil, faint in the dark behind the title
-  require("src.scenes.intro").drawDevil(0.35, 10, self.t, 320, 58, 3)
   hellfire.draw(70, 0.75)
   -- title
   local font = Game.fonts.huge or Game.fonts.big
