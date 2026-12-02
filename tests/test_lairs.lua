@@ -32,26 +32,6 @@ return {
     t, ev = step(st, 11, t, SPOTS[1].x + 10, SPOTS[1].y)
     T.ok(has(ev, "woke1")); T.eq(st.list[1].state, "awake")
   end,
-  sleep_needs_five_seconds_straight = function()
-    local st = lairs.new(SPOTS)
-    local s = SPOTS[1]
-    local t = step(st, 91, 0, s.x, s.y)
-    T.eq(st.list[1].state, "awake")
-    local ev
-    t, ev = step(st, 4.9, t, s.x + L.radius + 50, s.y); T.ok(not has(ev, "slept1"))
-    t, ev = step(st, 0.1, t, s.x, s.y)
-    t, ev = step(st, 4.9, t, s.x + L.radius + 50, s.y); T.ok(not has(ev, "slept1")); T.eq(st.list[1].state, "awake")
-    t, ev = step(st, 0.2, t, s.x + L.radius + 50, s.y); T.ok(has(ev, "slept1")); T.eq(st.list[1].state, "open")
-  end,
-  wakes_again_after_sleep = function()
-    local st = lairs.new(SPOTS)
-    local s = SPOTS[1]
-    local t = step(st, 91, 0, s.x, s.y)
-    t = step(st, 6, t, 0, 0)
-    T.eq(st.list[1].state, "open")
-    local ev; t, ev = step(st, 0.1, t, s.x, s.y)
-    T.ok(has(ev, "woke1")); T.eq(st.list[1].outT, 0)
-  end,
   beaten_lair_leaves_chest_and_never_wakes = function()
     local st = lairs.new(SPOTS)
     local s = SPOTS[1]
@@ -61,7 +41,7 @@ return {
     local ev; t, ev = step(st, 10, t, s.x + 40, s.y)
     t, ev = step(st, 10, t, 0, 0)
     t, ev = step(st, 1, t, s.x, s.y)
-    T.ok(not has(ev, "woke1")); T.ok(not has(ev, "slept1")); T.eq(st.list[1].state, "beaten")
+    T.ok(not has(ev, "woke1")); T.eq(st.list[1].state, "beaten")
   end,
   take_chest_once = function()
     local st = lairs.new(SPOTS)
@@ -73,12 +53,14 @@ return {
     T.eq(st.list[1].chest, nil); T.eq(st.list[1].chestTaken.x, s.x)
     T.eq(lairs.takeChest(st, s.x, s.y), nil)
   end,
-  leash_clamps = function()
-    local lair = lairs.new(SPOTS).list[1]
-    local x, y = lairs.leash(lair, lair.x + 500, lair.y)
-    T.near(x, lair.x + L.leash, 1e-6); T.near(y, lair.y, 1e-6)
-    x, y = lairs.leash(lair, lair.x + 10, lair.y - 10)
-    T.eq(x, lair.x + 10); T.eq(y, lair.y - 10)
+  awake_stays_awake_when_you_leave = function()
+    local st = lairs.new(SPOTS)
+    local s = SPOTS[1]
+    local t = step(st, 91, 0, s.x, s.y)
+    T.eq(st.list[1].state, "awake")
+    local ev; t, ev = step(st, 100, t, 0, 0)
+    T.eq(#ev, 1); T.eq(ev[1], "opened2") -- lair 2 opens at 3:00; lair 1 never goes back to sleep
+    T.eq(st.list[1].state, "awake")
   end,
   avoid_lists_every_lair = function()
     local av = lairs.avoid(lairs.new(SPOTS))

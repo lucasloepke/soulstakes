@@ -239,27 +239,19 @@ function run:vaultEvent(kind, v)
   end
 end
 
--- Lairs: an opened lair lights up; walking in wakes its guardian, who fights from its lair and sleeps again
--- (gone, full health next time) once you stay away.
+-- Lairs: an opened lair lights up; walking in wakes its guardian, who hunts you from then on.
 function run:lairEvent(kind, l)
   if kind == "opened" then
     bus.play("vault_appear", { pitch = 0.8 })
   elseif kind == "woke" then
     local g = guardianDefs[l.i]
     local e = self.enemies:spawn(g.kind, l.x, l.y, 1)
-    e.maxHp, e.lair, e.home = e.hp, l, { x = l.x, y = l.y, r = arenaCfg.lairs.leash }
+    e.maxHp, e.lair = e.hp, l
     e.pat = boss_patterns.new()
     e.pat.ringT, e.pat.fanT = 1.5, 2.0 -- a moment to see it stand up
     l.guardian = e
     self.guardianBannerT, self.guardianName = 1.8, g.name
     bus.play("boss_roar", { pitch = 1.3 }); juice.shake(3, 0.4)
-  elseif kind == "slept" then
-    local e = l.guardian
-    if e and not e._dead then
-      self.fx:burst(e.x, e.y, 16, { speedMin = 10, speedMax = 50, life = 0.6, drag = 2, gravity = -30, colors = { "P", "p" }, size = 2 }, self.rng)
-      self.enemies:remove(e)
-    end
-    l.guardian = nil
   end
 end
 
@@ -636,8 +628,10 @@ function run:draw()
   local vlt = vaults.active(self.vaults)
   if vlt then arrows.draw(camX, camY, vlt.x, vlt.y, "y", 1, 9 + 1.5 * math.sin(self.t * 6)) end
   for _, lr in ipairs(self.lairs.list) do
+    local g = lr.guardian
     if lr.chest then arrows.draw(camX, camY, lr.chest.x, lr.chest.y, "P", 1, 8 + 1.5 * math.sin(self.t * 6))
-    elseif lr.state == "open" or lr.state == "awake" then arrows.draw(camX, camY, lr.x, lr.y, "P", 0.9, 8) end
+    elseif g and not g._dead then arrows.draw(camX, camY, g.x, g.y, "P", 0.95, 8)
+    elseif lr.state == "open" then arrows.draw(camX, camY, lr.x, lr.y, "P", 0.9, 8) end
   end
   if self.boss and not self.boss._dead then arrows.draw(camX, camY, self.boss.x, self.boss.y, "R", 0.95, 8) end
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end

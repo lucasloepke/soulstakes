@@ -55,14 +55,13 @@ function view.draw(st, camX, camY, t)
   end
 end
 
--- Above the darkness: a faint dashed ring on lairs you can walk into, brighter while the guardian is awake.
+-- Above the darkness: a faint dashed ring on lairs you can walk into.
 function view.drawRing(st, t)
   love.graphics.setLineWidth(1.5)
   for _, l in ipairs(st.list) do
-    if lit(l) then
-      local awake = l.state == "awake"
-      colors.set("P", awake and 0.6 or 0.3)
-      local spin = t * (awake and 0.8 or 0.2)
+    if l.state == "open" then
+      colors.set("P", 0.3)
+      local spin = t * 0.2
       for k = 0, 31 do
         local a = spin + k / 32 * TAU
         love.graphics.arc("line", "open", l.x, l.y, L.radius, a, a + TAU / 32 * 0.5, 2)
