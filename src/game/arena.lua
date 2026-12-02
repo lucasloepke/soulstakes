@@ -77,7 +77,26 @@ function arena.layout(rng)
     end)
     if x then slots[#slots + 1] = { x = x, y = y } end
   end
-  return { slots = slots }
+  return { slots = slots, lairs = arena.lairSpots(rng, slots) }
+end
+
+-- Where the lairs sit: far from the start, the slot machines and each other. Retries the whole set if the
+-- first lair leaves no room for the next.
+function arena.lairSpots(rng, slots)
+  local L, st = cfg.lairs, cfg.start
+  for _ = 1, 50 do
+    local lairs = {}
+    for _ = 1, L.count do
+      local x, y = sample(rng, L.wallMargin, function(x, y)
+        return (x - st.x) ^ 2 + (y - st.y) ^ 2 >= L.startClear ^ 2 and far(x, y, slots, L.slotGap)
+          and far(x, y, lairs, L.gap) and clearOfLandmarks(x, y, L.radius)
+      end)
+      if not x then break end
+      lairs[#lairs + 1] = { x = x, y = y }
+    end
+    if #lairs == L.count then return lairs end
+  end
+  error("no room for the lairs")
 end
 
 return arena

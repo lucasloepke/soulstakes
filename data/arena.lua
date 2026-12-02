@@ -70,4 +70,11 @@ return {
     },
   },
   slots = { count = 3, gap = 700, startClear = 380, wallMargin = 80 },
+
+  -- Lairs: a sleeping guardian in a ring of candles. Sealed until opens[i] seconds; walk in to wake it; it stays
+  -- within `leash` of the centre and sleeps again after `sleepAfter` s straight with you outside the ring.
+  lairs = { count = 2, opens = { 90, 180 }, radius = 90, leash = 60, sleepAfter = 5,
+            startClear = 600, slotGap = 300, gap = 900, wallMargin = 140, candles = 8 },
+  -- A beaten guardian's chest: { level-ups, weight }; a level nothing can take pays `fallback` chips instead.
+  chest = { odds = { { 1, 60 }, { 3, 30 }, { 5, 10 } }, radius = 12, fallback = { color = "blue", n = 2 } },
 }

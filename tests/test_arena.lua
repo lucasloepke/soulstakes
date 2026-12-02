@@ -90,4 +90,18 @@ return {
     m.pool:each(function(e) n = n + 1 end)
     T.ok(n >= 1)
   end,
+  layout_places_two_lairs = function()
+    local L, rng = cfg.lairs, seededRng(11)
+    for _ = 1, 200 do
+      local lay = arena.layout(rng)
+      T.eq(#lay.lairs, 2)
+      for i, l in ipairs(lay.lairs) do
+        T.ok(arena.inside(l.x, l.y, L.wallMargin), "lair inside")
+        T.ok(dist(l.x, l.y, cfg.start.x, cfg.start.y) >= L.startClear, "clear of start")
+        for _, s in ipairs(lay.slots) do T.ok(dist(l.x, l.y, s.x, s.y) >= L.slotGap, "clear of slots") end
+        for j, o in ipairs(lay.lairs) do if j ~= i then T.ok(dist(l.x, l.y, o.x, o.y) >= L.gap, "lairs apart") end end
+        for _, lm in ipairs(cfg.landmarks) do T.ok(dist(l.x, l.y, lm.x, lm.y) >= lm.r + L.radius, "clear of landmarks") end
+      end
+    end
+  end,
 }
