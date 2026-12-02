@@ -109,7 +109,7 @@ function casino:draw()
   love.graphics.circle("fill", wx + ww / 2, wy + wh / 2 + 4, 30)
   love.graphics.setColor(1, 1, 1, 1)
   local bob = math.floor(math.sin(t * 1.5) * 2 + 0.5)
-  sprites.draw(self.blinkT < 0 and "devil_blink" or "devil", wx + ww / 2, wy + wh - 18 + bob)
+  sprites.draw(self.blinkT < 0 and "devil_small_blink" or "devil_small", wx + ww / 2, wy + wh - 22 + bob)
   colors.set("k"); love.graphics.rectangle("fill", wx, wy + wh - 6, ww, 6) -- sill
   love.graphics.setFont(Game.fonts.small)
   colors.set("y", 0.8); love.graphics.printf("HIGH ROLLERS", wx - 20, wy + wh + 6, ww + 40, "center")

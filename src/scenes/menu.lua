@@ -44,6 +44,66 @@ function menu:action(a) if self.grace:ready() then self.list:action(a) end end
 function menu:mousemoved(x, y) self.list:hover(x, y) end
 function menu:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
 
+-- The devil rising behind the title: head, shoulders, and two huge arms reaching out toward you
+-- (his left hand hovers over the hero). Dark silhouette with a red rim where the fire lights it.
+local function bez(p0, p1, p2, t)
+  local a = 1 - t
+  return a * a * p0[1] + 2 * a * t * p1[1] + t * t * p2[1], a * a * p0[2] + 2 * a * t * p1[2] + t * t * p2[2]
+end
+
+local function limb(p0, p1, p2, r0, r1, fill, rim)
+  for i = 0, 40 do -- rim pass first, nudged down: the fire lights the underside
+    local t = i / 40
+    local x, y = bez(p0, p1, p2, t)
+    colors.set(rim); love.graphics.circle("fill", x, y + 2, r0 + (r1 - r0) * t)
+  end
+  for i = 0, 40 do
+    local t = i / 40
+    local x, y = bez(p0, p1, p2, t)
+    colors.set(fill); love.graphics.circle("fill", x, y, r0 + (r1 - r0) * t)
+  end
+end
+
+local function hand(x, y, side, scale, t)
+  colors.set("r"); love.graphics.circle("fill", x, y + 2, 12 * scale)
+  colors.set("d"); love.graphics.circle("fill", x, y, 12 * scale)
+  for f = 1, 4 do -- fingers splay toward the viewer, flexing slowly; bone claws at the tips
+    local a = math.rad(55 + (f - 1) * 22 + 6 * math.sin(t * 2.2 + f)) * side + (side < 0 and math.pi or 0)
+    local len = (20 + ((f == 2 or f == 3) and 4 or 0)) * scale
+    local mx, my = x + math.cos(a) * len * 0.55, y + math.sin(a) * len * 0.55 + 6 * scale
+    local tx, ty = x + math.cos(a) * len, y + math.sin(a) * len + 10 * scale
+    love.graphics.setLineWidth(6 * scale)
+    colors.set("r"); love.graphics.line(x, y + 2, mx, my + 2, tx, ty + 2)
+    colors.set("d"); love.graphics.line(x, y, mx, my, tx, ty)
+    colors.set("G"); love.graphics.polygon("fill", tx - 2 * scale, ty, tx + 2 * scale, ty, tx + math.cos(a) * 6 * scale, ty + 7 * scale)
+  end
+  love.graphics.setLineWidth(1)
+end
+
+function menu:drawDevil()
+  local t = self.t
+  local reach = 0.5 + 0.5 * math.sin(t * 0.7) -- the arms slowly reach in and draw back
+  -- torso and shoulders (mostly hidden behind the title and buttons)
+  colors.set("d")
+  love.graphics.polygon("fill", 290, 96, 350, 96, 372, 118, 268, 118)                -- neck
+  love.graphics.polygon("fill", 250, 112, 390, 112, 430, 230, 210, 230)              -- chest
+  for _, sx in ipairs({ 200, 440 }) do                                               -- shoulders
+    colors.set("r", 0.6); love.graphics.circle("fill", sx, 134, 38)
+    colors.set("d"); love.graphics.circle("fill", sx, 131, 38)
+  end
+  love.graphics.polygon("fill", 200, 100, 440, 100, 440, 170, 200, 170)
+  -- arms: shoulder -> elbow -> hand, hands come closer (bigger, lower) as they reach
+  local lx, ly = 160 + 16 * reach, 206 + 14 * reach
+  local rx, ry = 480 - 16 * reach, 206 + 14 * reach
+  limb({ 182, 138 }, { 88, 160 }, { lx, ly }, 20, 10, "d", "r")
+  limb({ 458, 138 }, { 552, 160 }, { rx, ry }, 20, 10, "d", "r")
+  hand(lx, ly, -1, 1 + 0.2 * reach, t)
+  hand(rx, ry, 1, 1 + 0.2 * reach, t)
+  -- the head on top, eyes smouldering
+  require("src.scenes.intro").drawDevil(1, 10, t, 320, 38 + math.sin(t * 0.7) * 2, 2) -- looming: horns run off the top
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
 function menu:drawButtons()
   local font = Game.fonts.normal
   love.graphics.setFont(font)
@@ -70,8 +130,7 @@ end
 
 function menu:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
-  -- the devil, faint in the dark behind the title
-  require("src.scenes.intro").drawDevil(0.35, 10, self.t, 320, 58, 3)
+  self:drawDevil()
   hellfire.draw(70, 0.75)
   -- title
   local font = Game.fonts.huge or Game.fonts.big
