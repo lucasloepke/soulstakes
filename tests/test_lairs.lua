@@ -70,7 +70,7 @@ return {
     lairs.beat(st, st.list[1], s.x, s.y)
     T.eq(lairs.takeChest(st, s.x + 100, s.y), nil)
     T.eq(lairs.takeChest(st, s.x + cfg.chest.radius + 6, s.y), st.list[1])
-    T.eq(st.list[1].chest, nil)
+    T.eq(st.list[1].chest, nil); T.eq(st.list[1].chestTaken.x, s.x)
     T.eq(lairs.takeChest(st, s.x, s.y), nil)
   end,
   leash_clamps = function()

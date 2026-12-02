@@ -37,12 +37,12 @@ function lairs.beat(st, l, x, y)
   l.state, l.outT, l.chest = "beaten", 0, { x = x, y = y }
 end
 
--- The chest the player is standing on, if any; it is taken (cleared) and its lair returned.
+-- The chest the player is standing on, if any; it is taken (moved to l.chestTaken) and its lair returned.
 function lairs.takeChest(st, px, py)
   local reach = C.radius + 8
   for _, l in ipairs(st.list) do
     local c = l.chest
-    if c and (px - c.x) ^ 2 + (py - c.y) ^ 2 <= reach * reach then l.chest = nil; return l end
+    if c and (px - c.x) ^ 2 + (py - c.y) ^ 2 <= reach * reach then l.chest, l.chestTaken = nil, c; return l end
   end
 end
 

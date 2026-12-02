@@ -42,6 +42,8 @@ local arrows = require("src.run.arrows")
 local lairs = require("src.game.lairs")
 local lair_view = require("src.run.lair_view")
 local guardianDefs = require("data.lairs")
+local chest = require("src.game.chest")
+local chest_screen = require("src.run.chest_screen")
 
 local run = {}
 
@@ -82,7 +84,7 @@ function run:enter()
   self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
-  self.owed, self.picking = 0, nil
+  self.owed, self.picking, self.chestScreen, self.chestAt = 0, nil, nil, nil
   self.pauseMenu = pause.new(self)
   self.hitSoundT = 0
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
@@ -99,11 +101,12 @@ function run:enter()
   if ds.at and ds.at.place == "slot" then self.player.x, self.player.y = self.machines[1].x, self.machines[1].y + 20 end
   if ds.at and ds.at.place == "vault" then self.vaults.schedule[1] = 1 end
   if ds.at and (ds.at.place == "lair" or ds.at.place == "lairfight" or ds.at.place == "lairchest") then
-    -- next to lair 1 (or in it) and open at 0:01, or already beaten with its chest waiting
+    -- next to lair 1 (or in it) and open at 0:01, or on its chest (already beaten)
     local l = self.lairs.list[1]
     l.opensAt = 1
     if ds.at.place == "lairchest" then lairs.beat(self.lairs, l, l.x, l.y) end
-    self.player.x, self.player.y = l.x, l.y + (ds.at.place == "lairfight" and 50 or arenaCfg.lairs.radius + 40)
+    local dy = ({ lair = arenaCfg.lairs.radius + 40, lairfight = 50, lairchest = 4 })[ds.at.place]
+    self.player.x, self.player.y = l.x, l.y + dy
   end
   if ds.haul then self.haul = ds.haul end
   bus.music("run")
@@ -299,6 +302,26 @@ function run:guardianDown(e)
   end
 end
 
+-- A guardian's chest: the level-ups are rolled and applied now; the screen reveals them.
+function run:openChest(l)
+  local c = l.chestTaken
+  self.chestAt = { x = c.x, y = c.y }
+  self.chestScreen = chest_screen.new(chest.open(self.deal, self.rng))
+  bus.play("slot_pull"); juice.shake(2, 0.2)
+end
+
+function run:closeChest()
+  local r = self.chestScreen.result
+  self.chestScreen = nil
+  self:recompute(); hud.slotFlash()
+  local fb, at = arenaCfg.chest.fallback, self.chestAt
+  for _ = 1, r.fallback * fb.n do
+    local a, d = self.rng() * math.pi * 2, 8 + self.rng() * 24
+    self.chips:drop(at.x + math.cos(a) * d, at.y + math.sin(a) * d, fb.color, 1)
+  end
+  self.fx:burst(at.x, at.y, 24, { speedMin = 40, speedMax = 160, life = 0.7, drag = 2.5, colors = { "y", "P", "w" }, size = 2 }, self.rng)
+end
+
 -- Cursed slot machines: walk up, press confirm, pay from the haul.
 function run:updateMachines(dt)
   local p, reach = self.player, arenaCfg.cursed.reach
@@ -440,6 +463,12 @@ function run:update(dt)
   end
   if self.phase == "offer" then self.offer:update(dt) return end
   if self.picking then card_pick.update(self.picking, dt) return end
+  if self.chestScreen then -- the game waits, owed deals too
+    local ev = chest_screen.update(self.chestScreen, dt)
+    if ev == "stop" then bus.play("slot_stop", { pitch = 1 + chest_screen.shown(self.chestScreen) * 0.06 })
+    elseif ev == "done" then bus.play("slot_win") end
+    return
+  end
   if self.owed > 0 and not self.levelup.active and self.phase ~= "victory" then self.levelup:start() end
   local scale, events = self.levelup:update(dt)
   for _, e in ipairs(events) do
@@ -455,6 +484,10 @@ function run:update(dt)
   local camX, camY = arena.camera(p.x, p.y)
   bspawn.update(self.breakSpawn, self.breakables, dt, p.x, p.y, camX, camY, self.rng, self:breakableAvoid())
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
+  do
+    local lair = lairs.takeChest(self.lairs, p.x, p.y)
+    if lair then self:openChest(lair) return end
+  end
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
   self.vacuumT = math.max(0, self.vacuumT - dt)
   self:updateMachines(dt)
@@ -516,6 +549,10 @@ function run:action(a)
   if self.phase == "spin" then roulette_spin.action(self.spin, a) return end
   if self.phase == "offer" then self.offer:action(a) return end
   if self.picking then card_pick.action(self.picking, a) return end
+  if self.chestScreen then
+    if chest_screen.action(self.chestScreen, a) == "closed" then bus.play("ui_press"); self:closeChest() end
+    return
+  end
   if a == "confirm" and self.nearMachine and (self.phase == "fight" or self.phase == "boss") then self:pullMachine(self.nearMachine) end
 end
 
@@ -527,7 +564,8 @@ function run:mousepressed(x, y, b)
   if self.paused then self.pauseMenu.list:click(x, y)
   elseif self.phase == "spin" then roulette_spin.action(self.spin, "confirm")
   elseif self.offer then self.offer:click(x, y)
-  elseif self.picking then card_pick.click(self.picking, x, y) end
+  elseif self.picking then card_pick.click(self.picking, x, y)
+  elseif self.chestScreen then self:action("confirm") end
 end
 
 -- Light sources this frame (world coordinates).
@@ -611,6 +649,7 @@ function run:draw()
   if self.spin then roulette_spin.draw(self.spin) end
   if self.offer then self.offer:draw() end
   if self.picking then card_pick.draw(self.picking) end
+  if self.chestScreen then chest_screen.draw(self.chestScreen) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
   if self.paused then pause.draw(self.pauseMenu) end
 end
