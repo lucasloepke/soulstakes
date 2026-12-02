@@ -1,11 +1,19 @@
--- The chest overlay: a counter spins and lands on the number of level-ups, then each one appears in turn.
--- Confirm skips to the end, then closes. Pure except draw(): timing and input are unit-tested.
+-- The chest overlay, played like a slot machine: the chest rattles and bursts open, a reel of 1 / 3 / 5 chips
+-- spins and slows to a stop on the result (bigger wins get a bigger celebration), then each level-up appears.
+-- Confirm skips to the landing, then to the end, then closes. Pure except draw(): timing and input are unit-tested.
 local colors = require("src.ui.colors")
 local chest_screen = {}
 
-local SPIN, LINE = 1.0, 0.25          -- counter spin, then one line every LINE seconds after it lands
-local COUNTS = { 1, 3, 5 }
-local PW = 300
+local RATTLE, SPIN = 0.7, 2.4                 -- the chest shakes, then the reel spins this long
+local LOOPS = 6                               -- full turns of the strip before the result
+local STRIP = { 1, 3, 5 }
+local CELEBRATE = { [1] = 0.45, [3] = 0.8, [5] = 1.5 } -- after the landing, before the first line
+local LINE = 0.3                              -- between lines
+local RATTLE_EVERY = 0.11
+local LAND_T = RATTLE + SPIN
+chest_screen.RATTLE, chest_screen.LAND_T = RATTLE, LAND_T
+
+local function stripIndex(count) for i, c in ipairs(STRIP) do if c == count then return i - 1 end end return 0 end
 
 -- result: chest.open(...) -> { count, lines = { {title, icon, level} }, fallback }
 function chest_screen.new(result)
@@ -14,72 +22,214 @@ function chest_screen.new(result)
   if result.fallback > 0 then
     rows[#rows + 1] = { title = "Chips", icon = "chip_blue", level = "+" .. result.fallback * 2, chips = true }
   end
-  return { t = 0, result = result, rows = rows, stopped = false, seen = 0, doneSent = false }
+  return { t = 0, result = result, rows = rows, final = LOOPS * #STRIP + stripIndex(result.count),
+    tick = 0, rattles = 0, opened = false, landed = false, seen = 0, doneSent = false }
 end
 
-local function endT(s) return SPIN + #s.rows * LINE end
+local function celebrate(s) return CELEBRATE[s.result.count] or 0.5 end
+local function firstLineT(s) return LAND_T + celebrate(s) end
+local function endT(s) return firstLineT(s) + math.max(0, #s.rows - 1) * LINE + 0.2 end
+
+-- How far the reel has turned, in symbols (0 .. final), easing out so the last few crawl past.
+function chest_screen.reelPos(s)
+  if s.landed then return s.final end
+  local k = math.max(0, math.min(1, (s.t - RATTLE) / SPIN))
+  return (1 - (1 - k) ^ 3) * s.final
+end
+function chest_screen.symbolAt(n) return STRIP[math.floor(n) % #STRIP + 1] end
+function chest_screen.reelSymbol(s) return chest_screen.symbolAt(chest_screen.reelPos(s) + 1e-9) end
+-- 0 .. 1 through the spin (for the ticks' pitch).
+function chest_screen.spinProgress(s) return math.max(0, math.min(1, (s.t - RATTLE) / SPIN)) end
+
 function chest_screen.finished(s) return s.t >= endT(s) end
-
 function chest_screen.shown(s)
-  if s.t < SPIN then return 0 end
-  return math.min(#s.rows, math.floor((s.t - SPIN) / LINE + 1e-9)) -- the first line follows the counter by LINE
+  if not s.landed or s.t < firstLineT(s) then return 0 end
+  return math.min(#s.rows, math.floor((s.t - firstLineT(s)) / LINE + 1e-9) + 1)
 end
 
--- Advances the reveal. Returns "stop" when the counter lands or a line appears, "done" once at the end.
+-- Advances the show. Returns at most one event: "rattle" (the chest shakes), "open" (it bursts open), "tick"
+-- (a symbol passes the payline), "land" (the reel stops on the result), "line" (a level-up appears), "done".
 function chest_screen.update(s, dt)
   s.t = s.t + dt
-  if not s.stopped and s.t >= SPIN then s.stopped = true; s.seen = chest_screen.shown(s); return "stop" end
+  if not s.landed then
+    if s.t >= LAND_T then s.landed = true; return "land" end
+    if s.t < RATTLE then
+      local n = math.floor(s.t / RATTLE_EVERY)
+      if n > s.rattles then s.rattles = n; return "rattle" end
+      return nil
+    end
+    if not s.opened then s.opened = true; return "open" end
+    local n = math.floor(chest_screen.reelPos(s))
+    if n > s.tick then s.tick = n; return "tick" end
+    return nil
+  end
   local n = chest_screen.shown(s)
-  if n > s.seen then s.seen = n; return "stop" end
+  if n > s.seen then s.seen = n; return "line" end
   if not s.doneSent and chest_screen.finished(s) then s.doneSent = true; return "done" end
 end
 
 function chest_screen.action(s, a)
   if a ~= "confirm" then return nil end
+  if not s.landed then -- skip the spin: the next update lands
+    s.t, s.opened = math.max(s.t, LAND_T - 1e-6), true
+    return nil
+  end
   if not chest_screen.finished(s) then
-    s.t, s.stopped, s.seen = endT(s), true, #s.rows
+    s.t, s.seen, s.doneSent = endT(s), #s.rows, true
     return nil
   end
   return "closed"
 end
 
+-- Drawing ---------------------------------------------------------------------------------------------------
+
+local CHIP_COLOR = { [1] = "G", [3] = "b", [5] = "R" }
+local PW = 300
+local RW, RH = 66, 56          -- the reel window
+
+local function drawChip(n, x, y, a)
+  local c = CHIP_COLOR[n]
+  colors.set("k", a); love.graphics.circle("fill", x, y + 2, 21)
+  colors.set(c, a); love.graphics.circle("fill", x, y, 20)
+  colors.set("w", a) -- edge dashes, like a casino chip
+  for i = 0, 7 do
+    local ang = i / 8 * math.pi * 2
+    love.graphics.arc("fill", x, y, 20, ang - 0.13, ang + 0.13)
+  end
+  colors.set(c, a); love.graphics.circle("fill", x, y, 15)
+  colors.set("w", a * 0.9); love.graphics.circle("line", x, y, 15)
+  love.graphics.setFont(Game.fonts.big)
+  colors.set("k", a); love.graphics.printf(tostring(n), x - 20 + 1, y - 13 + 1, 40, "center")
+  colors.set("w", a); love.graphics.printf(tostring(n), x - 20, y - 13, 40, "center")
+end
+
+local function drawRays(cx, cy, t, n, len, color, a)
+  for i = 0, n - 1 do
+    local ang = t * 0.8 + i / n * math.pi * 2
+    colors.set(color, a)
+    love.graphics.polygon("fill", cx, cy, cx + math.cos(ang - 0.09) * len, cy + math.sin(ang - 0.09) * len,
+      cx + math.cos(ang + 0.09) * len, cy + math.sin(ang + 0.09) * len)
+  end
+end
+
+-- Chips thrown out of the reel when it lands on 3 or 5 (a fixed pattern per chip, so it needs no state).
+local function drawBurst(s, cx, cy, sprites)
+  local count = s.result.count
+  if count < 3 or not s.landed then return end
+  local age = s.t - LAND_T
+  if age > 1.6 then return end
+  local n = count == 5 and 28 or 12
+  for i = 1, n do
+    local ang = (i * 2.399) % (math.pi * 2)
+    local sp = 80 + (i * 37) % 90
+    local x = cx + math.cos(ang) * sp * age
+    local y = cy + math.sin(ang) * sp * age - 120 * age + 160 * age * age
+    local a = math.max(0, 1 - age / 1.6)
+    love.graphics.setColor(1, 1, 1, a)
+    sprites.draw(count == 5 and (i % 3 == 0 and "chip_gold" or "chip_red") or "chip_blue", x, y, { alpha = a })
+  end
+end
+
 function chest_screen.draw(s)
   local button = require("src.ui.button")
   local sprites = require("src.gfx.sprites")
-  colors.set("k", 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360)
-  local PH = math.max(150, 128 + #s.rows * 18) -- the panel fits the lines
-  local PX, PY = 320 - PW / 2, 180 - PH / 2 + 4
-  local pop = math.min(1, s.t / 0.15)
+  local count, t = s.result.count, s.t
+  local jackpot = s.landed and count == 5
+  local PH = 186 + #s.rows * 17
+  local PX, PY = 320 - PW / 2, math.floor(180 - PH / 2)
+  local cx, cy = 320, PY + 86 -- reel centre
+
+  colors.set("k", 0.6); love.graphics.rectangle("fill", 0, 0, 640, 360)
+  local pop = math.min(1, t / 0.15)
   button.panel(PX, PY + (1 - pop) * 12, PW, PH, pop)
+
+  -- title: CHEST, or JACKPOT on a 5
   love.graphics.setFont(Game.fonts.big)
-  colors.set("k", pop); love.graphics.printf("CHEST", PX + 1, PY + 19, PW, "center")
-  colors.set("y", pop); love.graphics.printf("CHEST", PX, PY + 18, PW, "center")
-  -- the counter: 1 · 3 · 5, the landed number lit
-  love.graphics.setFont(Game.fonts.normal)
-  local lit = s.stopped and s.result.count or COUNTS[math.floor(s.t * 14) % 3 + 1]
-  for i, c in ipairs(COUNTS) do
-    local x = 320 + (i - 2) * 40
-    local on = c == lit
-    colors.set(on and "y" or "g", on and 1 or 0.6)
-    love.graphics.printf(tostring(c), x - 20, PY + 46, 40, "center")
-    if on and s.stopped then love.graphics.rectangle("line", x - 11.5, PY + 44.5, 23, 19) end
+  local title = jackpot and "JACKPOT" or "CHEST"
+  local tc = jackpot and (math.floor(t * 8) % 2 == 0 and "y" or "R") or "y"
+  colors.set("k", pop); love.graphics.printf(title, PX + 1, PY + 17, PW, "center")
+  colors.set(tc, pop); love.graphics.printf(title, PX, PY + 16, PW, "center")
+
+  if t < RATTLE then
+    -- the chest shakes harder and harder, glowing
+    local k = t / RATTLE
+    colors.set("y", 0.12 + 0.25 * k); love.graphics.circle("fill", cx, cy, 18 + 14 * k)
+    love.graphics.setColor(1, 1, 1, 1)
+    local shake = math.sin(t * 70) * (0.5 + 3 * k)
+    sprites.draw("arena_chest", cx + shake, cy + math.abs(math.sin(t * 35)) * -2 * k, { sx = 3 })
+  else
+    -- lights behind the reel once it lands (wider and gold-red for a 5)
+    if s.landed and count >= 3 then
+      love.graphics.setScissor(PX + 10, PY + 10, PW - 20, PH - 20)
+      drawRays(cx, cy, t, jackpot and 16 or 10, jackpot and 170 or 100, jackpot and "y" or "B", jackpot and 0.09 or 0.07)
+      love.graphics.setScissor()
+    end
+    -- marquee bulbs around the reel
+    local fx, fy, fw, fh = cx - RW / 2 - 10, cy - RH / 2 - 10, RW + 20, RH + 20
+    local speed = s.landed and (jackpot and 14 or 8) or (4 + 20 * (1 - chest_screen.spinProgress(s)))
+    local bulbs = {}
+    for i = 0, 5 do bulbs[#bulbs + 1] = { fx + i * fw / 5, fy } end
+    for i = 1, 3 do bulbs[#bulbs + 1] = { fx + fw, fy + i * fh / 4 } end
+    for i = 5, 0, -1 do bulbs[#bulbs + 1] = { fx + i * fw / 5, fy + fh } end
+    for i = 3, 1, -1 do bulbs[#bulbs + 1] = { fx, fy + i * fh / 4 } end
+    colors.set("n"); love.graphics.rectangle("fill", fx, fy, fw, fh, 4, 4)
+    for i, b in ipairs(bulbs) do
+      local on = (math.floor(t * speed) + i) % 2 == 0
+      if jackpot then on = math.floor(t * speed) % 2 == 0 end
+      colors.set(on and (jackpot and (i % 2 == 0 and "R" or "y") or "y") or "o", on and 1 or 0.35)
+      love.graphics.circle("fill", b[1], b[2], 2.5)
+    end
+    -- the reel window: two symbols scroll past the payline
+    local rx, ry = cx - RW / 2, cy - RH / 2
+    colors.set("w"); love.graphics.rectangle("fill", rx, ry, RW, RH)
+    love.graphics.setScissor(rx, ry, RW, RH)
+    local pos = chest_screen.reelPos(s)
+    local base = math.floor(pos)
+    local f = pos - base
+    local bounce = s.landed and math.max(0, 1 - (t - LAND_T) / 0.18) * 5 or 0
+    drawChip(chest_screen.symbolAt(base), cx, cy + f * RH + bounce, 1)
+    drawChip(chest_screen.symbolAt(base + 1), cx, cy + (f - 1) * RH + bounce, 1)
+    if not s.landed then drawChip(chest_screen.symbolAt(base - 1), cx, cy + (f + 1) * RH, 1) end
+    love.graphics.setScissor()
+    colors.set("k", 0.25); love.graphics.rectangle("fill", rx, ry, RW, 9); love.graphics.rectangle("fill", rx, ry + RH - 9, RW, 9)
+    colors.set("k"); love.graphics.rectangle("line", rx + 0.5, ry + 0.5, RW - 1, RH - 1)
+    -- payline arrows
+    colors.set("y")
+    love.graphics.polygon("fill", rx - 16, cy - 5, rx - 16, cy + 5, rx - 9, cy)
+    love.graphics.polygon("fill", rx + RW + 16, cy - 5, rx + RW + 16, cy + 5, rx + RW + 9, cy)
+    -- the burst of light as the chest opens
+    local flash = 1 - (t - RATTLE) / 0.2
+    if flash > 0 then colors.set("w", flash * 0.8); love.graphics.rectangle("fill", PX + 8, PY + 8, PW - 16, PH - 16) end
+    love.graphics.setScissor(PX + 10, PY + 10, PW - 20, PH - 20)
+    drawBurst(s, cx, cy, sprites)
+    love.graphics.setScissor()
   end
-  colors.set("G", 0.8); love.graphics.printf(s.stopped and (s.result.count == 1 and "LEVEL-UP" or "LEVEL-UPS") or "", PX, PY + 66, PW, "center")
+
+  -- what it paid
+  love.graphics.setFont(Game.fonts.normal)
+  if s.landed then
+    local k = math.min(1, (t - LAND_T) / 0.2)
+    local label = count .. (count == 1 and " LEVEL-UP" or " LEVEL-UPS")
+    local scale = 1 + (1 - k) * 0.4
+    colors.set(jackpot and "y" or "w", k)
+    love.graphics.printf(label, PX, PY + 128 - (scale - 1) * 8, PW, "center")
+  end
   -- the lines
   love.graphics.setFont(Game.fonts.small)
   local n = chest_screen.shown(s)
   for i = 1, n do
     local row = s.rows[i]
-    local y = PY + 84 + (i - 1) * 18
-    local k = math.min(1, (s.t - SPIN - i * LINE) / 0.15)
-    if chest_screen.finished(s) then k = 1 end
-    local dx = (1 - k) * 10
+    local y = PY + 152 + (i - 1) * 17
+    local k = chest_screen.finished(s) and 1 or math.min(1, (t - firstLineT(s) - (i - 1) * LINE) / 0.15)
+    local dx = (1 - k) * 12
     if row.icon then love.graphics.setColor(1, 1, 1, k); sprites.draw(row.icon, PX + 44 + dx, y + 6, { sx = 1, alpha = k }) end
     colors.set(row.chips and "B" or "w", k); love.graphics.print(row.title, PX + 58 + dx, y)
     colors.set(row.level == "NEW" and "V" or "y", k); love.graphics.printf(row.level, PX + 120 + dx, y, PW - 160, "right")
   end
   if chest_screen.finished(s) then
-    colors.set("y", 0.65 + 0.35 * math.sin(s.t * 5)); love.graphics.printf("ENTER  TAKE", PX, PY + PH - 30, PW, "center")
+    colors.set("y", 0.65 + 0.35 * math.sin(t * 5)); love.graphics.printf("ENTER  TAKE", PX, PY + PH - 28, PW, "center")
+  elseif not s.landed then
+    colors.set("G", 0.5); love.graphics.printf("ENTER  SKIP", PX, PY + PH - 28, PW, "center")
   end
   love.graphics.setColor(1, 1, 1, 1)
 end

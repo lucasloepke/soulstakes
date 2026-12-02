@@ -1,37 +1,65 @@
 local cs = require("src.run.chest_screen")
 
-local function result(n, fallback)
+local function result(count, n, fallback)
   local lines = {}
   for i = 1, n do lines[i] = { title = "Item " .. i, level = "Lv " .. i .. " > " .. (i + 1) } end
-  return { count = n + (fallback or 0), lines = lines, fallback = fallback or 0 }
+  return { count = count, lines = lines, fallback = fallback or 0 }
 end
 
+-- Runs the screen at 60 fps; returns every event with the time it came.
+local function play(s, secs)
+  local out = {}
+  for _ = 1, math.floor(secs * 60) do
+    local ev = cs.update(s, 1 / 60)
+    if ev then out[#out + 1] = { ev = ev, t = s.t } end
+  end
+  return out
+end
+local function only(evs, name) local o = {}; for _, e in ipairs(evs) do if e.ev == name then o[#o + 1] = e end end; return o end
+
 return {
-  lines_appear_in_order = function()
-    local s = cs.new(result(3))
-    T.eq(cs.shown(s), 0)
-    local events = {}
-    for _ = 1, 100 do
-      local before = cs.shown(s)
-      local ev = cs.update(s, 0.02)
-      T.ok(cs.shown(s) >= before, "lines never disappear")
-      if ev then events[#events + 1] = ev end
+  reel_lands_on_the_result = function()
+    for _, c in ipairs({ 1, 3, 5 }) do
+      local s = cs.new(result(c, c))
+      play(s, 10)
+      T.eq(cs.reelSymbol(s), c, "landed on " .. c)
     end
-    T.eq(cs.shown(s), 3)
-    T.eq(events[1], "stop"); T.eq(events[#events], "done")
-    T.eq(#events, 5) -- the counter stops, three lines, done
   end,
-  fallback_counts_as_a_line = function()
-    local s = cs.new(result(1, 2))
-    for _ = 1, 200 do cs.update(s, 0.02) end
-    T.eq(cs.shown(s), 2); T.ok(cs.finished(s))
+  ticks_slow_down_before_landing = function()
+    local s = cs.new(result(3, 3))
+    local ticks = only(play(s, 10), "tick")
+    T.ok(#ticks >= 15, "ticks " .. #ticks)
+    local first = ticks[2].t - ticks[1].t
+    local last = ticks[#ticks].t - ticks[#ticks - 1].t
+    T.ok(last > first * 3, ("first gap %.3f, last %.3f"):format(first, last))
   end,
-  confirm_skips_then_closes = function()
-    local s = cs.new(result(5))
-    cs.update(s, 0.3)
+  events_in_order = function()
+    local s = cs.new(result(5, 4, 1))
+    local evs = play(s, 12)
+    local lands, lines = only(evs, "land"), only(evs, "line")
+    T.eq(#lands, 1); T.eq(#lines, 5); T.eq(evs[#evs].ev, "done")
+    T.ok(only(evs, "tick")[1].t < lands[1].t)
+    T.ok(lands[1].t < lines[1].t)
+    for i = 2, #lines do T.ok(lines[i].t > lines[i - 1].t) end
+    T.eq(cs.shown(s), 5); T.ok(cs.finished(s))
+  end,
+  confirm_skips_to_the_landing_then_lines_then_closes = function()
+    local s = cs.new(result(3, 3))
+    cs.update(s, 0.1)
     T.eq(cs.action(s, "confirm"), nil)
-    T.ok(cs.finished(s)); T.eq(cs.shown(s), 5)
+    T.eq(cs.update(s, 1 / 60), "land") -- a skip still lands with a bang
+    T.eq(cs.reelSymbol(s), 3)
+    T.eq(cs.action(s, "confirm"), nil)
+    T.ok(cs.finished(s)); T.eq(cs.shown(s), 3)
     T.eq(cs.action(s, "left"), nil)
     T.eq(cs.action(s, "confirm"), "closed")
+  end,
+  bigger_wins_celebrate_longer = function()
+    local function firstLine(c)
+      local s = cs.new(result(c, c))
+      local evs = play(s, 12)
+      return only(evs, "line")[1].t - only(evs, "land")[1].t
+    end
+    T.ok(firstLine(5) > firstLine(3)); T.ok(firstLine(3) > firstLine(1))
   end,
 }

@@ -303,6 +303,22 @@ function run:openChest(l)
   bus.play("slot_pull"); juice.shake(2, 0.2)
 end
 
+-- Sounds and shakes for the chest's slot-machine show.
+function run:chestEvent(ev)
+  local cs = self.chestScreen
+  if not ev then return end
+  if ev == "rattle" then bus.play("roulette_tick", { pitch = 0.5 + cs.t })
+  elseif ev == "open" then bus.play("vault_open", { pitch = 1.2 }); juice.shake(2, 0.2)
+  elseif ev == "tick" then bus.play("roulette_tick", { pitch = 1.35 - 0.5 * chest_screen.spinProgress(cs) })
+  elseif ev == "land" then
+    local c = cs.result.count
+    bus.play("slot_stop")
+    if c == 5 then bus.play("plinko_jackpot"); bus.duck(1.4); juice.freeze(0.1); juice.shake(6, 0.6); self.flashT = 0.12
+    elseif c == 3 then bus.play("slot_win"); bus.duck(0.6); juice.shake(3, 0.3)
+    else bus.play("slot_win", { pitch = 0.8 }) end
+  elseif ev == "line" then bus.play("slot_stop", { pitch = 1 + chest_screen.shown(cs) * 0.08 }) end
+end
+
 function run:closeChest()
   local r = self.chestScreen.result
   self.chestScreen = nil
@@ -457,9 +473,7 @@ function run:update(dt)
   if self.phase == "offer" then self.offer:update(dt) return end
   if self.picking then card_pick.update(self.picking, dt) return end
   if self.chestScreen then -- the game waits, owed deals too
-    local ev = chest_screen.update(self.chestScreen, dt)
-    if ev == "stop" then bus.play("slot_stop", { pitch = 1 + chest_screen.shown(self.chestScreen) * 0.06 })
-    elseif ev == "done" then bus.play("slot_win") end
+    self:chestEvent(chest_screen.update(self.chestScreen, dt))
     return
   end
   if self.owed > 0 and not self.levelup.active and self.phase ~= "victory" then self.levelup:start() end
