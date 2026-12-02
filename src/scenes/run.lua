@@ -47,6 +47,7 @@ function run:enter()
   self.hitSoundT = 0
   bus.music("run")
   require("src.ui.chip_counter").reset("haul", 0)
+  require("src.ui.chip_counter").setSilent("haul", true)
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
     local kinds = {}

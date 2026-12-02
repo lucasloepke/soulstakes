@@ -26,6 +26,12 @@ function audio.renderEffect(recipe)
     local offset = math.floor((layer.at or 0) * synth.RATE) + 1
     synth.mix(out, synth.render(layer), offset, 1)
   end
+  local peak = 0
+  for i = 1, #out do peak = math.max(peak, math.abs(out[i])) end
+  if peak > 0.95 then -- layered recipes sum past full scale: scale down instead of clipping
+    local k = 0.95 / peak
+    for i = 1, #out do out[i] = out[i] * k end
+  end
   return synth.clamp(out)
 end
 

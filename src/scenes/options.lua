@@ -11,6 +11,13 @@ function options.stepVolume(v, dir) return math.max(0, math.min(1, math.floor((v
 local ROWS = { "music", "sfx", "fullscreen", "back" }
 local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", back = "Back" }
 local X, Y, W, H = 170, 110, 300, 30
+options.BAR_X = X + 150 -- volume bar: 10 cells of 10 px
+
+-- Mouse x on a volume row: left half of the bar steps down, right half up, elsewhere only selects.
+function options.clickStep(x)
+  if x < options.BAR_X or x > options.BAR_X + 100 then return nil end
+  return x < options.BAR_X + 50 and -1 or 1
+end
 
 local function apply()
   Game.saveNow()
@@ -37,7 +44,10 @@ function options:action(a)
   elseif a == "left" then self:change(-1)
   elseif a == "right" then self:change(1)
   elseif a == "confirm" then
-    if ROWS[self.row] == "back" then bus.play("ui_back"); scene.switch("menu") else self:change(1) end
+    local key = ROWS[self.row]
+    if key == "back" then bus.play("ui_back"); scene.switch("menu")
+    elseif key == "fullscreen" then self:change(1)
+    else bus.play("ui_disabled") end -- volumes change with left / right
   end
 end
 
@@ -52,7 +62,13 @@ function options:mousepressed(x, y, b)
   if b ~= 1 then return end
   local i = rowAt(x, y); if not i then return end
   self.row = i
-  if ROWS[i] == "back" then self:action("confirm") else self:change(x < X + W * 0.6 and -1 or 1) end
+  local key = ROWS[i]
+  if key == "back" then self:action("confirm")
+  elseif key == "fullscreen" then self:change(1)
+  else
+    local dir = options.clickStep(x)
+    if dir then self:change(dir) end
+  end
 end
 
 function options:draw()

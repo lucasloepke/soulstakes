@@ -54,7 +54,7 @@ return {
     arp  = { wave = "square", duty = 0.25, vol = 0.07, attack = 0.001, decay = 0.05, sustain = 0.2, release = 0.03, gate = 0.5, pattern = runArp },
     lead = { wave = "square", duty = 0.5, vol = 0.11, attack = 0.01, decay = 0.08, sustain = 0.7, release = 0.08,
              vibrato = { rate = 6, depth = 0.006 }, pattern = lead },
-    kick = { wave = "triangle", vol = 0.6, pattern = "x . . . x . . . x . . . x . . .",
+    kick = { wave = "triangle", vol = 0.45, pattern = "x . . . x . . . x . . . x . . .",
              hits = { x = { freq = 140, slide = -1400, dur = 0.07, attack = 0.001, decay = 0.06, sustain = 0, release = 0.01 } } },
     snare = { wave = "noise", vol = 0.22, pattern = ". . . . x . . . . . . . x . . .",
               hits = { x = { freq = 4000, dur = 0.08, attack = 0.001, decay = 0.08, sustain = 0, release = 0.02 } } },

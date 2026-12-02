@@ -117,7 +117,8 @@ end
 
 function blackjack:action(a)
   if a == "back" then
-    if not self.hand or self.hand.phase == "settled" then bus.play("ui_back"); scene.switch(EXIT) end
+    if not self.hand or self.hand.phase == "settled" then bus.play("ui_back"); scene.switch(EXIT)
+    else bus.play("ui_disabled") end -- can't leave mid-hand
     return
   end
   if self.hand and self.hand.phase == "done" then return end -- dealer is revealing; no buttons
