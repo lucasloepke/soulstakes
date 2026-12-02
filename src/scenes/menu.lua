@@ -1,16 +1,22 @@
+-- Main menu: the title screen's hellfire keeps burning below, the devil watches faintly from the dark,
+-- and the hero stands at the edge of the fire. Buttons cascade in and slide when selected.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
-local backdrop = require("src.ui.backdrop")
 local grace = require("src.ui.grace")
 local colors = require("src.ui.colors")
 local sprites = require("src.gfx.sprites")
+local hellfire = require("src.fx.hellfire")
 
 local menu = {}
+local VERSION = "v0.4 prototype"
+local BX, BY, BW, SPACING = 250, 142, 160, 24
+local CASCADE, CASCADE_EACH = 0.25, 0.06
 
 function menu:enter()
   bus.music("menu")
+  hellfire.ensureLit()
   self.t = 0
   self.grace = grace.new(0.4) -- presses meant to skip the intro (or leave a screen) must not pick an item
   self.list = menu_list.new({
@@ -19,23 +25,70 @@ function menu:enter()
     { label = "Stats", onConfirm = function() scene.switch("stats") end },
     { label = "Options", onConfirm = function() scene.switch("options") end },
     { label = "Quit", onConfirm = function() love.event.quit() end },
-  }, { x = 240, y = 190, width = 160, spacing = 20 })
+  }, { x = BX, y = BY, width = BW, spacing = SPACING })
+  self.slide = {}
+  for i = 1, #self.list.items do self.slide[i] = 0 end
 end
 
-function menu:update(dt) self.t = self.t + dt; self.grace:update(dt); self.list:update(dt) end
+function menu:update(dt)
+  self.t = self.t + dt
+  self.grace:update(dt)
+  self.list:update(dt)
+  hellfire.update(dt)
+  for i = 1, #self.slide do -- the selected button eases 6 px to the right
+    local target = (i == self.list.selected) and 6 or 0
+    self.slide[i] = self.slide[i] + (target - self.slide[i]) * math.min(1, dt * 14)
+  end
+end
 function menu:action(a) if self.grace:ready() then self.list:action(a) end end
 function menu:mousemoved(x, y) self.list:hover(x, y) end
 function menu:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
 
-function menu:draw()
-  backdrop.draw(self.t)
-  love.graphics.setFont(Game.fonts.big)
-  colors.set("k"); love.graphics.printf("SOULSTAKES", 2, 72, 640, "center")
-  colors.set("y"); love.graphics.printf("SOULSTAKES", 0, 70, 640, "center")
+function menu:drawButtons()
+  local font = Game.fonts.normal
+  love.graphics.setFont(font)
+  for i, it in ipairs(self.list.items) do
+    local appear = math.max(0, math.min(1, (self.t - (i - 1) * CASCADE_EACH) / CASCADE))
+    local e = 1 - (1 - appear) ^ 3
+    local sel = i == self.list.selected
+    local pressed = sel and self.list.pressT
+    local x = BX + (1 - e) * 40 + self.slide[i] + (pressed and 1 or 0)
+    local y = BY + (i - 1) * SPACING + (pressed and 1 or 0)
+    local a = e
+    colors.set("k", 0.75 * a); love.graphics.rectangle("fill", x, y, BW, 18, 3, 3)
+    colors.set(sel and "y" or "d", a); love.graphics.rectangle("line", x + 0.5, y + 0.5, BW - 1, 17, 3, 3)
+    if sel then
+      colors.set("y", 0.15 * a); love.graphics.rectangle("fill", x + 1, y + 1, BW - 2, 16, 3, 3)
+      love.graphics.setColor(1, 1, 1, a)
+      sprites.draw("chip_grey", x - 10, y + 9, { alpha = a })
+    end
+    colors.set(sel and "y" or "G", a)
+    love.graphics.printf(it.label, x, y + 2, BW, "center")
+  end
   love.graphics.setColor(1, 1, 1, 1)
-  sprites.draw("player", 320, 150 + math.floor(math.sin(self.t * 2) * 1.5 + 0.5))
-  self.list:draw()
-  chip_counter.draw(632, 8, Game.save.chips)
+end
+
+function menu:draw()
+  colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
+  -- the devil, faint in the dark behind the title
+  require("src.scenes.intro").drawDevil(0.35, 10, self.t, 320, 58, 3)
+  hellfire.draw(70, 0.75)
+  -- title
+  local font = Game.fonts.huge or Game.fonts.big
+  love.graphics.setFont(font)
+  colors.set("k"); love.graphics.printf("SOULSTAKES", 3, 87, 640, "center")
+  colors.set("y"); love.graphics.printf("SOULSTAKES", 0, 84, 640, "center")
+  -- the hero at the edge of the fire, lit from below
+  local hx, hy = 150, 250 + math.floor(math.sin(self.t * 2) * 1.5 + 0.5)
+  love.graphics.setColor(0.88, 0.48, 0.18, 0.18 + 0.05 * math.sin(self.t * 7)); love.graphics.ellipse("fill", hx, hy + 22, 26, 6)
+  love.graphics.setColor(1, 1, 1, 1)
+  sprites.draw("player", hx, hy)
+  self:drawButtons()
+  -- footer
+  love.graphics.setFont(Game.fonts.small)
+  colors.set("G", 0.6); love.graphics.print(VERSION, 8, 348)
+  love.graphics.setColor(1, 1, 1, 1)
+  chip_counter.draw(632, 340, Game.save.chips)
 end
 
 return menu
