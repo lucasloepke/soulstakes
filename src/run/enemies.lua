@@ -44,6 +44,17 @@ function enemies.velocity(def, x, y, px, py, age)
   return vx, vy
 end
 
+-- A leashed enemy (a lair guardian, e.home = {x, y, r}) never leaves its circle.
+local function leash(e)
+  local h = e.home
+  local dx, dy = e.x - h.x, e.y - h.y
+  local d2 = dx * dx + dy * dy
+  if d2 > h.r * h.r then
+    local d = math.sqrt(d2)
+    e.x, e.y = h.x + dx / d * h.r, h.y + dy / d * h.r
+  end
+end
+
 local Manager = {}
 Manager.__index = Manager
 
@@ -64,6 +75,7 @@ function Manager:spawn(kind, x, y, hpMult)
   e.shootT = st.shoot and st.shoot.every * (0.5 + self.rng() * 0.5) or nil
   e.age = self.rng() * 10
   e.flash, e.kbx, e.kby, e.slowT = 0, 0, 0, 0
+  e.home, e.lair, e.maxHp, e.pat = nil, nil, nil, nil -- pooled tables: forget a guardian's past life
   return e
 end
 
@@ -92,7 +104,7 @@ function Manager:update(dt, t, player, onShoot)
     e.facing = (px < e.x) and -1 or 1
     local dx, dy = e.x - px, e.y - py
     if e.shootT and bullets.shooterReady(e, dt) and onShoot and dx * dx + dy * dy <= 300 * 300 then onShoot(e) end
-    if dx * dx + dy * dy > 500 * 500 then e.x, e.y = (self.place or spawner.position)(px, py, self.rng) end
+    if not e.home and dx * dx + dy * dy > 500 * 500 then e.x, e.y = (self.place or spawner.position)(px, py, self.rng) end
   end)
   -- rebuild hash, then light separation
   local hash = self.hash
@@ -114,6 +126,7 @@ function Manager:update(dt, t, player, onShoot)
         end
       end
     end
+    if e.home then leash(e) end
   end)
 end
 
@@ -134,10 +147,15 @@ function Manager:hit(e, damage, fromX, fromY)
   return false
 end
 
--- Removes every live enemy except `keep`, calling onEach(e) first (no kill credit, no chips).
+-- Removes one enemy (no kill credit, no chips).
+function Manager:remove(e) self.pool:release(e) end
+
+-- Removes every live enemy except `keep` (an enemy, or a function keep(e) -> bool), calling onEach(e) first
+-- (no kill credit, no chips).
 function Manager:clear(keep, onEach)
+  local spare = type(keep) == "function" and keep or function(e) return e == keep end
   self.pool:each(function(e)
-    if e ~= keep then
+    if not spare(e) then
       if onEach then onEach(e) end
       self.pool:release(e)
     end
