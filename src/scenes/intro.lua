@@ -120,7 +120,7 @@ function intro:draw()
   end
   hellfire.draw(0, 1)
   if self.eyesAt then -- once his eyes open, his hands reach out of the dark toward you, in front of the fire
-    require("src.fx.devil_hands").draw(self.t, self.t - self.eyesAt, 0.65)
+    require("src.fx.devil_hands").draw(self.t, self.t - self.eyesAt, 0.85)
   end
   local font = Game.fonts.huge or Game.fonts.big
   love.graphics.setFont(font)
