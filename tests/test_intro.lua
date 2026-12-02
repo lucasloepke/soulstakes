@@ -12,8 +12,6 @@ return {
     T.ok(fire and fire > letters[#letters].at, "fire comes after the last letter")
   end,
   test_intro_skip_once = function()
-    local oldGame = Game
-    Game = { fonts = {} }
     package.loaded["src.scenes.intro"] = nil
     local intro = require("src.scenes.intro")
     local switches = 0
@@ -21,18 +19,26 @@ return {
     scene.register("intro", intro)
     scene.switch("intro")
     intro:keypressed("space") -- too early: ignored
-    T.eq(switches, 0)
     intro:update(0.3)
     intro:keypressed("space"); intro:keypressed("return"); intro:mousepressed(10, 10, 1)
-    Game = oldGame
+    T.eq(switches, 0, "a short fade plays before the menu")
+    for i = 1, 60 do if scene.currentName() == "intro" then intro:update(1 / 60) end end
     T.eq(switches, 1)
   end,
-  intro_ends_on_its_own = function()
+  intro_waits_for_a_press = function()
+    package.loaded["src.scenes.intro"] = nil
     local intro = require("src.scenes.intro")
     local switched = false
     scene.register("menu", { enter = function() switched = true end })
     scene.register("intro", intro); scene.switch("intro")
-    for i = 1, 400 do if scene.currentName() == "intro" then intro:update(1 / 60) end end
-    T.ok(switched)
+    for i = 1, 60 * 30 do intro:update(1 / 60) end -- 30 seconds
+    T.eq(switched, false, "the title screen never advances by itself")
+    T.ok(intro:promptVisible(), "the press-any-button prompt is showing")
+  end,
+  prompt_hidden_at_first = function()
+    package.loaded["src.scenes.intro"] = nil
+    local intro = require("src.scenes.intro")
+    scene.register("intro", intro); scene.switch("intro")
+    intro:update(1.0); T.eq(intro:promptVisible(), false)
   end,
 }

@@ -1,4 +1,5 @@
--- Launch intro: SOULSTAKES slams down letter by letter, hellfire rises, the devil looks up. Any key skips.
+-- Title screen: SOULSTAKES slams down letter by letter, hellfire rises, the devil looks up,
+-- then it waits for the player: "PRESS ANY BUTTON". It never advances on its own.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local juice = require("src.ui.juice")
@@ -22,29 +23,37 @@ for _, e in ipairs({
   { at = 2.45, fire = true, sound = "intro_roar" },
   { at = 2.55, sound = "intro_sting" },
   { at = 3.2, eyes = true },
-  { at = 3.9, fade = true },
-  { at = 4.4, done = true },
+  { at = 3.6, prompt = true },
 }) do intro.timeline[#intro.timeline + 1] = e end
 
 function intro:enter()
   self.t, self.fired, self.left = 0, {}, false
   self.landed, self.dust = {}, {}
-  self.fireAt, self.eyesAt, self.fadeAt = nil, nil, nil
+  self.fireAt, self.eyesAt, self.promptAt, self.leaveT = nil, nil, nil, nil
   self.fire = fire.new(COLS, ROWS, HEAT, 1337)
   for x = 1, COLS do self.fire.heat[ROWS][x] = 0 end -- unlit until the roar
   self.fireStepT = 0
   self.embers = particles.new(120)
 end
 
+local LEAVE_FADE = 0.35
+
+function intro:promptVisible() return self.promptAt ~= nil and self.leaveT == nil end
+
+-- The player pressed something: fade to black, then the menu.
 function intro:finish()
-  if self.left then return end
-  self.left = true
-  scene.switch("menu")
+  if self.leaveT or self.left then return end
+  self.leaveT = 0
+  bus.play("ui_press")
 end
 
 function intro:update(dt)
   if self.left then return end
   self.t = self.t + dt
+  if self.leaveT then
+    self.leaveT = self.leaveT + dt
+    if self.leaveT >= LEAVE_FADE then self.left = true; scene.switch("menu") return end
+  end
   for i, e in ipairs(intro.timeline) do
     if not self.fired[i] and self.t >= e.at then
       self.fired[i] = true
@@ -54,8 +63,7 @@ function intro:update(dt)
         for x = 1, COLS do self.fire.heat[ROWS][x] = HEAT end -- ignite the base row
       end
       if e.eyes then self.eyesAt = e.at end
-      if e.fade then self.fadeAt = e.at end
-      if e.done then self:finish() return end
+      if e.prompt then self.promptAt = e.at end
     end
     if e.letter and not self.landed[e.index] and self.t >= e.at + FALL then
       self.landed[e.index] = self.t
@@ -140,11 +148,15 @@ function intro:draw()
     local x = letterX(font, d.index) + font:getWidth(WORD:sub(d.index, d.index)) / 2
     love.graphics.rectangle("fill", math.floor(x + d.x), math.floor(TITLE_Y + font:getHeight() + d.y), 2, 2)
   end
-  if self.t > 2.6 then
+  if self:promptVisible() then
+    local blink = 0.5 + 0.5 * math.sin((self.t - self.promptAt) * 4)
+    local fadeIn = math.min(1, (self.t - self.promptAt) * 2)
     love.graphics.setFont(Game.fonts.normal)
-    colors.set("G", math.min(1, (self.t - 2.6) * 2)); love.graphics.printf("The house always wins. So cheat.", 0, TITLE_Y + 70, 640, "center")
+    colors.set("k", 0.6 * fadeIn); love.graphics.rectangle("fill", 230, TITLE_Y + 70, 180, 20, 4, 4) -- readable over the fire
+    colors.set("k", fadeIn * (0.4 + 0.6 * blink)); love.graphics.printf("PRESS ANY BUTTON", 1, TITLE_Y + 76, 640, "center")
+    colors.set("w", fadeIn * (0.4 + 0.6 * blink)); love.graphics.printf("PRESS ANY BUTTON", 0, TITLE_Y + 75, 640, "center")
   end
-  if self.fadeAt then colors.set("k", math.min(1, (self.t - self.fadeAt) / 0.5)); love.graphics.rectangle("fill", 0, 0, 640, 360) end
+  if self.leaveT then colors.set("k", math.min(1, self.leaveT / LEAVE_FADE)); love.graphics.rectangle("fill", 0, 0, 640, 360) end
   love.graphics.setColor(1, 1, 1, 1)
 end
 
