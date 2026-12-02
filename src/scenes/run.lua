@@ -26,6 +26,8 @@ local boss_patterns = require("src.game.boss_patterns")
 local spawner = require("src.game.spawner")
 local wedges = require("data.roulette")
 local bossDef = require("data.boss")
+local arena = require("src.game.arena")
+local arenaCfg = require("data.arena")
 
 local run = {}
 
@@ -52,7 +54,9 @@ function run:enter()
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
+  self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
   self.enemies = enemies.newManager(self.rng)
+  self.enemies.place = arena.spawnPoint
   self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
@@ -73,7 +77,7 @@ function run:enter()
     local kinds = {}
     for id, k in pairs(require("data.enemies").kinds) do if not k.boss then kinds[#kinds + 1] = id end end
     table.sort(kinds)
-    for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], (self.rng() - 0.5) * 600, (self.rng() - 0.5) * 340, 1) end
+    for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], arenaCfg.start.x + (self.rng() - 0.5) * 600, arenaCfg.start.y + (self.rng() - 0.5) * 340, 1) end
   end
 end
 
@@ -156,7 +160,9 @@ function run:startBoss()
   self.bullets:clear()
   self.enemies.rate = function() return bossDef.trickle end
   self.enemies.pick = function(_, rng) return spawner.trickleKind(rng) end
-  local e = self.enemies:spawn(bossDef.kind, p.x, p.y - 150, 1)
+  local bx, by = arena.clamp(p.x, p.y - 150, 40)
+  if by > p.y - 60 then by = p.y + 150 end -- against the top wall he walks in from below
+  local e = self.enemies:spawn(bossDef.kind, bx, by, 1)
   e.maxHp = e.hp
   self.boss, self.bossPat = e, boss_patterns.new()
   self.bossPat.ringT, self.bossPat.fanT = 2.2, 3.0 -- a moment to see him before the first volley
@@ -227,6 +233,7 @@ function run:update(dt)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
+  p.x, p.y = arena.clamp(p.x, p.y, arenaCfg.playerMargin)
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
     bus.play("elite_shot")
@@ -294,7 +301,7 @@ end
 
 function run:draw()
   local p = self.player
-  local camX, camY = math.floor(p.x - 320 + 0.5), math.floor(p.y - 180 + 0.5)
+  local camX, camY = arena.camera(p.x, p.y)
   love.graphics.push()
   love.graphics.translate(-camX, -camY)
   -- floor
