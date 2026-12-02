@@ -123,7 +123,7 @@ function casino:draw()
     if it.gambler then
       love.graphics.setColor(0, 0, 0, 0.4)
       local hero = require("src.run.player")
-      love.graphics.ellipse("fill", math.floor(self.gx + 0.5), math.floor(self.gy + 0.5) + hero.FEET * hero.SHOW_SCALE, 11, 3)
+      love.graphics.ellipse("fill", math.floor(self.gx + 0.5), math.floor(self.gy + 0.5) + hero.feet(hero.SHOW_SCALE), 11, 3)
       love.graphics.setColor(1, 1, 1, 1)
       local walking = self.tweenT < TWEEN
       local hop = walking and -math.abs(math.sin(self.tweenT * 40)) * 2 or 0

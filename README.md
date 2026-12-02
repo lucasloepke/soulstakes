@@ -74,7 +74,7 @@ the boss in `data/boss.lua`; the lair guardians' patterns and drops in `data/lai
 ## Art
 
 - Any PNG in `assets/sprites/` is loaded under its file name, and replaces the placeholder sprite of
-  the same name (e.g. `imp.png`). The hero is `player.png`, 32x32 facing right, drawn at 1x in a run and 2x
+  the same name (e.g. `imp.png`). The hero is `player.png`, 32x32 facing right, drawn at 1.5x in a run and 2x
   in the casino and menu (`player.SCALE`, `SHOW_SCALE` in `src/run/player.lua`); a `player_left.png` would be used instead of the mirror. Placeholders still waiting for real art include `pit_boss`,
   `slots_cabinet`, the weapon icons (`icon_dice`, `icon_coin`, `icon_aura`), the reel symbols (`sym_*`) and relics (`relic_*`).
 - The UI kit (buttons, panel, ring, bar) comes from `assets/art/ui_sheet.png`; `python3 tools/split_ui.py`
