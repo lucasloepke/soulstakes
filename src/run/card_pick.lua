@@ -18,6 +18,14 @@ function card_pick.new(cards, onPick)
 end
 
 local function progress(cp, i) return math.max(0, math.min(1, (cp.t - (i - 1) * STAGGER) / APPEAR)) end
+local function faceUp(p) return p * 1.6 >= 0.5 or p >= 1 end -- the flip finishes before the card lands
+
+-- Where the picked card is while flying to the loadout slot (k: 0..1), and its scale.
+local function flyPos(cp, k)
+  local cx, cy = cardX(cp.selected) + CW / 2, CY + CH / 2
+  local e = k * k
+  return cx + (SLOT_X - cx) * e, cy + (SLOT_Y - cy) * e, 1 - 0.8 * e
+end
 function card_pick.landed(cp, i) return progress(cp, i) >= 1 end
 function card_pick.ready(cp)
   for i = 1, #cp.cards do if not card_pick.landed(cp, i) then return false end end
@@ -59,7 +67,7 @@ end
 function card_pick.update(cp, dt)
   cp.t = cp.t + dt
   for i = 1, #cp.cards do
-    if not cp.flipped[i] and progress(cp, i) >= 0.5 then
+    if not cp.flipped[i] and faceUp(progress(cp, i)) then
       cp.flipped[i] = true
       bus.play("card_flip", { pitch = 0.9 + i * 0.08 })
     end
@@ -76,36 +84,40 @@ function card_pick.update(cp, dt)
   cp.fx:update(dt)
   if cp.pickT and not cp.done then
     cp.pickT = cp.pickT + dt
+    local x, y = flyPos(cp, math.min(1, cp.pickT / FLY))
+    cp.fx:burst(x, y, 2, { speedMin = 5, speedMax = 30, life = 0.35, colors = { "y", "o" }, size = 2, trail = true }, math.random)
     if cp.pickT >= FLY then cp.done = true; cp.onPick(cp.cards[cp.selected]) end
   end
 end
 
 local function easeOutBack(p) local c = 1.7; return 1 + (c + 1) * (p - 1) ^ 3 + c * (p - 1) ^ 2 end
 
-local function drawFace(c, sel)
+local function drawFace(c, sel, a)
+  local function cs(name) colors.set(name, a) end
   local x, y = -CW / 2, -CH / 2
-  colors.set("w"); love.graphics.rectangle("fill", x, y, CW, CH, 4, 4)
-  colors.set(c.kind == "weapon" and "r" or (c.kind == "passive" and "p" or "g"))
+  cs("w"); love.graphics.rectangle("fill", x, y, CW, CH, 4, 4)
+  cs(c.kind == "weapon" and "r" or (c.kind == "passive" and "p" or "g"))
   love.graphics.rectangle("fill", x + 4, y + 4, CW - 8, 22)
-  colors.set(sel and "y" or "k"); love.graphics.setLineWidth(sel and 2 or 1)
+  cs(sel and "y" or "k"); love.graphics.setLineWidth(sel and 2 or 1)
   love.graphics.rectangle("line", x + 0.5, y + 0.5, CW - 1, CH - 1, 4, 4)
   love.graphics.setLineWidth(1)
   love.graphics.setFont(Game.fonts.normal)
-  colors.set("w"); love.graphics.printf(c.title, x + 4, y + 8, CW - 8, "center")
+  cs("w"); love.graphics.printf(c.title, x + 4, y + 8, CW - 8, "center")
   if c.icon then
-    love.graphics.setColor(1, 1, 1, 1)
-    require("src.gfx.sprites").draw(c.icon, 0, y + 54, { sx = c.icon == "chip_grey" and 3 or 2 })
+    love.graphics.setColor(1, 1, 1, a)
+    require("src.gfx.sprites").draw(c.icon, 0, y + 54, { sx = c.icon == "chip_grey" and 3 or 2, alpha = a })
   end
-  colors.set(c.level == "NEW" and "R" or "d"); love.graphics.printf(c.level or "", x + 4, y + 78, CW - 8, "center")
-  colors.set("k"); love.graphics.printf(c.desc or "", x + 8, y + 98, CW - 16, "center")
+  cs(c.level == "NEW" and "R" or "d"); love.graphics.printf(c.level or "", x + 4, y + 78, CW - 8, "center")
+  cs("k"); love.graphics.printf(c.desc or "", x + 8, y + 98, CW - 16, "center")
 end
 
-local function drawBack()
+local function drawBack(a)
+  local function cs(name) colors.set(name, a) end
   local x, y = -CW / 2, -CH / 2
-  colors.set("r"); love.graphics.rectangle("fill", x, y, CW, CH, 4, 4)
-  colors.set("y")
+  cs("r"); love.graphics.rectangle("fill", x, y, CW, CH, 4, 4)
+  cs("y")
   for i = 0, 4 do love.graphics.rectangle("line", x + 6.5 + i * 6, y + 6.5 + i * 6, CW - 13 - i * 12, CH - 13 - i * 12) end
-  colors.set("k"); love.graphics.rectangle("line", x + 0.5, y + 0.5, CW - 1, CH - 1, 4, 4)
+  cs("k"); love.graphics.rectangle("line", x + 0.5, y + 0.5, CW - 1, CH - 1, 4, 4)
 end
 
 function card_pick.draw(cp)
@@ -123,13 +135,13 @@ function card_pick.draw(cp)
       local f = math.min(1, p * 1.6) -- the flip finishes before the card lands
       sx = math.max(0.05, math.abs(1 - 2 * f))
     end
-    local showFace = p * 1.6 >= 0.5 or p >= 1
+    local showFace = faceUp(p)
     if cp.pickT then
       local k = math.min(1, cp.pickT / FLY)
       if sel then
-        local e = k * k
-        cx, cy = cx + (SLOT_X - cx) * e, cy + (SLOT_Y - cy) * e
-        sx, sy = 1 - 0.85 * e, 1 - 0.85 * e
+        local s
+        cx, cy, s = flyPos(cp, k)
+        sx, sy = s, s
       else
         alpha = 1 - k
       end
@@ -141,8 +153,7 @@ function card_pick.draw(cp)
       love.graphics.translate(math.floor(cx + 0.5), math.floor(cy + 0.5))
       love.graphics.setColor(0, 0, 0, 0.5 * alpha); love.graphics.rectangle("fill", -CW / 2 * sx + 3, -CH / 2 * sy + 3, CW * sx, CH * sy, 4, 4)
       love.graphics.scale(sx, sy)
-      if showFace then drawFace(c, sel and not cp.pickT) else drawBack() end
-      if alpha < 1 then love.graphics.setColor(0, 0, 0, 1 - alpha); love.graphics.rectangle("fill", -CW / 2, -CH / 2, CW, CH, 4, 4) end
+      if showFace then drawFace(c, sel and not cp.pickT, alpha) else drawBack(alpha) end
       love.graphics.pop()
     end
   end

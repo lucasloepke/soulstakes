@@ -189,23 +189,6 @@ function run:mousepressed(x, y, b)
   if self.paused then self.pauseMenu.list:click(x, y) elseif self.picking then card_pick.click(self.picking, x, y) end
 end
 
--- "LEVEL UP!" slams in oversized and settles with a bounce.
-function run:drawLevelText()
-  local age = 1.0 - self.levelTextT
-  local s
-  if age < 0.12 then s = 3 - 2 * (age / 0.12) -- slam down from 3x
-  else s = 1 + 0.12 * math.sin((age - 0.12) * 18) * math.exp(-(age - 0.12) * 6) end
-  local alpha = math.min(1, self.levelTextT / 0.25)
-  local font = Game.fonts.huge or Game.fonts.big
-  love.graphics.setFont(font)
-  local text = "LEVEL UP!"
-  local w, h = font:getWidth(text), font:getHeight()
-  local y = self.picking and 40 or 120
-  colors.set("k", alpha); love.graphics.print(text, 323, y + 3, 0, s, s, w / 2, h / 2)
-  colors.set("y", alpha); love.graphics.print(text, 320, y, 0, s, s, w / 2, h / 2)
-  love.graphics.setColor(1, 1, 1, 1)
-end
-
 function run:draw()
   local p = self.player
   local camX, camY = math.floor(p.x - 320 + 0.5), math.floor(p.y - 180 + 0.5)
@@ -237,7 +220,7 @@ function run:draw()
   love.graphics.setColor(1, 1, 1, 1)
   hud.draw(self)
   if self.picking then card_pick.draw(self.picking) end
-  if self.levelTextT > 0 then self:drawLevelText() end
+  if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
   if self.paused then pause.draw(self.pauseMenu) end
 end
 

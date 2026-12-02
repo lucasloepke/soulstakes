@@ -18,7 +18,7 @@ function P:burst(x, y, n, opts, rng)
     local life = (opts.life or 0.6) * (0.7 + rng() * 0.6)
     local q = { x = x, y = y, vx = math.cos(a) * s, vy = math.sin(a) * s, life = life, maxLife = life,
       color = colors[math.floor(rng() * #colors) + 1], gravity = opts.gravity or 0, drag = opts.drag or 0,
-      size = opts.size or 2 }
+      size = opts.size or 2, trail = opts.trail }
     if #self.list < self.max then self.list[#self.list + 1] = q
     else self.list[self.next] = q; self.next = self.next % self.max + 1 end -- replace the oldest slot
   end
