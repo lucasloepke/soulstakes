@@ -1,4 +1,5 @@
 local scene = require("src.core.scene")
+local bus = require("src.audio.bus")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
@@ -10,13 +11,14 @@ local stats = {}
 local function pct(v) return string.format("+%d%%", math.floor(v * 100 + 0.5)) end
 
 function stats:enter()
+  bus.music("casino")
   self.t = 0
   self.list = menu_list.new({ { label = "Back", onConfirm = function() scene.switch("menu") end } },
     { x = 240, y = 316, width = 160 })
 end
 
 function stats:update(dt) self.t = self.t + dt; self.list:update(dt) end
-function stats:action(a) if a == "back" then scene.switch("menu") return end self.list:action(a) end
+function stats:action(a) if a == "back" then bus.play("ui_back"); scene.switch("menu") return end self.list:action(a) end
 function stats:mousemoved(x, y) self.list:hover(x, y) end
 function stats:mousepressed(x, y, b) if b == 1 then self.list:click(x, y) end end
 

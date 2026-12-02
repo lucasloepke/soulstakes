@@ -21,6 +21,7 @@ function player.hurt(p, dmg, god)
   if p.iframes > 0 or god then return false end
   p.hp = math.max(0, p.hp - dmg)
   p.iframes = balance.player.iframes
+  require("src.audio.bus").play("player_hurt")
   return true
 end
 

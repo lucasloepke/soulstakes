@@ -2,6 +2,10 @@
 local pool = require("src.core.pool")
 local defs = require("data.enemies")
 local chips = {}
+local CHAIN_GAP = 0.4
+
+-- Pickup pitch rises while chaining pickups, capped at 12 in a row.
+function chips.chainPitch(n) return 1 + 0.06 * math.min(n, 12) end
 
 -- floor(mult) chips, plus one more with probability equal to the fractional part.
 function chips.dropCount(chipMult, rng)
@@ -26,7 +30,7 @@ end
 local M = {}
 M.__index = M
 
-function chips.newManager(rng) return setmetatable({ pool = pool.new(function() return {} end), rng = rng }, M) end
+function chips.newManager(rng) return setmetatable({ pool = pool.new(function() return {} end), rng = rng, chain = 0, sinceLast = 99 }, M) end
 
 function M:drop(x, y, color, count)
   for i = 1, count do
@@ -37,14 +41,18 @@ function M:drop(x, y, color, count)
   end
 end
 
--- Calls onCollect(value, xp) for each chip picked up.
+-- Calls onCollect(value, xp, color, chainPitch) for each chip picked up.
 function M:update(dt, player, magnetRadius, pullSpeed, onCollect)
   local pickup = player.radius + 4
+  self.sinceLast = self.sinceLast + dt
+  if self.sinceLast > CHAIN_GAP then self.chain = 0 end
   self.pool:each(function(c)
     c.age = c.age + dt
     if chips.step(c, player.x, player.y, magnetRadius, pullSpeed, pickup, dt) then
       self.pool:release(c)
-      onCollect(c.value, c.xp)
+      local pitch = chips.chainPitch(self.chain)
+      self.chain, self.sinceLast = self.chain + 1, 0
+      onCollect(c.value, c.xp, c.color, pitch)
     end
   end)
 end

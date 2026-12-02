@@ -1,4 +1,5 @@
 local scene = require("src.core.scene")
+local bus = require("src.audio.bus")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local backdrop = require("src.ui.backdrop")
@@ -8,6 +9,7 @@ local sprites = require("src.gfx.sprites")
 local menu = {}
 
 function menu:enter()
+  bus.music("casino")
   self.t = 0
   self.list = menu_list.new({
     { label = "Start Run", onConfirm = function() scene.switch("run") end },

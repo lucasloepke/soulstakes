@@ -13,6 +13,7 @@ local pause = require("src.run.pause")
 local chips = require("src.run.chips")
 local card_pick = require("src.run.card_pick")
 local bullets = require("src.run.bullets")
+local bus = require("src.audio.bus")
 
 local run = {}
 
@@ -43,6 +44,8 @@ function run:enter()
   self.bullets = bullets.new()
   self.owed, self.picking = 0, nil
   self.pauseMenu = pause.new(self)
+  self.hitSoundT = 0
+  bus.music("run")
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
     local kinds = {}
@@ -55,6 +58,7 @@ end
 function run:finish(result)
   if self.ended then return end
   self.ended = result
+  bus.play(result == "won" and "run_won" or "run_lost"); bus.duck(1.5)
   scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = math.min(self.t, self.length),
     weaponLevel = self.deal.weaponLevel })
 end
@@ -64,15 +68,18 @@ function run:quit() if not self.ended then self:finish("died") end end
 
 function run:onKill(e)
   self.kills = self.kills + 1
+  bus.play("enemy_die", { pitch = 0.9 + self.rng() * 0.2 })
   self.chips:drop(e.x, e.y, e.stats.chip, chips.dropCount(self.stats.chipMult, self.rng))
 end
 
-function run:onCollect(value, xp)
+function run:onCollect(value, xp, color, pitch)
+  bus.play("chip_" .. (color or "grey"), { pitch = pitch })
   self.haul = self.haul + value
   self.owed = self.owed + deal.addChips(self.deal, xp)
 end
 
 function run:openDeal()
+  bus.play("deal_open")
   self.owed = self.owed - 1
   self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
     deal.apply(self.deal, card, self)
@@ -95,14 +102,18 @@ function run:update(dt)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
+  self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
+    bus.play("elite_shot")
     local sh = e.stats.shoot
     local vx, vy = bullets.aim(e.x, e.y, p.x, p.y, sh.speed)
     self.bullets:fire(e.x, e.y, vx, vy, sh.damage)
   end)
   self.bullets:update(dt, p, debugFlags().god)
-  self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end)
-  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp) self:onCollect(v, xp) end)
+  self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
+    function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
+    function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
+  self.chips:update(dt, p, self.stats.magnetRadius, balance.magnet.pullSpeed, function(v, xp, c, pitch) self:onCollect(v, xp, c, pitch) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
   for i = 1, #cand do
@@ -119,6 +130,7 @@ end
 function run:action(a)
   if a == "back" or a == "pause" then
     self.paused = not self.paused
+    bus.play(self.paused and "ui_press" or "ui_back")
     self.pauseMenu.list:cancel() -- a choice pressed just before closing the menu must not fire later
     return
   end
