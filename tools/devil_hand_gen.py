@@ -1,9 +1,9 @@
-# Front-facing clawed hand grabbing at the viewer: palm toward you, four fingers raised and curling
-# toward you (foreshortened), claws pointing at you, thumb out to the side. Drawn as the devil's right
-# hand (on the viewer's left), thumb on the right. The wrist dissolves into the dark at the bottom.
-# pose 0 = open, 1 = clenching harder.
+# The devil's left hand (viewer's left) as in the reference photo: pointing toward the viewer and
+# inward, so we see the BACK of the hand and its knuckles, not the palm. The thumb juts straight in
+# toward the middle; the four fingers reach in and loosely claw down, nails toward the viewer.
+# The wrist dissolves into the dark behind (left). pose 0 = loose claw, 1 = snatching tighter.
 import math, sys
-W, H = 52, 60
+W, H = 64, 62
 
 def capsule(ids, x0, y0, x1, y1, r0, r1, pid):
     steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 3) + 1
@@ -15,59 +15,64 @@ def capsule(ids, x0, y0, x1, y1, r0, r1, pid):
                 if 0 <= x < W and 0 <= y < H and (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
                     ids[y][x] = pid
 
+def chain(ids, x, y, segs, r0, r1, pid):
+    pts = [(x, y)]
+    n = len(segs)
+    for k, (ang, ln) in enumerate(segs):
+        a = math.radians(ang)
+        nx, ny = x + math.cos(a) * ln, y + math.sin(a) * ln
+        capsule(ids, x, y, nx, ny, r0 + (r1 - r0) * k / n, r0 + (r1 - r0) * (k + 1) / n, pid)
+        x, y = nx, ny
+        pts.append((x, y))
+    return x, y, math.radians(segs[-1][0])
+
 def draw(pose):
     ids = [[0] * W for _ in range(H)]
-    curl = pose
-    # wrist + palm (id 1)
-    capsule(ids, 24, 62, 24, 46, 8, 9, 1)
-    for dy in range(-11, 12):
-        for dx in range(-13, 14):
-            if (dx / 13) ** 2 + (dy / 11) ** 2 <= 1:
-                y, x = 37 + dy, 24 + dx
+    c = 18 * pose  # extra curl in degrees when snatching
+    # wrist (behind, fading into the dark) and the back of the hand (id 1)
+    capsule(ids, -2, 40, 16, 33, 6.5, 8, 1)
+    for dy in range(-10, 11):
+        for dx in range(-11, 12):
+            if (dx / 11.5) ** 2 + (dy / 10) ** 2 <= 1:
+                y, x = 31 + dy, 22 + dx
                 if 0 <= x < W and 0 <= y < H: ids[y][x] = 1
     tips = []
-    # four fingers: rise from the palm to a big knuckle, then fold back down toward the viewer.
-    # The folded part (ids 10..13) is drawn on top, so the fingertip and its claw hang in front.
-    bases = [(13, 31), (20, 28), (28, 28), (35, 31)]
-    angles = [-116, -99, -81, -64]
-    rise = [11, 13, 12.5, 10]
-    for i in range(4):
-        bx, by = bases[i]
-        a = math.radians(angles[i] + (i - 1.5) * 3 * curl)
-        l1 = rise[i] * (1 - 0.15 * curl)
-        kx, ky = bx + math.cos(a) * l1, by + math.sin(a) * l1
-        capsule(ids, bx, by, kx, ky, 3.0, 3.2, 2 + i)
-        fold = l1 * (0.5 + 0.15 * curl)
-        tx, ty = kx - math.cos(a) * fold * 0.35, ky + fold        # folds down toward us
-        capsule(ids, kx, ky, tx, ty, 3.0, 2.5, 10 + i)
-        tips.append((tx, ty, i))
-    # thumb out to the right side (id 6)
-    capsule(ids, 34, 40, 43, 33 - 2 * curl, 3.2, 2.7, 6)
-    capsule(ids, 43, 33 - 2 * curl, 46, 27 - 2 * curl, 2.7, 2.3, 6)
-    tips.append((46, 27 - 2 * curl, 4))
-    # claws: hang down from each folded fingertip, pointing at the viewer; the thumb's points up
-    for n, (cx, cy, i) in enumerate(tips):
-        thumb = i == 4
+    # thumb: juts in toward the middle, nearly straight, a little up (id 2)
+    tips.append(chain(ids, 28, 22, [(-14, 11), (-4 + c * 0.3, 9)], 3.1, 2.3, 2) + (2,))
+    # four fingers from the knuckle line, reaching in and loosely clawing down (ids 3..6)
+    fingers = [
+        (31, 26, [(-2, 11), (32 + c, 8), (74 + c, 5.5)]),   # index: in, then a sharp claw down
+        (33, 31, [(6, 13), (40 + c, 9), (82 + c, 5.5)]),    # middle (longest)
+        (32, 36, [(20, 10), (56 + c, 7), (98 + c, 5)]),     # ring
+        (29, 40, [(36, 7), (74 + c, 6), (118 + c, 4.5)]),   # little finger, curling under
+    ]
+    for i, (bx, by, segs) in enumerate(fingers):
+        tips.append(chain(ids, bx, by, segs, 2.8, 2.0, 3 + i) + (3 + i,))
+    # claws: continue past each fingertip, hooking a little further (ids 20+)
+    for n, (tx, ty, a, pid) in enumerate(tips):
         for k in range(7):
-            r = 1.7 * (1 - k / 7)
-            px, py = (cx + k * 0.5, cy - 1 - k * 0.8) if thumb else (cx + (k * 0.15 if i >= 2 else -k * 0.15), cy + 1.5 + k * 0.95)
+            r = 1.6 * (1 - k / 7)
+            aa = a + math.radians(8) * k / 7
+            px, py = tx + math.cos(aa) * (k + 1), ty + math.sin(aa) * (k + 1)
             for y in range(int(py - 2), int(py + 3)):
                 for x in range(int(px - 2), int(px + 3)):
                     if 0 <= x < W and 0 <= y < H and (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 <= max(0.35, r * r):
                         ids[y][x] = 20 + n
-    # colour: lit from below by the fire; fingertips catch light; palm centre in shadow (cupped)
     def at(x, y): return ids[y][x] if 0 <= x < W and 0 <= y < H else 0
     g = [['.'] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
             p = ids[y][x]
             if p == 0: continue
-            if p >= 20: g[y][x] = 'w' if at(x - 1, y) == 0 or at(x, y - 1) == 0 else 'G'; continue
-            if at(x, y + 1) == 0: g[y][x] = 'R'
-            elif at(x, y - 1) == 0: g[y][x] = 'R' if p != 1 else 'd'     # fingertips lit
-            elif 10 <= p <= 13: g[y][x] = 'R' if at(x - 1, y) != p or at(x + 1, y) != p else 'r'  # folded tips, in front
-            elif 2 <= p <= 5: g[y][x] = 'd'                                 # finger backs, behind the fold
+            if p >= 20: g[y][x] = 'w' if at(x, y - 1) == 0 else 'G'; continue
+            if at(x, y + 1) != p and at(x, y + 1) < 20: g[y][x] = 'R'     # undersides lit by the fire
+            elif at(x, y - 1) == 0 or at(x, y - 1) != p: g[y][x] = 'r'     # top surfaces
+            elif p == 1: g[y][x] = 'd'                                     # back of the hand in shadow
             else: g[y][x] = 'r'
+    # knuckle bumps across the back of the hand
+    for (kx, ky) in ((29, 24), (30, 29), (29, 34), (26, 38)):
+        for dx in (-1, 0, 1):
+            if g[ky][kx + dx] in 'dr': g[ky][kx + dx] = 'R'
     out = [row[:] for row in g]
     for y in range(H):
         for x in range(W):
@@ -75,15 +80,11 @@ def draw(pose):
             for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
                 q = at(x + dx, y + dy)
                 if p == 0 and q != 0: out[y][x] = 'k'; break
-                if p != 0 and q != 0 and p != q and p < 20 and q < 20 and not (p == 1 or q == 1) and (p >= 10 or dx < 0 or dy < 0): out[y][x] = 'k'; break
-    # palm creases
-    for (x, y) in ((16, 40), (17, 41), (18, 41), (19, 42), (28, 38), (29, 39), (30, 40)):
-        if out[y][x] in 'rd': out[y][x] = 'k'
-    # the wrist dissolves into the dark at the bottom
-    for y in range(H):
+                if p != 0 and q != 0 and p != q and p < 20 and q < 20 and (dx < 0 or dy < 0) and q != 1: out[y][x] = 'k'; break
+    for y in range(H):  # the wrist dissolves into the dark behind
         for x in range(W):
-            if y > 56 or (y > 52 and (x + y) % 2 == 0) or (y > 49 and (x + y) % 4 == 0): out[y][x] = '.'
-            elif y > 47 and out[y][x] in 'rR': out[y][x] = 'd'
+            if x < 4 or (x < 8 and (x + y) % 2 == 0) or (x < 12 and (x + y) % 4 == 0): out[y][x] = '.'
+            elif x < 13 and out[y][x] in 'rR': out[y][x] = 'd'
     return [''.join(r) for r in out]
 
 if __name__ == '__main__':
