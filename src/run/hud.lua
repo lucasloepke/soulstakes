@@ -116,7 +116,9 @@ end
 -- The player's health: a small bar over their head, in world coordinates (drawn above the darkness).
 function hud.playerHealth(p)
   local w, h = 24, 3
-  local x, y = math.floor(p.x - w / 2), math.floor(p.y - 30)
+  local pl = require("src.run.player")
+  local px, py = pl.anchor(p)
+  local x, y = px - w / 2, py + pl.TOP - 6
   bar(x, y, w, h, p.hp / p.maxHp, p.hp / p.maxHp > 0.3 and "R" or (math.floor(love.timer.getTime() * 6) % 2 == 0 and "R" or "o"))
   love.graphics.setColor(1, 1, 1, 1)
 end

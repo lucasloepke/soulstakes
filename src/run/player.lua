@@ -27,21 +27,33 @@ function player.hurt(p, dmg, god)
   return true
 end
 
+-- Where the 64x64 art's feet and hat brim sit, relative to the sprite's centre.
+player.FEET, player.TOP = 29, -31
+
+-- The whole pixel the player stands on, rounded the way the camera and sprites round, so anything
+-- drawn around the player moves with the sprite instead of slipping a pixel every other frame.
+function player.anchor(p)
+  return math.floor(p.x + 0.5), math.floor(p.y + 0.5)
+end
+
 function player.draw(p, sprites)
   if p.iframes > 0 and math.floor(p.iframes * 20) % 2 == 0 then return end
-  local bob = p.moving and math.abs(math.sin(p.walkT * 12)) * -1.5 or 0
+  local x, y = player.anchor(p)
+  local bob = p.moving and math.floor(math.abs(math.sin(p.walkT * 12)) * -1.5 + 0.5) or 0
   -- shadow
   love.graphics.setColor(0, 0, 0, 0.4)
-  love.graphics.ellipse("fill", math.floor(p.x), math.floor(p.y + 22), 9, 3)
+  love.graphics.ellipse("fill", x, y + player.FEET, 9, 3)
   love.graphics.setColor(1, 1, 1, 1)
-  sprites.draw("player", p.x, p.y + bob, { sx = p.facing })
+  local name, sx = sprites.faced("player", p.facing)
+  sprites.draw(name, x, y + bob, { sx = sx })
 end
 
 -- A small chevron ahead of the player showing where the weapon fires (not with the "auto" style).
 function player.drawAim(p, t)
   if p.aimStyle == "auto" then return end
   local d = 20
-  local x, y = p.x + p.aimX * d, p.y + 4 + p.aimY * d
+  local px, py = player.anchor(p)
+  local x, y = px + p.aimX * d, py + 4 + p.aimY * d
   local ang = math.atan2(p.aimY, p.aimX)
   local c, s = math.cos(ang), math.sin(ang)
   local function pt(fx, fy) return x + c * fx - s * fy, y + s * fx + c * fy end

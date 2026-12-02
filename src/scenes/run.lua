@@ -702,7 +702,8 @@ function run:draw()
     local style = require("src.devshot").aim or Game.save.settings.aim
     local text = "AIM  " .. (aim.LABELS[style] or style):upper()
     love.graphics.setFont(Game.fonts.small)
-    local x, y = math.floor(p.x - camX - 60), math.floor(p.y - camY - 40)
+    local ax, ay = player.anchor(p)
+    local x, y = ax - camX - 60, ay - camY - 40
     colors.set("k", a); love.graphics.printf(text, x + 1, y + 1, 120, "center")
     colors.set("y", a); love.graphics.printf(text, x, y, 120, "center")
     love.graphics.setColor(1, 1, 1, 1)
