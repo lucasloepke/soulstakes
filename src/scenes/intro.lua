@@ -83,11 +83,6 @@ function intro:keypressed() skip(self) end
 function intro:gamepadpressed() skip(self) end
 function intro:mousepressed() skip(self) end
 
-local function letterX(font, i)
-  local total = font:getWidth(WORD) + (#WORD - 1) * 4
-  return 320 - total / 2 + font:getWidth(WORD:sub(1, i - 1)) + (i - 1) * 4
-end
-
 -- The devil's face (assets/sprites/devil_face.png), half in shadow with darkness pooling over his
 -- horns; when his eyes open the whole face flashes, then settles.
 function intro.drawDevil(fadeIn, eyesAge, t, x, y, s)
@@ -120,27 +115,22 @@ function intro:draw()
     require("src.fx.devil_hands").draw(self.t, self.t - self.eyesAt,
       { x = intro.DEVIL_X, y = intro.DEVIL_Y, s = intro.DEVIL_SCALE }, 0.9)
   end
-  local font = Game.fonts.huge or Game.fonts.big
-  love.graphics.setFont(font)
-  for i = 1, #WORD do
-    local e = intro.timeline[i + 1]
-    local fallT = self.t - e.at
-    if fallT >= 0 then
+  -- the title's own letters (src/ui/title.lua) slam down one by one, white-hot until they land
+  local title = require("src.ui.title")
+  title.draw(320, TITLE_Y, self.t, { bob = false,
+    offset = function(i)
+      local fallT = self.t - intro.timeline[i + 1].at
+      if fallT < 0 then return nil end
+      if self.landed[i] then return 2 * math.max(0, 1 - (self.t - self.landed[i]) / 0.12) end -- dig in, spring back
       local p = math.min(1, fallT / FALL)
-      local y = -60 + (TITLE_Y + 60) * p * p -- ease in: accelerate into the ground
-      local squash = 1
-      if self.landed[i] then squash = 1 + 0.25 * math.max(0, 1 - (self.t - self.landed[i]) / 0.12) end
-      local x = letterX(font, i)
-      local ch = WORD:sub(i, i)
-      local w, h = font:getWidth(ch), font:getHeight()
-      colors.set("k"); love.graphics.print(ch, x + w / 2 + 3, y + h + 3, 0, squash, 2 - squash, w / 2, h)
-      colors.set(self.landed[i] and "y" or "w"); love.graphics.print(ch, x + w / 2, y + h, 0, squash, 2 - squash, w / 2, h)
-    end
-  end
+      return (-60 - TITLE_Y) * (1 - p * p) -- ease in: accelerate into the ground
+    end,
+    hot = function(i) return not self.landed[i] end })
+  local _, titleH = title.size()
   for _, d in ipairs(self.dust) do
     colors.set("G", d.life * 1.6)
-    local x = letterX(font, d.index) + font:getWidth(WORD:sub(d.index, d.index)) / 2
-    love.graphics.rectangle("fill", math.floor(x + d.x), math.floor(TITLE_Y + font:getHeight() + d.y), 2, 2)
+    local x = title.letterCenter(d.index, 320)
+    love.graphics.rectangle("fill", math.floor(x + d.x), math.floor(TITLE_Y + titleH - 8 + d.y), 2, 2)
   end
   if self:promptVisible() then
     local fadeIn = math.min(1, (self.t - self.promptAt) / PROMPT_FADE)
