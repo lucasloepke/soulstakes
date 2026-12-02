@@ -34,7 +34,7 @@ The choice is remembered. Blackjack upgrades the selected weapon and can switch 
 | Result | Reels | Chance |
 | --- | --- | --- |
 | New weapon (a random locked one) | three of its symbol | 30%; guaranteed on the 3rd spin without one |
-| Relic | two horseshoes | 50% of the rest |
+| Relic | two of that relic's icon | 50% of the rest |
 | New roulette wedge (while any are locked) | two sevens | 20% of the rest, else a relic |
 | Chips (500) | two chips | 30% of the rest |
 | Jackpot (2000 chips), once every weapon is unlocked | three chips | replaces the weapon result |

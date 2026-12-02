@@ -32,8 +32,8 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
 - Blackjack: Deal, then Hit / Stand / Double / Surrender. A win makes your weapon start every run
   one level higher (max Lv 4); a natural 21 gives +2; after 3 losses in a row the next win gives +2.
-- Slots: Spin costs 1 gold chip (beat the boss for one). Three of a kind wins a weapon, horseshoes a
-  relic, sevens a roulette wedge, chips pay chips. A weapon is guaranteed on the 3rd spin without one.
+- Slots: Spin costs 1 gold chip (beat the boss for one). Three of a kind wins a weapon, two of a charm wins
+  that relic, two sevens a roulette wedge, two chips pay chips. A weapon is guaranteed on the 3rd spin without one.
 - Start Run asks which weapon to start with once you've won a second one. Blackjack upgrades the selected
   weapon; "Switch weapon" changes it.
 - F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu) sets music and sound volume.

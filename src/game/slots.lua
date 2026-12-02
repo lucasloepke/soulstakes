@@ -6,7 +6,7 @@ local relics = require("data.relics")
 local wedges = require("data.roulette")
 local slots = {}
 
-local PAIR = { relic = "sym_horseshoe", wedge = "sym_seven", chips = "sym_chip" }
+local PAIR = { wedge = "sym_seven", chips = "sym_chip" } -- a relic shows a pair of its own icon
 local FILLERS = { "sym_skull", "sym_seven", "sym_horseshoe", "sym_chip", "icon_deck", "icon_dice", "icon_coin", "icon_aura" }
 
 function slots.canSpin(save) return (save.goldChips or 0) >= cfg.cost end
@@ -69,7 +69,7 @@ function slots.spin(save, rng)
   end
   local rel = pick(relics, rng)
   save.relics[rel.id] = (save.relics[rel.id] or 0) + 1
-  return { kind = "relic", id = rel.id, reels = pairReels(PAIR.relic, rng), title = "RELIC: " .. rel.name:upper(), desc = rel.desc .. ", for good" }
+  return { kind = "relic", id = rel.id, reels = pairReels(rel.icon, rng), title = "RELIC: " .. rel.name:upper(), desc = rel.desc .. ", for good" }
 end
 
 return slots

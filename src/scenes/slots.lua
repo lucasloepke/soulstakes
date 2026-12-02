@@ -16,7 +16,8 @@ local REEL_W, REEL_H, REEL_Y = 60, 60, 104
 local REEL_X = { 224, 290, 356 }
 local STOP_AT = { 1.0, 1.45, 1.9 }   -- seconds after the pull when each reel stops
 local SPEED = 14                       -- symbols per second while spinning
-local STRIP = { "sym_skull", "icon_dice", "sym_seven", "icon_coin", "sym_horseshoe", "icon_aura", "sym_chip", "icon_deck" }
+local STRIP = { "sym_skull", "icon_dice", "relic_clover", "sym_seven", "icon_coin", "sym_horseshoe", "relic_watch", "icon_aura",
+  "sym_chip", "relic_flask", "icon_deck", "relic_rabbit", "relic_card" }
 
 function slotsScene:enter()
   bus.music("casino")
@@ -130,7 +131,7 @@ function slotsScene:draw()
   else
     love.graphics.setFont(Game.fonts.small)
     colors.set("G")
-    love.graphics.printf("Three of a kind: a new weapon.  Horseshoes: a relic.  Sevens: a roulette wedge.  Chips: chips.", 120, 214, 400, "center")
+    love.graphics.printf("Three of a kind: a new weapon.  Two charms: that relic.  Two sevens: a roulette wedge.  Two chips: chips.", 120, 214, 400, "center")
   end
   -- gold chips and pity, centred under the machine
   love.graphics.setFont(Game.fonts.normal)

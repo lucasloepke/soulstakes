@@ -77,4 +77,21 @@ return {
   every_relic_has_art_and_text = function()
     for _, r in ipairs(relics) do T.ok(r.name and r.desc and r.icon and r.stat and r.amount, r.id) end
   end,
+  relic_reels_show_the_relic_won = function()
+    local rng = seededRng(21)
+    local seen = 0
+    for _ = 1, 200 do
+      local s = fresh()
+      local r = slots.spin(s, rng)
+      if r.kind == "relic" then
+        seen = seen + 1
+        local icon
+        for _, d in ipairs(relics) do if d.id == r.id then icon = d.icon end end
+        local n = 0
+        for _, sym in ipairs(r.reels) do if sym == icon then n = n + 1 end end
+        T.eq(n, 2, r.id)
+      end
+    end
+    T.ok(seen > 0)
+  end,
 }
