@@ -4,9 +4,10 @@ local deal = require("src.game.deal")
 local hud = {}
 
 local TOP = 12           -- everything else sits below the luck bar
-local pulseT, shownFrac, drainT = 0, 0, 0
+local pulseT, shownFrac, drainT, slotT = 0, 0, 0, 0
 
-function hud.reset() pulseT, shownFrac, drainT = 0, 0, 0 end
+function hud.reset() pulseT, shownFrac, drainT, slotT = 0, 0, 0, 0 end
+function hud.slotFlash() slotT = 0.35 end
 function hud.drainFlash() drainT = 0.35 end
 function hud.pulse() pulseT = 0.15 end
 
@@ -61,7 +62,14 @@ function hud.draw(run)
   love.graphics.setColor(1, 1, 1, 1)
   if run.haul then chip_counter.draw(632, TOP + 6, run.haul, nil, "haul") end
   -- loadout icons, bottom-left
-  if run.deal then require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal) end
+  if run.deal then
+    local w = require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal)
+    if slotT > 0 then -- the picked card just landed in the loadout
+      slotT = math.max(0, slotT - dt)
+      colors.set("w", slotT / 0.35 * 0.8); love.graphics.rectangle("fill", 6, 360 - 10 - 22, w + 4, 26)
+      love.graphics.setColor(1, 1, 1, 1)
+    end
+  end
 end
 
 return hud

@@ -43,6 +43,7 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 | F3 | +1000 chips to the save |
 | F4 | Skip the run timer to 4:50 |
 | F5 | Overlay: FPS, enemies, cards, chips on the ground |
+| F6 | Force a level-up (run only) |
 | F12 | Reset save to defaults (press twice within 2 s) |
 
 ## Milestone 1 check

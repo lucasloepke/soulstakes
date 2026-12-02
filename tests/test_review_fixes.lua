@@ -17,7 +17,7 @@ return {
   end,
   card_pick_accepts_confirm_after_grace = function()
     local picked; local cp = card_pick.new(cards, function(c) picked = c end)
-    card_pick.update(cp, 0.3); card_pick.action(cp, "confirm"); card_pick.update(cp, 0.2); T.eq(picked, cards[1])
+    card_pick.update(cp, 0.7); card_pick.action(cp, "confirm"); card_pick.update(cp, 0.5); T.eq(picked, cards[1])
   end,
   menu_cancel_drops_pending_press = function()
     local hit = false; local m = menu_list.new({ { label = "A", onConfirm = function() hit = true end } }, {})

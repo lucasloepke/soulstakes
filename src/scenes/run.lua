@@ -94,6 +94,7 @@ function run:openDeal()
   self.owed = self.owed - 1
   self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
     deal.apply(self.deal, card, self)
+    hud.slotFlash()
     self:recompute()
     self.picking = nil
   end)
