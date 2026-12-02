@@ -44,11 +44,6 @@ function menu:action(a) if self.grace:ready() then self.list:action(a) end end
 function menu:mousemoved(x, y) self.list:hover(x, y) end
 function menu:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
 
--- The devil behind the title: only his face and his arms reaching out of the dark. No body.
-function menu:drawDevil()
-  require("src.fx.devil_arms").draw(self.t, 1)
-  require("src.scenes.intro").drawDevil(1, 10, self.t, 320, 50 + math.sin(self.t * 0.6) * 2, 2)
-end
 
 function menu:drawButtons()
   local font = Game.fonts.normal
@@ -76,7 +71,6 @@ end
 
 function menu:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
-  self:drawDevil()
   hellfire.draw(70, 0.75)
   -- title
   local font = Game.fonts.huge or Game.fonts.big

@@ -92,8 +92,13 @@ end
 function intro.drawDevil(fadeIn, eyesAge, t, x, y, s)
   local sprites = require("src.gfx.sprites")
   x, y, s = x or intro.DEVIL_X, y or intro.DEVIL_Y, s or intro.DEVIL_SCALE
-  love.graphics.setColor(0.85, 0.62, 0.58)
+  love.graphics.setColor(0.5, 0.32, 0.3) -- mostly in shadow: only the eyes really burn
   sprites.draw("devil_face", x, y, { sx = s, alpha = fadeIn })
+  -- darkness pooling over his brow and horns
+  for i = 0, 7 do
+    love.graphics.setColor(0.055, 0.027, 0.035, 0.12 * fadeIn)
+    love.graphics.rectangle("fill", x - 36 * s, y - 32 * s, 72 * s, (10 + i * 3) * s)
+  end
   if eyesAge then
     local flare = math.max(0, 1 - eyesAge / 0.5)
     local glow = (0.6 + 0.4 * flare + 0.1 * math.sin(t * 3)) * fadeIn
@@ -110,8 +115,8 @@ end
 
 function intro:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
-  if self.eyesAt then -- his arms come out of the dark once his eyes open
-    require("src.fx.devil_arms").draw(self.t, math.min(1, (self.t - self.eyesAt) / 1.5))
+  if self.eyesAt then -- his hands come out of the dark once his eyes open
+    require("src.fx.devil_hands").draw(self.t, math.min(1, (self.t - self.eyesAt) / 1.5), 0.6)
   end
   if self.devilAt then
     intro.drawDevil(math.min(1, (self.t - self.devilAt) / 1.0), self.eyesAt and (self.t - self.eyesAt), self.t)
