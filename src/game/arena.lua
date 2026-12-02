@@ -12,6 +12,12 @@ function arena.clamp(x, y, margin)
   return clampN(x, -W + margin, W - margin), clampN(y, -H + margin, H - margin)
 end
 
+-- Keeps the player's centre inside the floor by a per-side margin (the sprite is taller than wide).
+function arena.clampPlayer(x, y)
+  local m = cfg.playerMargin
+  return clampN(x, -W + m.left, W - m.right), clampN(y, -H + m.top, H - m.bottom)
+end
+
 function arena.inside(x, y, margin)
   margin = margin or 0
   return x >= -W + margin and x <= W - margin and y >= -H + margin and y <= H - margin

@@ -3,7 +3,8 @@
 return {
   halfW = 1200, halfH = 800,
   edge = 72,            -- rock and lava the camera may show past the floor edge
-  playerMargin = 10,    -- the player's centre stays this far inside the floor
+  -- how far the player's centre stays from each wall, so the whole sprite stays on the floor
+  playerMargin = { left = 18, right = 18, top = 22, bottom = 24 },
   spawnMargin = 16,     -- enemies appear at least this far inside
   start = { x = 0, y = 70 },
 

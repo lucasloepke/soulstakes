@@ -11,6 +11,11 @@ return {
     T.eq(x, W - 10); T.eq(y, -H + 10)
     x, y = arena.clamp(12, -34, 10); T.eq(x, 12); T.eq(y, -34)
   end,
+  player_clamp_keeps_the_sprite_on_the_floor = function()
+    local m = cfg.playerMargin
+    local x, y = arena.clampPlayer(-9999, -9999); T.eq(x, -W + m.left); T.eq(y, -H + m.top)
+    x, y = arena.clampPlayer(9999, 9999); T.eq(x, W - m.right); T.eq(y, H - m.bottom)
+  end,
   inside_respects_margin = function()
     T.ok(arena.inside(0, 0, 0)); T.ok(arena.inside(W - 5, 0, 4)); T.ok(not arena.inside(W - 5, 0, 6))
     T.ok(not arena.inside(0, H + 1, 0))

@@ -41,15 +41,15 @@ def floor_tile(seed, layout, cracks=0, ember=False):
     rnd = random.Random(seed)
     im = blank(32, 32, 's')
     for (x, y, w, h) in LAYOUTS[layout]:
-        tone = rnd.choice(['s', 's', 's', 'c'])
+        tone = rnd.choice(['s', 's', 's', 's', 's', 'c'])
         for yy in range(y, y + h):
             for xx in range(x, x + w):
                 r = rnd.random()
-                im[yy][xx] = 'd' if r < 0.09 else ('p' if r < 0.12 else tone)
+                im[yy][xx] = 'd' if r < 0.09 else ('p' if r < 0.11 else tone)
         for xx in range(x + 1, x + w - 2):
-            if rnd.random() < 0.75: im[y][xx] = 'p'
+            if rnd.random() < 0.45: im[y][xx] = 'p'
         for yy in range(y + 1, y + h - 2):
-            if rnd.random() < 0.5: im[yy][x] = 'p'
+            if rnd.random() < 0.3: im[yy][x] = 'p'
         for xx in range(x, x + w - 1): im[y + h - 2][xx] = 'd'
         for yy in range(y, y + h - 1): im[yy][x + w - 2] = 'd'
         for xx in range(x, x + w): im[y + h - 1][xx] = 'k'
@@ -64,24 +64,25 @@ def floor_tile(seed, layout, cracks=0, ember=False):
     return im
 
 # ---------- rock band ----------
-def periodic(x, seed, amp, base):
+def periodic(x, seed, amp, base, period=32):
     rnd = random.Random(seed)
     v = base
-    for k in (1, 2, 3, 5):
-        v += amp / k * math.sin(2 * math.pi * k * x / 32 + rnd.random() * 6.28)
+    ks = (1, 2, 3, 5) if period == 32 else (3, 5, 8, 13, 21)
+    for i, k in enumerate(ks):
+        v += amp / (i + 1) * math.sin(2 * math.pi * k * x / period + rnd.random() * 6.28)
     return v
 
-def boulders(seed, n, wrap):
+def boulders(seed, n, wrap, length=32):
     rnd = random.Random(seed)
-    return [(rnd.uniform(0, 32), rnd.uniform(3, 29), rnd.uniform(5, 9.5)) for _ in range(n)]
+    return [(rnd.uniform(0, length), rnd.uniform(3, 29), rnd.uniform(4.5, 10)) for _ in range(n)]
 
 ROCK_LEVELS = ['k', 'd', 's', 'p', 'g']
 
-def rock_pixel(x, y, bs, wrap):
+def rock_pixel(x, y, bs, wrap, length=32):
     best = None
     for (bx, by, r) in bs:
         dx = x + 0.5 - bx
-        if wrap: dx = (dx + 16) % 32 - 16
+        if wrap: dx = (dx + length / 2) % length - length / 2
         dy = y + 0.5 - by
         d = math.hypot(dx, dy)
         h = r - d
@@ -93,16 +94,19 @@ def rock_pixel(x, y, bs, wrap):
     i = max(0, min(4, int(lit * 4.2)))
     return ROCK_LEVELS[i]
 
+ROCK_LEN = 160  # the edge strip repeats every 160 px (2400 and 1600 are both multiples)
+
 def rock_edge():
     """Floor below (y=31), lava above (y=0). Tiles seamlessly along x."""
-    im = blank(32, 32)
-    bs = boulders(7, 11, True)
+    L = ROCK_LEN
+    im = blank(L, 32)
+    bs = boulders(7, 52, True, L)
     rnd = random.Random(8)
-    for x in range(32):
-        top = int(round(periodic(x, 1, 2.2, 3.5)))
-        bot = int(round(periodic(x, 2, 2.0, 28.5)))
+    for x in range(L):
+        top = int(round(periodic(x, 1, 1.6, 3.5, L)))
+        bot = int(round(periodic(x, 2, 1.4, 28.5, L)))
         for y in range(max(0, top), min(32, bot + 1)):
-            c = rock_pixel(x, y, bs, True)
+            c = rock_pixel(x, y, bs, True, L)
             if y - top < 2: c = 'r' if (y == top and c != 'k') or rnd.random() < 0.3 else ('o' if c in ('p', 'g') else c)
             if y == bot: c = 'k'
             im[y][x] = c
@@ -123,14 +127,29 @@ def rock_corner():
     return im
 
 # ---------- lava ----------
+def value_noise(seed, cells, size):
+    rnd = random.Random(seed)
+    g = [[rnd.random() for _ in range(cells)] for _ in range(cells)]
+    def at(x, y):
+        fx, fy = x / size * cells, y / size * cells
+        x0, y0 = int(math.floor(fx)), int(math.floor(fy))
+        tx, ty = fx - x0, fy - y0
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = g[y0 % cells][x0 % cells]; b = g[y0 % cells][(x0 + 1) % cells]
+        c = g[(y0 + 1) % cells][x0 % cells]; d = g[(y0 + 1) % cells][(x0 + 1) % cells]
+        return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+    return at
+
 def lava():
-    im = blank(32, 32)
-    waves = [(1, 0, 0.0), (0, 1, 1.3), (1, 1, 2.1), (2, -1, 0.7), (3, 1, 4.0), (1, 3, 5.2)]
-    for y in range(32):
-        for x in range(32):
-            v = sum(math.sin(2 * math.pi * (kx * x + ky * y) / 32 + ph) / (1 + 0.3 * i) for i, (kx, ky, ph) in enumerate(waves))
-            v /= 3.2
-            if v < -0.55: c = 'k' if v < -0.8 else 'd'
+    S = 128
+    im = blank(S, S)
+    n1, n2, w = value_noise(51, 6, S), value_noise(52, 13, S), value_noise(53, 5, S)
+    for y in range(S):
+        for x in range(S):
+            wx = (w(x, y) - 0.5) * 18
+            v = 0.7 * n1(x + wx, y) + 0.3 * n2(x, y + wx)
+            v = (v - 0.5) * 3.2
+            if v < -0.8: c = 'k' if v < -1.05 else 'd'
             elif v < -0.15: c = 'r'
             elif v < 0.35: c = 'R'
             elif v < 0.7: c = 'o'
@@ -438,7 +457,7 @@ def main():
         tiles['arena_floor_%d' % i] = floor_tile(100 + i, lay, cr, em)
     tiles['arena_rock_edge'] = rock_edge()
     tiles['arena_rock_corner'] = rock_corner()
-    tiles['arena_lava'] = lava()
+    tiles['arena_lava'] = lava()  # 128x128
     tiles['arena_ruin'] = ruin()
     tiles['arena_pillar'] = pillar()
     tiles['arena_candelabra'] = from_rows(CANDELABRA)

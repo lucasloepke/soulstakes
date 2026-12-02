@@ -301,7 +301,7 @@ function run:update(dt)
   self.t = self.t + dt
   local p = self.player
   player.update(p, dt)
-  p.x, p.y = arena.clamp(p.x, p.y, arenaCfg.playerMargin)
+  p.x, p.y = arena.clampPlayer(p.x, p.y)
   breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end

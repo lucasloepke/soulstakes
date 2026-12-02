@@ -89,7 +89,7 @@ function view.lights(t, out)
   return out
 end
 
-local glowImg
+local glowImg, quads
 local function edgeGlow()
   if glowImg then return glowImg end
   local d = love.image.newImageData(1, 64)
@@ -107,12 +107,17 @@ function view.drawEdge(camX, camY, t)
   if not seesEdge then return end
   -- lava
   local lava = sprites.get("arena_lava")
+  local LS = lava:getWidth()
+  quads = quads or {}
   for x = x0, camX + 640, T do
     for y = y0, camY + 360, T do
       if x < -W or x >= W or y < -H or y >= H then
+        local qx, qy = x % LS, y % LS
+        local key = qx * 1000 + qy
+        quads[key] = quads[key] or love.graphics.newQuad(qx, qy, T, T, LS, LS)
         local p = 0.85 + 0.15 * math.sin(t * 1.6 + x * 0.013 + y * 0.021)
         love.graphics.setColor(p, p * 0.92, p * 0.85, 1)
-        love.graphics.draw(lava, x + T / 2, y + T / 2, 0, (math.floor(x / T) % 2 == 0) and 1 or -1, 1, T / 2, T / 2)
+        love.graphics.draw(lava, quads[key], x, y)
       end
     end
   end
@@ -129,15 +134,17 @@ function view.drawEdge(camX, camY, t)
   -- rock band, one cell outside the floor
   local edge, corner = sprites.get("arena_rock_edge"), sprites.get("arena_rock_corner")
   love.graphics.setColor(0.8, 0.75, 0.75, 1)
+  local L = edge:getWidth() -- the edge strip; both sides of the floor are multiples of it
+  local function strip(x, y, r) if visible(x, y, camX, camY, L) then love.graphics.draw(edge, x, y, r, 1, 1, L / 2, T / 2) end end
+  for x = -W + L / 2, W, L do
+    strip(x, -H - T / 2, 0)
+    strip(x, H + T / 2, math.pi)
+  end
+  for y = -H + L / 2, H, L do
+    strip(-W - T / 2, y, -math.pi / 2)
+    strip(W + T / 2, y, math.pi / 2)
+  end
   local function cell(img, x, y, r) if visible(x, y, camX, camY, T) then love.graphics.draw(img, x, y, r, 1, 1, T / 2, T / 2) end end
-  for x = -W + T / 2, W, T do
-    cell(edge, x, -H - T / 2, 0)
-    cell(edge, x, H + T / 2, math.pi)
-  end
-  for y = -H + T / 2, H, T do
-    cell(edge, -W - T / 2, y, -math.pi / 2)
-    cell(edge, W + T / 2, y, math.pi / 2)
-  end
   cell(corner, -W - T / 2, -H - T / 2, 0)
   cell(corner, W + T / 2, -H - T / 2, math.pi / 2)
   cell(corner, W + T / 2, H + T / 2, math.pi)
