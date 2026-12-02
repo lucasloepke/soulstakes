@@ -1,4 +1,5 @@
 -- Crates, urns and coffins: walk into one to smash it. rollDrop picks what it leaves.
+-- Where they appear is src/game/breakable_spawn.lua.
 local cfg = require("data.arena")
 local sprites = require("src.gfx.sprites")
 local breakables = {}
@@ -10,15 +11,6 @@ function breakables.rollDrop(rng)
   local roll = rng() * total
   for _, k in ipairs(names) do roll = roll - cfg.drops.weights[k]; if roll < 0 then return k end end
   return names[#names]
-end
-
--- layoutList: { {kind, x, y}, ... } from arena.layout
-function breakables.new(layoutList)
-  local list = {}
-  for i, b in ipairs(layoutList) do
-    list[i] = { kind = b.kind, x = b.x, y = b.y, r = cfg.breakables.radius[b.kind], alive = true }
-  end
-  return list
 end
 
 -- Smashes every breakable the player (px, py, radius pr) touches, calling onSmash(b).

@@ -25,8 +25,12 @@ return {
   -- Small decals scattered by a fixed hash (bones, spilled chips): purely visual.
   decals = { count = 70, kinds = { "bones", "bones", "skull", "chips_spill", "chips_spill" } },
 
+  -- Breakables come and go around the player (like light sources in a swarm game): about `target` stay
+  -- within `near`; new ones appear `ringMin`..`ringMax` away and only off screen; ones past `despawn` go,
+  -- also only off screen. pad: how far outside the view counts as off screen (sprite size and shake).
   breakables = {
-    count = 30, gap = 90, startClear = 160, wallMargin = 40, landmarkGap = 24,
+    target = 8, near = 640, ringMin = 380, ringMax = 640, despawn = 900, every = 0.5, pad = 24,
+    gap = 90, wallMargin = 40, landmarkGap = 24,
     kinds = { crate = 5, urn = 3, coffin = 2 }, -- weights
     radius = { crate = 9, urn = 7, coffin = 9 },
   },

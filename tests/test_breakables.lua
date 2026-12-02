@@ -11,7 +11,7 @@ return {
     for kind, n in pairs(seen) do T.ok(cfg.drops.weights[kind], "unknown drop " .. kind); T.ok(n <= seen.chips) end
   end,
   contact_smashes_once = function()
-    local list = breakables.new({ { kind = "crate", x = 0, y = 0 } })
+    local list = { { kind = "crate", x = 0, y = 0, r = cfg.breakables.radius.crate, alive = true } }
     local n = 0
     breakables.update(list, 100, 0, 8, function() n = n + 1 end)
     T.eq(n, 0)

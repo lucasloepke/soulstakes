@@ -83,4 +83,21 @@ return {
     for _, k in ipairs(ev) do if k == "spawned" then n = n + 1 end end
     T.eq(n, 1)
   end,
+  open_vault_survives_when_spawning_stops = function()
+    -- the boss fight stops new vaults, but one already up stays and can still be opened
+    local st = vaults.new(seededRng(1))
+    local t = step(st, st.schedule[1] + 0.05, 0, 0, 0, seededRng(3))
+    local v = vaults.active(st)
+    local ev = {}
+    for _ = 1, 85 do
+      t = t + 0.1
+      for _, e in ipairs(vaults.update(st, 0.1, t, v.x, v.y, nil, false)) do ev[#ev + 1] = e.kind end
+    end
+    T.ok(has(ev, "opened")); T.eq(v.state, "opened")
+  end,
+  no_new_vault_once_spawning_stops = function()
+    local st = vaults.new(seededRng(1))
+    for _ = 1, 100 do T.eq(#vaults.update(st, 0.1, 500, 0, 0, seededRng(2), false), 0) end
+    T.eq(vaults.active(st), nil)
+  end,
 }

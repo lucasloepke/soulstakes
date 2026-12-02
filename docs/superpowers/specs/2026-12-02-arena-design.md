@@ -20,11 +20,14 @@ chests) and 6c (passives, evolution) build on it.
 
 ## Objectives
 
-- **Breakables:** ~30 crates, urns and coffins scattered between landmarks. Walking into one smashes it.
+- **Breakables:** crates, urns and coffins come and go around the player, like light sources in a swarm
+  game: about 8 stay within reach. New ones appear only outside the view and far ones are removed only
+  outside it, so nothing ever pops in or out on screen. Walking into one smashes it.
   Drops: chips (most), a health potion, a chip vacuum, or a 15 s power-up (double damage or +50% speed).
 - **Vaults:** 2–3 per run, the first around 1:00, each 250–500 px from the player. Standing in the ring for
   8 s (time spent inside, not continuous) opens it for a chip burst; the swarm spawns 2.5× faster while it is
-  active. It expires after 60 s.
+  active. It expires after 60 s. A vault still up when the boss arrives stays and can still be opened;
+  no new vaults appear during the boss fight.
 - **Cursed slot machines:** 3 per map. Near one, Enter pays chips from this run's haul for a short spin:
   ~75% a run-long buff (damage, fire rate, speed, magnet, max HP, a weapon level), ~25% a curse.
   Cost doubles per pull of that machine (100, 200, 400…).

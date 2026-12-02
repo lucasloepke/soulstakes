@@ -31,6 +31,7 @@ local arenaCfg = require("data.arena")
 local arena_view = require("src.run.arena_view")
 local darkness = require("src.fx.darkness")
 local breakables = require("src.run.breakables")
+local bspawn = require("src.game.breakable_spawn")
 local pickups = require("src.run.pickups")
 local run_mods = require("src.game.run_mods")
 local vaults = require("src.game.vaults")
@@ -63,7 +64,7 @@ function run:enter()
   self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid)
   self.runMods, self.powers, self.vacuumT = {}, { damage = 0, speed = 0 }, 0 -- cursed slot results, power-ups
   local layout = arena.layout(self.rng)
-  self.breakables, self.pickups, self.machines = breakables.new(layout.breakables), {}, layout.slots
+  self.breakables, self.breakSpawn, self.pickups, self.machines = {}, bspawn.new(), {}, layout.slots
   for _, m in ipairs(self.machines) do m.pulls, m.spinT, m.textT = 0, 0, 0 end
   self.cursedLog, self.nearMachine = {}, nil
   self.player = nil
@@ -85,6 +86,10 @@ function run:enter()
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
   self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
+  do -- the first breakables, already out of view
+    local camX, camY = arena.camera(self.player.x, self.player.y)
+    bspawn.fill(self.breakables, self.player.x, self.player.y, camX, camY, self.rng, self:breakableAvoid())
+  end
   local ds = require("src.devshot") -- dev: start somewhere else in the arena, with chips
   if ds.at and ds.at.x then self.player.x, self.player.y = ds.at.x, ds.at.y end
   if ds.at and ds.at.place == "slot" then self.player.x, self.player.y = self.machines[1].x, self.machines[1].y + 20 end
@@ -150,6 +155,17 @@ end
 function run:onFallback(card)
   if card.hp then self.player.hp = math.min(self.player.maxHp, self.player.hp + card.hp) end
   if card.chips then self.haul = self.haul + card.chips end
+end
+
+-- Spots new breakables keep clear of: the cursed slot machines and the vault.
+function run:breakableAvoid()
+  local list = self.avoidList or {}
+  for i = #list, 1, -1 do list[i] = nil end
+  for _, m in ipairs(self.machines) do list[#list + 1] = m end
+  local v = self.vaults and vaults.active(self.vaults)
+  if v then list[#list + 1] = v end
+  self.avoidList = list
+  return list
 end
 
 local SPLINTERS = { crate = { "N", "n", "o" }, urn = { "o", "N", "y" }, coffin = { "n", "N", "G" } }
@@ -282,9 +298,7 @@ function run:startBoss()
     self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
-  local v = vaults.active(self.vaults)
-  if v then self.vaults.current = nil; self:vaultEvent("expired", v) end -- the boss doesn't wait
-  self.enemies.rate = function() return bossDef.trickle end
+  self.enemies.rate = function() return bossDef.trickle * vaults.surge(self.vaults) end
   self.enemies.pick = function(_, rng) return spawner.trickleKind(rng) end
   local bx, by = arena.clamp(p.x, p.y - 150, 40)
   if by > p.y - 60 then by = p.y + 150 end -- against the top wall he walks in from below
@@ -361,12 +375,14 @@ function run:update(dt)
   player.update(p, dt)
   p.x, p.y = arena.clampPlayer(p.x, p.y)
   breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
+  local camX, camY = arena.camera(p.x, p.y)
+  bspawn.update(self.breakSpawn, self.breakables, dt, p.x, p.y, camX, camY, self.rng, self:breakableAvoid())
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
   self.vacuumT = math.max(0, self.vacuumT - dt)
   self:updateMachines(dt)
-  if self.phase == "fight" then
-    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng)) do self:vaultEvent(ev.kind, ev.vault) end
+  if self.phase == "fight" or self.phase == "boss" then -- a vault up at 5:00 stays through the boss fight
+    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight")) do self:vaultEvent(ev.kind, ev.vault) end
   end
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)

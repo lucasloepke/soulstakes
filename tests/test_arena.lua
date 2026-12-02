@@ -57,18 +57,10 @@ return {
     end
     local cx, cy = arena.camera(0, 0); T.eq(cx, -320); T.eq(cy, -180)
   end,
-  layout_counts_and_gaps = function()
+  layout_places_the_slot_machines = function()
     for seed = 1, 20 do
       local l = arena.layout(seededRng(seed))
-      T.eq(#l.breakables, cfg.breakables.count); T.eq(#l.slots, cfg.slots.count)
-      for i, b in ipairs(l.breakables) do
-        T.ok(cfg.breakables.kinds[b.kind], "kind " .. tostring(b.kind))
-        T.ok(arena.inside(b.x, b.y, cfg.breakables.wallMargin))
-        T.ok(dist(b.x, b.y, cfg.start.x, cfg.start.y) >= cfg.breakables.startClear)
-        for j = i + 1, #l.breakables do T.ok(dist(b.x, b.y, l.breakables[j].x, l.breakables[j].y) >= cfg.breakables.gap) end
-        for _, lm in ipairs(cfg.landmarks) do T.ok(dist(b.x, b.y, lm.x, lm.y) >= lm.r + cfg.breakables.landmarkGap, lm.kind) end
-        for _, s in ipairs(l.slots) do T.ok(dist(b.x, b.y, s.x, s.y) >= cfg.breakables.gap) end
-      end
+      T.eq(#l.slots, cfg.slots.count)
       for i, s in ipairs(l.slots) do
         T.ok(arena.inside(s.x, s.y, cfg.slots.wallMargin))
         T.ok(dist(s.x, s.y, cfg.start.x, cfg.start.y) >= cfg.slots.startClear)

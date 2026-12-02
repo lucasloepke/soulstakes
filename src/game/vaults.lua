@@ -28,12 +28,12 @@ function vaults.spot(px, py, rng)
 end
 
 -- Advances the vaults; returns this tick's events as { kind = "spawned"|"opened"|"expired", vault = v }.
--- The returned table is reused between calls.
-function vaults.update(st, dt, t, px, py, rng)
+-- canSpawn = false (the boss fight) stops new vaults; one already up keeps going. The table is reused.
+function vaults.update(st, dt, t, px, py, rng, canSpawn)
   local ev = st.events
   for i = #ev, 1, -1 do ev[i] = nil end
   local v = st.current
-  if not v and st.nextIdx <= #st.schedule and t >= st.schedule[st.nextIdx] then
+  if not v and canSpawn ~= false and st.nextIdx <= #st.schedule and t >= st.schedule[st.nextIdx] then
     local x, y = vaults.spot(px, py, rng)
     v = { x = x, y = y, progress = 0, age = 0, state = "active", inside = false }
     st.current, st.nextIdx = v, st.nextIdx + 1

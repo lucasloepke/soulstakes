@@ -57,15 +57,6 @@ local function clearOfLandmarks(x, y, extra)
   return true
 end
 
-local function weighted(kinds, rng)
-  local names, total = {}, 0
-  for k, w in pairs(kinds) do names[#names + 1] = k; total = total + w end
-  table.sort(names)
-  local roll = rng() * total
-  for _, k in ipairs(names) do roll = roll - kinds[k]; if roll < 0 then return k end end
-  return names[#names]
-end
-
 -- Rejection-samples a spot inside `margin` that passes ok(x, y).
 local function sample(rng, margin, ok)
   for _ = 1, 2000 do
@@ -75,26 +66,18 @@ local function sample(rng, margin, ok)
   end
 end
 
--- Where this run's breakables and cursed slot machines stand.
+-- Where this run's cursed slot machines stand.
 function arena.layout(rng)
-  local b, s = cfg.breakables, cfg.slots
+  local s, gap = cfg.slots, cfg.breakables.landmarkGap
   local st = cfg.start
-  local slots, breakables = {}, {}
-  local function awayFromStart(x, y, d) return (x - st.x) ^ 2 + (y - st.y) ^ 2 >= d * d end
+  local slots = {}
   for _ = 1, s.count do
     local x, y = sample(rng, s.wallMargin, function(x, y)
-      return awayFromStart(x, y, s.startClear) and far(x, y, slots, s.gap) and clearOfLandmarks(x, y, b.landmarkGap)
+      return (x - st.x) ^ 2 + (y - st.y) ^ 2 >= s.startClear ^ 2 and far(x, y, slots, s.gap) and clearOfLandmarks(x, y, gap)
     end)
     if x then slots[#slots + 1] = { x = x, y = y } end
   end
-  for _ = 1, b.count do
-    local x, y = sample(rng, b.wallMargin, function(x, y)
-      return awayFromStart(x, y, b.startClear) and far(x, y, breakables, b.gap) and far(x, y, slots, b.gap)
-        and clearOfLandmarks(x, y, b.landmarkGap)
-    end)
-    if x then breakables[#breakables + 1] = { kind = weighted(b.kinds, rng), x = x, y = y } end
-  end
-  return { breakables = breakables, slots = slots }
+  return { slots = slots }
 end
 
 return arena
