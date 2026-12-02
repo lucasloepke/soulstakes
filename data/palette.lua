@@ -11,6 +11,7 @@ return {
   g = hex("7d7a80"), -- grey
   G = hex("b5b2b8"), -- light grey
   p = hex("4a2a4f"), -- smoke purple
+  P = hex("b06ad0"), -- lair purple
   s = hex("3a2024"), -- floor stone
   v = hex("4f9a3a"), -- green tier
   V = hex("8fd16a"), -- light green

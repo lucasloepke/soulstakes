@@ -5,10 +5,15 @@ local loadout = require("src.ui.loadout")
 local pause = {}
 
 function pause.new(run)
-  return { run = run, list = menu_list.new({
+  local pz = { run = run }
+  pz.list = menu_list.new({
     { label = "Resume", onConfirm = function() run.paused = false end },
+    { label = "Options", onConfirm = function()
+      pz.options = require("src.ui.options_panel").new({ onBack = function() pz.options = nil end })
+    end },
     { label = "Abandon Run", onConfirm = function() run:finish("died") end },
-  }, { x = 420, y = 150, width = 160 }) }
+  }, { x = 420, y = 150, width = 160 })
+  return pz
 end
 
 local function pct(v) return string.format("%+d%%", math.floor(v * 100 + 0.5)) end
@@ -38,6 +43,12 @@ end
 function pause.draw(pz)
   local run = pz.run
   love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", 0, 0, 640, 360)
+  if pz.options then -- the options rows take the pause screen's place
+    love.graphics.setFont(Game.fonts.big)
+    colors.set("y"); love.graphics.printf("OPTIONS", 0, 50, 640, "center")
+    pz.options:draw()
+    return
+  end
   love.graphics.setFont(Game.fonts.big)
   colors.set("y"); love.graphics.printf("PAUSED", 0, 40, 640, "center")
   -- build panel

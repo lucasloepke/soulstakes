@@ -29,7 +29,10 @@ local function clear(x, y, list, avoid)
   end
   local g2 = B.gap * B.gap
   for _, o in ipairs(list) do if o.alive and (x - o.x) ^ 2 + (y - o.y) ^ 2 < g2 then return false end end
-  for _, o in ipairs(avoid) do if (x - o.x) ^ 2 + (y - o.y) ^ 2 < g2 then return false end end
+  for _, o in ipairs(avoid) do -- {x, y} keeps the usual gap; {x, y, r} (a lair) keeps its whole circle clear
+    local r = o.r and math.max(B.gap, o.r + B.pad) or B.gap
+    if (x - o.x) ^ 2 + (y - o.y) ^ 2 < r * r then return false end
+  end
   return true
 end
 

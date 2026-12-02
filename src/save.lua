@@ -14,7 +14,7 @@ function save.defaults()
     wedges = {},                        -- extra roulette wedge id -> true once the slots pay it
     slots = { spins = 0, sinceWeapon = 0 },
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
-    settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false },
+    settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false, aim = "movement" },
   }
 end
 
@@ -43,7 +43,11 @@ function save.load(fs)
     local bak = fs.read(save.BACKUP)
     data = bak and serialize.decode(bak)
   end
-  return merge(save.defaults(), data)
+  local out = merge(save.defaults(), data)
+  local old = type(data) == "table" and type(data.settings) == "table" and data.settings or {}
+  if old.aim == nil and old.autoAim == true then out.settings.aim = "auto" end -- the earlier on/off switch
+  if not require("src.game.aim").valid(out.settings.aim) then out.settings.aim = "movement" end
+  return out
 end
 
 -- Keeps the previous save as a backup before writing, so a damaged write never loses everything.

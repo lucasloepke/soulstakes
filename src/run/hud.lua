@@ -41,35 +41,26 @@ local function luckBar(run, dt, t)
     colors.set("w", 0.35 + 0.35 * math.sin(t * 12)); love.graphics.setLineWidth(2)
     love.graphics.rectangle("line", 1, 1, 638, 9); love.graphics.setLineWidth(1)
   end
-  love.graphics.setFont(Game.fonts.small)
-  shadowText("LUCK", 6, 1, 100, "left")
-  shadowText(math.floor(run.deal.meter) .. " / " .. need .. "  NEXT PICK", 534, 1, 100, "right")
 end
 
 function hud.draw(run)
   local dt = love.timer.getDelta()
   if run.deal then luckBar(run, dt, run.t) end
-  local p = run.player
-  bar(8, TOP + 8, 100, 6, p.hp / p.maxHp, "R")
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("w"); love.graphics.print(math.ceil(p.hp) .. "/" .. p.maxHp, 112, TOP + 6)
   local t = math.min(run.t, run.length)
   love.graphics.setFont(Game.fonts.normal)
   local bossTime = run.phase == "boss" or run.phase == "victory"
   colors.set(bossTime and "R" or "w")
   love.graphics.printf(bossTime and "BOSS" or string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)), 0, TOP + 4, 640, "center")
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("G"); love.graphics.printf("KILLS " .. run.kills, 0, TOP + 20, 640, "center")
   love.graphics.setColor(1, 1, 1, 1)
-  if run.haul then chip_counter.draw(632, TOP + 6, run.haul, nil, "haul") end
+  if run.haul then chip_counter.draw(632, TOP + 4, run.haul, nil, "haul") end -- level with the timer
   love.graphics.setFont(Game.fonts.small)
-  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 24, 200, "right") end
+  if run.bet then colors.set("y", 0.7 + 0.3 * math.sin(run.t * 6)); love.graphics.printf("DOUBLE OR NOTHING", 432, TOP + 22, 200, "right") end
   if run.mod then -- this run's roulette modifier
     colors.set(({ blessing = "y", pair = "o", curse = "V" })[run.mod.kind] or "G")
-    love.graphics.print(run.mod.name:upper(), 8, TOP + 18)
+    love.graphics.print(run.mod.name:upper(), 8, TOP + 4)
   end
   -- active power-ups and cursed slot results
-  local y = TOP + 32
+  local y = TOP + 18
   love.graphics.setFont(Game.fonts.small)
   for _, k in ipairs({ "damage", "speed" }) do
     local left = run.powers and run.powers[k] or 0
@@ -87,7 +78,7 @@ function hud.draw(run)
     local cfgV = require("data.arena").vaults
     colors.set("y", 0.75 + 0.25 * math.sin(run.t * 5))
     love.graphics.printf(v.inside and string.format("OPENING %d%%", math.floor(v.progress / cfgV.need * 100))
-      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, (run.boss and not run.boss._dead) and TOP + 66 or TOP + 32, 640, "center")
+      or string.format("VAULT  %ds", math.ceil(cfgV.life - v.age)), 0, run.barUp and TOP + 66 or TOP + 32, 640, "center")
   end
   for _, m in ipairs(run.cursedLog or {}) do
     colors.set(m.curse and "V" or "y", 0.85); love.graphics.print(m.short, 8, y); y = y + 10
@@ -105,7 +96,8 @@ function hud.draw(run)
 end
 
 -- The boss's health across the top; its name slams in large when it arrives (bannerT counts down).
-function hud.bossBar(b, name, bannerT)
+-- bannerColor: the big name's colour while the banner shows (red for the Pit Boss, purple for a guardian).
+function hud.bossBar(b, name, bannerT, bannerColor)
   local w, x, y = 300, 170, TOP + 46
   local ix, iy, iw, ih = require("src.ui.button").bar(x, y - 6, w)
   colors.set("R"); love.graphics.rectangle("fill", ix, iy, math.floor(iw * math.max(0, b.hp / b.maxHp) + 0.5), ih)
@@ -116,8 +108,18 @@ function hud.bossBar(b, name, bannerT)
     local a = math.min(1, bannerT / 0.4)
     love.graphics.setFont(Game.fonts.big)
     colors.set("k", a); love.graphics.printf(name, 1, 101, 640, "center")
-    colors.set("R", a); love.graphics.printf(name, 0, 100, 640, "center")
+    colors.set(bannerColor or "R", a); love.graphics.printf(name, 0, 100, 640, "center")
   end
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- The player's health: a small bar over their head, in world coordinates (drawn above the darkness).
+function hud.playerHealth(p)
+  local w, h = 24, 3
+  local pl = require("src.run.player")
+  local px, py = pl.anchor(p)
+  local x, y = px - w / 2, py + pl.top() - 6
+  bar(x, y, w, h, p.hp / p.maxHp, p.hp / p.maxHp > 0.3 and "R" or (math.floor(love.timer.getTime() * 6) % 2 == 0 and "R" or "o"))
   love.graphics.setColor(1, 1, 1, 1)
 end
 

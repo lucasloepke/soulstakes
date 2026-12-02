@@ -74,8 +74,16 @@ function audio.play(name, opts)
   src:play()
 end
 
+-- name nil fades the current track out and leaves silence.
 function audio.music(name)
   if current and current.name == name then return end
+  if name == nil then
+    if current then
+      if previous then previous.source:stop() end
+      previous, current = current, nil
+    end
+    return
+  end
   local src = tracks[name]
   if not src then return end
   if previous then previous.source:stop() end
@@ -85,6 +93,9 @@ function audio.music(name)
   src:setVolume(0)
   src:play()
 end
+
+function audio.currentMusic() return current and current.name end
+function audio._setTrack(name, src) tracks[name] = src end -- tests only
 
 function audio.duck(seconds) duckT = math.max(duckT, seconds) end
 

@@ -64,6 +64,7 @@ function Manager:spawn(kind, x, y, hpMult)
   e.shootT = st.shoot and st.shoot.every * (0.5 + self.rng() * 0.5) or nil
   e.age = self.rng() * 10
   e.flash, e.kbx, e.kby, e.slowT = 0, 0, 0, 0
+  e.lair, e.maxHp, e.pat = nil, nil, nil -- pooled tables: forget a guardian's past life
   return e
 end
 
@@ -134,10 +135,12 @@ function Manager:hit(e, damage, fromX, fromY)
   return false
 end
 
--- Removes every live enemy except `keep`, calling onEach(e) first (no kill credit, no chips).
+-- Removes every live enemy except `keep` (an enemy, or a function keep(e) -> bool), calling onEach(e) first
+-- (no kill credit, no chips).
 function Manager:clear(keep, onEach)
+  local spare = type(keep) == "function" and keep or function(e) return e == keep end
   self.pool:each(function(e)
-    if e ~= keep then
+    if not spare(e) then
       if onEach then onEach(e) end
       self.pool:release(e)
     end

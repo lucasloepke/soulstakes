@@ -39,6 +39,12 @@ local vault_view = require("src.run.vault_view")
 local cursed = require("src.game.cursed_slots")
 local machines_view = require("src.run.machines_view")
 local arrows = require("src.run.arrows")
+local lairs = require("src.game.lairs")
+local lair_view = require("src.run.lair_view")
+local guardianDefs = require("data.lairs")
+local aim = require("src.game.aim")
+local chest = require("src.game.chest")
+local chest_screen = require("src.run.chest_screen")
 
 local run = {}
 
@@ -67,6 +73,7 @@ function run:enter()
   self.breakables, self.breakSpawn, self.pickups, self.machines = {}, bspawn.new(), {}, layout.slots
   for _, m in ipairs(self.machines) do m.pulls, m.spinT, m.textT = 0, 0, 0 end
   self.cursedLog, self.nearMachine = {}, nil
+  self.lairs, self.guardianBannerT, self.guardianName = lairs.new(layout.lairs), 0, nil
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
@@ -78,12 +85,13 @@ function run:enter()
   self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
-  self.owed, self.picking = 0, nil
+  self.owed, self.picking, self.chestScreen, self.chestAt = 0, nil, nil, nil
   self.pauseMenu = pause.new(self)
   self.hitSoundT = 0
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
   self.flashT, self.levelTextT = 0, 0
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
+  self.musicT = nil
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
   self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
   do -- the first breakables, already out of view
@@ -94,15 +102,23 @@ function run:enter()
   if ds.at and ds.at.x then self.player.x, self.player.y = ds.at.x, ds.at.y end
   if ds.at and ds.at.place == "slot" then self.player.x, self.player.y = self.machines[1].x, self.machines[1].y + 20 end
   if ds.at and ds.at.place == "vault" then self.vaults.schedule[1] = 1 end
+  if ds.at and (ds.at.place == "lair" or ds.at.place == "lairfight" or ds.at.place == "lairchest") then
+    -- next to lair 1 (or in it) and open at 0:01, or on its chest (already beaten)
+    local l = self.lairs.list[1]
+    l.opensAt = 1
+    if ds.at.place == "lairchest" then lairs.beat(self.lairs, l, l.x, l.y) end
+    local dy = ({ lair = arenaCfg.lairs.radius + 40, lairfight = 50, lairchest = 4 })[ds.at.place]
+    self.player.x, self.player.y = l.x, l.y + dy
+  end
   if ds.haul then self.haul = ds.haul end
-  bus.music("run")
+  bus.music("spin") -- the wheel's jingle; the run music starts once you take the result
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
   hud.reset()
   local stress = require("src.devshot").stress
   if stress then -- dev: fill the screen to check performance
     local kinds = {}
-    for id, k in pairs(require("data.enemies").kinds) do if not k.boss then kinds[#kinds + 1] = id end end
+    for id, k in pairs(require("data.enemies").kinds) do if not k.boss and not k.guardian then kinds[#kinds + 1] = id end end
     table.sort(kinds)
     for i = 1, stress do self.enemies:spawn(kinds[i % #kinds + 1], arenaCfg.start.x + (self.rng() - 0.5) * 600, arenaCfg.start.y + (self.rng() - 0.5) * 340, 1) end
   end
@@ -123,6 +139,7 @@ function run:quit() if not self.ended then self:finish("died") end end
 function run:onKill(e)
   self.kills = self.kills + 1
   if e == self.boss then self:bossDown(e) return end
+  if e.lair then self:guardianDown(e) return end
   bus.play("enemy_die", { pitch = 0.9 + self.rng() * 0.2 })
   self.chips:drop(e.x, e.y, e.stats.chip, chips.dropCount(self.stats.chipMult, self.rng))
 end
@@ -164,6 +181,7 @@ function run:breakableAvoid()
   for _, m in ipairs(self.machines) do list[#list + 1] = m end
   local v = self.vaults and vaults.active(self.vaults)
   if v then list[#list + 1] = v end
+  if self.lairs then for _, a in ipairs(lairs.avoid(self.lairs)) do list[#list + 1] = a end end
   self.avoidList = list
   return list
 end
@@ -223,6 +241,97 @@ function run:vaultEvent(kind, v)
   end
 end
 
+-- Lairs: an opened lair lights up; walking in wakes its guardian, who hunts you from then on.
+function run:lairEvent(kind, l)
+  if kind == "opened" then
+    bus.play("vault_appear", { pitch = 0.8 })
+  elseif kind == "woke" then
+    local g = guardianDefs[l.i]
+    local e = self.enemies:spawn(g.kind, l.x, l.y, 1)
+    e.maxHp, e.lair = e.hp, l
+    e.pat = boss_patterns.new()
+    e.pat.ringT, e.pat.fanT = 1.5, 2.0 -- a moment to see it stand up
+    l.guardian = e
+    self.guardianBannerT, self.guardianName = 1.8, g.name
+    bus.play("boss_roar", { pitch = 1.3 }); juice.shake(3, 0.4)
+  end
+end
+
+function run:updateGuardians(dt)
+  local p = self.player
+  for _, l in ipairs(self.lairs.list) do
+    local e = l.guardian
+    if e and not e._dead then
+      local shot = false
+      boss_patterns.update(e.pat, guardianDefs[l.i], dt, e.x, e.y, p.x, p.y, e.hp / e.maxHp, function(x, y, vx, vy, dmg)
+        self.bullets:fire(x, y, vx, vy, dmg); shot = true
+      end)
+      self.bossShotT = self.bossShotT - dt
+      if shot and self.bossShotT <= 0 then bus.play("boss_shot", { pitch = 1.2 }); self.bossShotT = 0.3 end
+    end
+  end
+end
+
+-- The awake guardian whose bar shows (none while the Pit Boss is up).
+function run:shownGuardian()
+  if self.boss and not self.boss._dead then return nil end
+  for _, l in ipairs(self.lairs.list) do
+    local e = l.guardian
+    if e and not e._dead then return e end
+  end
+end
+
+function run:guardianDown(e)
+  local l = e.lair
+  l.guardian = nil
+  lairs.beat(self.lairs, l, e.x, e.y)
+  bus.play("boss_down", { pitch = 1.25 }); juice.shake(5, 0.5); juice.freeze(0.08)
+  self.fx:burst(e.x, e.y, 45, { speedMin = 50, speedMax = 240, life = 0.9, drag = 2, colors = { "P", "y", "w", "o" }, size = 2 }, self.rng)
+  self.rings[#self.rings + 1] = { x = e.x, y = e.y, t = 0 }
+  for color, n in pairs(guardianDefs[l.i].drop) do
+    for _ = 1, n do
+      local a, d = self.rng() * math.pi * 2, 16 + self.rng() * 40
+      self.chips:drop(e.x + math.cos(a) * d, e.y + math.sin(a) * d, color, 1)
+    end
+  end
+end
+
+-- A guardian's chest: the level-ups are rolled and applied now; the screen reveals them.
+function run:openChest(l)
+  local c = l.chestTaken
+  self.chestAt = { x = c.x, y = c.y }
+  self.chestScreen = chest_screen.new(chest.open(self.deal, self.rng))
+  bus.play("slot_pull"); juice.shake(2, 0.2)
+end
+
+-- Sounds and shakes for the chest's slot-machine show.
+function run:chestEvent(ev)
+  local cs = self.chestScreen
+  if not ev then return end
+  if ev == "rattle" then bus.play("roulette_tick", { pitch = 0.5 + cs.t })
+  elseif ev == "open" then bus.play("vault_open", { pitch = 1.2 }); juice.shake(2, 0.2)
+  elseif ev == "tick" then bus.play("roulette_tick", { pitch = 1.35 - 0.5 * chest_screen.spinProgress(cs) })
+  elseif ev == "land" then
+    local c = cs.result.count
+    bus.play("slot_stop")
+    if c == 5 then bus.play("plinko_jackpot"); bus.duck(1.4); juice.freeze(0.1); juice.shake(6, 0.6); self.flashT = 0.12
+    elseif c == 3 then bus.play("slot_win"); bus.duck(0.6); juice.shake(3, 0.3)
+    else bus.play("slot_win", { pitch = 0.8 }) end
+  elseif ev == "line" then bus.play("slot_stop", { pitch = 1 + chest_screen.shown(cs) * 0.08 }) end
+end
+
+function run:closeChest()
+  local r = self.chestScreen.result
+  self.chestScreen = nil
+  self:recompute(); hud.slotFlash()
+  local fb, at = arenaCfg.chest.fallback, self.chestAt
+  for _ = 1, r.fallback * fb.n do
+    local a, d = self.rng() * math.pi * 2, 8 + self.rng() * 24
+    self.chips:drop(at.x + math.cos(a) * d, at.y + math.sin(a) * d, fb.color, 1)
+  end
+  self.fx:burst(at.x, at.y, 24, { speedMin = 40, speedMax = 160, life = 0.7, drag = 2.5, colors = { "y", "P", "w" }, size = 2 }, self.rng)
+end
+
 -- Cursed slot machines: walk up, press confirm, pay from the haul.
 function run:updateMachines(dt)
   local p, reach = self.player, arenaCfg.cursed.reach
@@ -277,6 +386,8 @@ function run:startFight()
   self:recompute()
   self.player.hp = self.player.maxHp
   self.phase = "fight"
+  bus.music(nil) -- the jingle fades out; the run music comes in after a breath
+  self.musicT = 1.6
 end
 
 -- 5:00: the world stops and the devil offers double or nothing.
@@ -294,7 +405,7 @@ end
 -- The swarm vanishes in a puff, a trickle keeps coming, and the boss walks in.
 function run:startBoss()
   local p = self.player
-  self.enemies:clear(nil, function(e)
+  self.enemies:clear(function(e) return e.lair ~= nil end, function(e) -- an awake guardian stays
     self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
@@ -318,6 +429,7 @@ function run:bossDown(e)
   self.fx:burst(e.x, e.y, 70, { speedMin = 60, speedMax = 320, life = 1.0, drag = 2, colors = { "R", "o", "y", "w" }, size = 3 }, self.rng)
   self.rings[#self.rings + 1] = { x = e.x, y = e.y, t = 0 }
   self.enemies:clear(nil, function(o)
+    if o.lair then o.lair.guardian = nil end
     self.fx:burst(o.x, o.y, 5, { speedMin = 20, speedMax = 80, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
@@ -356,6 +468,10 @@ function run:update(dt)
   if self.paused then self.pauseMenu.list:update(dt) return end
   if self.ended then return end
   self:updateFx(dt)
+  if self.musicT then
+    self.musicT = self.musicT - dt
+    if self.musicT <= 0 then self.musicT = nil; bus.music("run") end
+  end
   if self.phase == "spin" then
     roulette_spin.update(self.spin, dt)
     if self.spin.done then self:startFight() end
@@ -363,6 +479,10 @@ function run:update(dt)
   end
   if self.phase == "offer" then self.offer:update(dt) return end
   if self.picking then card_pick.update(self.picking, dt) return end
+  if self.chestScreen then -- the game waits, owed deals too
+    self:chestEvent(chest_screen.update(self.chestScreen, dt))
+    return
+  end
   if self.owed > 0 and not self.levelup.active and self.phase ~= "victory" then self.levelup:start() end
   local scale, events = self.levelup:update(dt)
   for _, e in ipairs(events) do
@@ -372,17 +492,27 @@ function run:update(dt)
   dt = dt * scale * (debugFlags().timeScale or 1)
   self.t = self.t + dt
   local p = self.player
+  p.aimStyle = require("src.devshot").aim or Game.save.settings.aim -- each frame: it can change from the pause menu
   player.update(p, dt)
   p.x, p.y = arena.clampPlayer(p.x, p.y)
+  if p.aimStyle == "mouse" and self.mouseX then -- toward the cursor, wherever the camera is now
+    local cx, cy = arena.camera(p.x, p.y)
+    p.aimX, p.aimY = aim.toward(p.aimX, p.aimY, p.x, p.y, cx + self.mouseX, cy + self.mouseY)
+  end
   breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
   local camX, camY = arena.camera(p.x, p.y)
   bspawn.update(self.breakSpawn, self.breakables, dt, p.x, p.y, camX, camY, self.rng, self:breakableAvoid())
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
+  do
+    local lair = lairs.takeChest(self.lairs, p.x, p.y)
+    if lair then self:openChest(lair) return end
+  end
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
   self.vacuumT = math.max(0, self.vacuumT - dt)
   self:updateMachines(dt)
   if self.phase == "fight" or self.phase == "boss" then -- a vault up at 5:00 stays through the boss fight
-    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight")) do self:vaultEvent(ev.kind, ev.vault) end
+    for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight", lairs.avoid(self.lairs))) do self:vaultEvent(ev.kind, ev.vault) end
+    for _, ev in ipairs(lairs.update(self.lairs, dt, self.t, p.x, p.y)) do self:lairEvent(ev.kind, ev.lair) end
   end
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
@@ -401,7 +531,10 @@ function run:update(dt)
     if shot and self.bossShotT <= 0 then bus.play("boss_shot"); self.bossShotT = 0.3 end -- the spiral fires ~7x a second
     if ev == "phase2" then bus.play("boss_roar"); juice.shake(4, 0.4); self.flashT = 0.12 end
   end
+  self:updateGuardians(dt)
   self.bannerT = math.max(0, self.bannerT - dt)
+  self.guardianBannerT = math.max(0, self.guardianBannerT - dt)
+  self.aimToastT = math.max(0, (self.aimToastT or 0) - dt)
   self.bullets:update(dt, p, debugFlags().god)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
@@ -426,6 +559,10 @@ function run:update(dt)
 end
 
 function run:action(a)
+  if self.paused and self.pauseMenu.options then -- Esc in the options goes back to the pause screen
+    self.pauseMenu.options:action(a == "pause" and "back" or a)
+    return
+  end
   if a == "back" or a == "pause" then
     self.paused = not self.paused
     bus.play(self.paused and "ui_press" or "ui_back")
@@ -433,21 +570,44 @@ function run:action(a)
     return
   end
   if self.paused then self.pauseMenu.list:action(a) return end
+  if a == "aim" then -- R: the next aim style, saved, with a short label over the player
+    local s = Game.save.settings
+    s.aim = aim.cycle(s.aim, 1); Game.saveNow()
+    self.aimToastT = 1.2
+    bus.play("ui_press")
+    return
+  end
   if self.phase == "spin" then roulette_spin.action(self.spin, a) return end
   if self.phase == "offer" then self.offer:action(a) return end
   if self.picking then card_pick.action(self.picking, a) return end
+  if self.chestScreen then
+    if chest_screen.action(self.chestScreen, a) == "closed" then bus.play("ui_press"); self:closeChest() end
+    return
+  end
   if a == "confirm" and self.nearMachine and (self.phase == "fight" or self.phase == "boss") then self:pullMachine(self.nearMachine) end
 end
 
+function run:leave() love.mouse.setVisible(true) end
+
+-- With the mouse aim style the cursor becomes a crosshair while you play (menus and overlays keep the pointer).
+function run:crosshairUp()
+  return self.player.aimStyle == "mouse" and self.mouseX ~= nil and not self.paused and not self.ended
+    and not self.picking and not self.chestScreen and not self.offer and self.phase ~= "spin"
+end
+
 function run:mousemoved(x, y)
-  if self.paused then self.pauseMenu.list:hover(x, y) elseif self.offer then self.offer:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
+  self.mouseX, self.mouseY = x, y
+  if self.paused and self.pauseMenu.options then self.pauseMenu.options:mousemoved(x, y)
+  elseif self.paused then self.pauseMenu.list:hover(x, y) elseif self.offer then self.offer:hover(x, y) elseif self.picking then card_pick.hover(self.picking, x, y) end
 end
 function run:mousepressed(x, y, b)
   if b ~= 1 then return end
-  if self.paused then self.pauseMenu.list:click(x, y)
+  if self.paused and self.pauseMenu.options then self.pauseMenu.options:mousepressed(x, y, b)
+  elseif self.paused then self.pauseMenu.list:click(x, y)
   elseif self.phase == "spin" then roulette_spin.action(self.spin, "confirm")
   elseif self.offer then self.offer:click(x, y)
-  elseif self.picking then card_pick.click(self.picking, x, y) end
+  elseif self.picking then card_pick.click(self.picking, x, y)
+  elseif self.chestScreen then self:action("confirm") end
 end
 
 -- Light sources this frame (world coordinates).
@@ -460,6 +620,11 @@ function run:lights()
   machines_view.lights(self.machines, self.haul, self.t, l)
   local v = vaults.active(self.vaults)
   if v then vault_view.light(v, self.t, l) end
+  lair_view.lights(self.lairs, self.t, l)
+  for _, lr in ipairs(self.lairs.list) do
+    local g = lr.guardian
+    if g and not g._dead then l[#l + 1] = { x = g.x, y = g.y, r = 80, glow = { 0.7, 0.3, 0.9, 0.1 } } end
+  end
   local b = self.boss
   if b and not b._dead then l[#l + 1] = { x = b.x, y = b.y, r = 110, glow = { 1, 0.2, 0.1, 0.12 } } end
   self.lightList = l
@@ -475,6 +640,7 @@ function run:draw()
   arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
   breakables.draw(self.breakables, camX, camY)
   machines_view.draw(self.machines, camX, camY, self.t)
+  lair_view.draw(self.lairs, camX, camY, self.t)
   local chest = vaults.active(self.vaults)
   if chest then vault_view.drawChest(chest, self.t) end
   love.graphics.setColor(1, 1, 1, 1)
@@ -490,6 +656,7 @@ function run:draw()
   love.graphics.setColor(1, 1, 1, 1)
   local vault = vaults.active(self.vaults)
   if vault then vault_view.draw(vault, self.t) end
+  lair_view.drawRing(self.lairs, self.t)
   self.chips:draw(sprites)
   pickups.draw(self.pickups)
   for _, r in ipairs(self.rings) do
@@ -499,6 +666,8 @@ function run:draw()
     love.graphics.setLineWidth(1)
   end
   love.graphics.setColor(1, 1, 1, 1)
+  player.drawAim(p, self.t)
+  hud.playerHealth(p)
   self.cards:draw(sprites)
   self.bullets:draw(sprites)
   self.fx:draw()
@@ -510,14 +679,47 @@ function run:draw()
   end
   local vlt = vaults.active(self.vaults)
   if vlt then arrows.draw(camX, camY, vlt.x, vlt.y, "y", 1, 9 + 1.5 * math.sin(self.t * 6)) end
+  for _, lr in ipairs(self.lairs.list) do
+    local g = lr.guardian
+    if lr.chest then arrows.draw(camX, camY, lr.chest.x, lr.chest.y, "P", 1, 8 + 1.5 * math.sin(self.t * 6))
+    elseif g and not g._dead then arrows.draw(camX, camY, g.x, g.y, "P", 0.95, 8)
+    elseif lr.state == "open" then arrows.draw(camX, camY, lr.x, lr.y, "P", 0.9, 8) end
+  end
   if self.boss and not self.boss._dead then arrows.draw(camX, camY, self.boss.x, self.boss.y, "R", 0.95, 8) end
   if self.flashT > 0 then colors.set("w", self.flashT / 0.12 * 0.55); love.graphics.rectangle("fill", 0, 0, 640, 360); love.graphics.setColor(1, 1, 1, 1) end
+  local guardian = self:shownGuardian()
+  self.barUp = guardian ~= nil or (self.boss ~= nil and not self.boss._dead)
   hud.draw(self)
   if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
+  if guardian then hud.bossBar(guardian, guardianDefs[guardian.lair.i].name, self.guardianBannerT, "P") end
   if self.spin then roulette_spin.draw(self.spin) end
   if self.offer then self.offer:draw() end
   if self.picking then card_pick.draw(self.picking) end
+  if self.chestScreen then chest_screen.draw(self.chestScreen) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
+  if (self.aimToastT or 0) > 0 and not self.paused then -- "AIM  MOUSE" over the player after R
+    local a = math.min(1, self.aimToastT / 0.3)
+    local style = require("src.devshot").aim or Game.save.settings.aim
+    local text = "AIM  " .. (aim.LABELS[style] or style):upper()
+    love.graphics.setFont(Game.fonts.small)
+    local ax, ay = player.anchor(p)
+    local x, y = ax - camX - 60, ay - camY - 40
+    colors.set("k", a); love.graphics.printf(text, x + 1, y + 1, 120, "center")
+    colors.set("y", a); love.graphics.printf(text, x, y, 120, "center")
+    love.graphics.setColor(1, 1, 1, 1)
+  end
+  local cross = self:crosshairUp()
+  love.mouse.setVisible(not cross)
+  if cross then
+    local mx, my = self.mouseX + 0.5, self.mouseY + 0.5
+    colors.set("k", 0.6); love.graphics.setLineWidth(3)
+    love.graphics.circle("line", mx, my, 5); love.graphics.line(mx - 9, my, mx - 4, my); love.graphics.line(mx + 4, my, mx + 9, my)
+    love.graphics.line(mx, my - 9, mx, my - 4); love.graphics.line(mx, my + 4, mx, my + 9)
+    colors.set("y", 0.9); love.graphics.setLineWidth(1)
+    love.graphics.circle("line", mx, my, 5); love.graphics.line(mx - 9, my, mx - 4, my); love.graphics.line(mx + 4, my, mx + 9, my)
+    love.graphics.line(mx, my - 9, mx, my - 4); love.graphics.line(mx, my + 4, mx, my + 9)
+    love.graphics.setColor(1, 1, 1, 1)
+  end
   if self.paused then pause.draw(self.pauseMenu) end
 end
 

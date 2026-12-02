@@ -13,14 +13,23 @@ function vaults.new(rng)
   return { schedule = schedule, nextIdx = 1, current = nil, events = {} }
 end
 
--- A spot distMin..distMax from (px, py), fully inside the arena.
-function vaults.spot(px, py, rng)
+local function clearOf(x, y, avoid)
+  if not avoid then return true end
+  for _, c in ipairs(avoid) do
+    local r = c.r + V.radius + 20
+    if (x - c.x) ^ 2 + (y - c.y) ^ 2 < r * r then return false end
+  end
+  return true
+end
+
+-- A spot distMin..distMax from (px, py), fully inside the arena and clear of the avoid circles ({x, y, r}).
+function vaults.spot(px, py, rng, avoid)
   local margin = V.radius + V.wallGap
-  for _ = 1, 60 do
+  for try = 1, 120 do
     local a = rng() * math.pi * 2
     local d = V.distMin + rng() * (V.distMax - V.distMin)
     local x, y = px + math.cos(a) * d, py + math.sin(a) * d
-    if arena.inside(x, y, margin) then return x, y end
+    if arena.inside(x, y, margin) and (try > 90 or clearOf(x, y, avoid)) then return x, y end
   end
   -- hemmed in by a corner: head for the middle of the arena
   local a = math.atan2(-py, -px)
@@ -28,13 +37,14 @@ function vaults.spot(px, py, rng)
 end
 
 -- Advances the vaults; returns this tick's events as { kind = "spawned"|"opened"|"expired", vault = v }.
--- canSpawn = false (the boss fight) stops new vaults; one already up keeps going. The table is reused.
-function vaults.update(st, dt, t, px, py, rng, canSpawn)
+-- canSpawn = false (the boss fight) stops new vaults; one already up keeps going. avoid: circles a new vault
+-- keeps clear of (the lairs). The table is reused.
+function vaults.update(st, dt, t, px, py, rng, canSpawn, avoid)
   local ev = st.events
   for i = #ev, 1, -1 do ev[i] = nil end
   local v = st.current
   if not v and canSpawn ~= false and st.nextIdx <= #st.schedule and t >= st.schedule[st.nextIdx] then
-    local x, y = vaults.spot(px, py, rng)
+    local x, y = vaults.spot(px, py, rng, avoid)
     v = { x = x, y = y, progress = 0, age = 0, state = "active", inside = false }
     st.current, st.nextIdx = v, st.nextIdx + 1
     ev[#ev + 1] = { kind = "spawned", vault = v }

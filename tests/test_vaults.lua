@@ -100,4 +100,15 @@ return {
     for _ = 1, 100 do T.eq(#vaults.update(st, 0.1, 500, 0, 0, seededRng(2), false), 0) end
     T.eq(vaults.active(st), nil)
   end,
+  vault_avoids_lairs = function()
+    local rng = seededRng(23)
+    for _ = 1, 300 do
+      local px, py = (rng() * 2 - 1) * (W - 100), (rng() * 2 - 1) * (H - 100)
+      local avoid = { { x = px + 350, y = py, r = cfg.lairs.radius }, { x = px - 300, y = py + 200, r = cfg.lairs.radius } }
+      local x, y = vaults.spot(px, py, rng, avoid)
+      for _, a in ipairs(avoid) do
+        T.ok(math.sqrt((x - a.x) ^ 2 + (y - a.y) ^ 2) >= a.r + V.radius + 20, "vault on a lair")
+      end
+    end
+  end,
 }

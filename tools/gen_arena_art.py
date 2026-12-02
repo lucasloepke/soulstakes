@@ -448,6 +448,45 @@ VAULT = [
     "..kkkkkkkkkkkkkkkkkk..",
 ]
 
+CANDLE_LIT = [
+    "..o..",
+    ".oyo.",
+    ".oyo.",
+    "..w..",
+    ".kwk.",
+    ".kwk.",
+    ".kGk.",
+    "kPPPk",
+    ".kkk.",
+]
+CANDLE_OUT = [
+    ".....",
+    "..g..",
+    "..k..",
+    "..k..",
+    ".kwk.",
+    ".kGk.",
+    ".kGk.",
+    "kpppk",
+    ".kkk.",
+]
+CHEST = [
+    "...kkkkkkkkkkkk...",
+    "..kNNNNNNNNNNNNk..",
+    ".kNoNNNNNNNNNNNnk.",
+    ".kPPPPPPPPPPPPPPk.",
+    ".kNnnnnnnnnnnnnnk.",
+    ".kPPPPPPkyykPPPPk.",
+    ".kkkkkkkkyykkkkkk.",
+    ".kNnnnnkyooykNnnk.",
+    ".kNnnnnkyyyykNnnk.",
+    ".kNnnnnnkkkknNnnk.",
+    ".kPPPPPPPPPPPPPPk.",
+    ".kNnnnnnnnnnnnnnk.",
+    ".kppppppppppppppk.",
+    "..kkkkkkkkkkkkkk..",
+]
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     plan = [('A', 0, False), ('B', 0, False), ('C', 0, False), ('E', 0, False), ('F', 0, False),
@@ -469,6 +508,9 @@ def main():
     tiles['arena_coffin'] = coffin()
     tiles['arena_cursed_slot'] = cursed_slot()
     tiles['arena_vault'] = from_rows(VAULT)
+    tiles['arena_candle_lit'] = from_rows(CANDLE_LIT)
+    tiles['arena_candle_out'] = from_rows(CANDLE_OUT)
+    tiles['arena_chest'] = from_rows(CHEST)
     tiles['pickup_potion'] = from_rows(POTION)
     tiles['pickup_vacuum'] = from_rows(MAGNET)
     tiles['pickup_power_damage'] = from_rows(SWORD)

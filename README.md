@@ -26,10 +26,17 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 
 ## Controls
 
-- Run: WASD / arrows / gamepad left stick to move. Everything fires automatically. Esc / Start pauses.
+- Run: WASD / arrows / gamepad left stick to move. Weapons fire on their own; Options > Aim style picks where:
+  Movement (default: the way you last moved, shown by a gold chevron), Mouse (toward the cursor, which becomes a
+  crosshair) or Auto (the nearest enemy). R / gamepad Y cycles the aim style mid-run. Esc / Start pauses; the
+  pause menu has Options too.
   Walk into crates, urns and coffins to smash them. Stand in a vault's ring for 8 s to open it.
   Next to a cursed slot machine, Enter / gamepad A pays from this run's chips for a buff (or a curse).
-  Edge arrows point to the vault (gold), slot machines you can afford (green) and the boss (red).
+  Two lairs hold a sleeping guardian; they open at 1:30 and 3:00. Walk into the candle ring to wake it; from
+  then on it hunts you. Beat it for a chest: walk over it and a slot reel spins
+  for 1, 3 or 5 free level-ups (Enter skips to the result, then to the end; Enter again takes them).
+  Edge arrows point to the vault (gold), open lairs and chests (purple), slot machines you can afford (green)
+  and the boss (red).
 - Menus: Up/Down to move, Enter / Space / gamepad A / click to choose, Esc / gamepad B to go back.
 - Casino: Left/Right or the mouse to pick a table, Enter or click to sit down, Esc to leave.
 - Plinko: Left/Right or the mouse to aim, Enter or click the board to drop a ball.
@@ -39,7 +46,7 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
   that relic, two sevens a roulette wedge, two chips pay chips. A weapon is guaranteed on the 3rd spin without one.
 - Start Run asks which weapon to start with once you've won a second one. Blackjack upgrades the selected
   weapon; "Switch weapon" changes it.
-- F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu) sets music and sound volume.
+- F11 or Alt+Enter toggles fullscreen. M mutes / unmutes. Options (main menu or pause menu) sets music and sound volume, fullscreen and the aim style.
 
 ## Debug keys
 
@@ -60,13 +67,15 @@ Play 10 full runs. If run plus plinko isn't fun yet, fix that before adding anyt
 All tuning numbers live in `data/`: enemy tiers, kinds, per-minute spawn mix and chip values in
 `data/enemies.lua`; blackjack stakes and caps in `data/blackjack.lua`; plinko physics and prices in
 `data/plinko.lua`; weapons, passives and the deal in `data/weapons.lua`, `data/passives.lua`, `data/balance.lua`;
-the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`; the arena
+the boss in `data/boss.lua`; the lair guardians' patterns and drops in `data/lairs.lua` (their HP and speed in
+`data/enemies.lua`, lair timing and chest odds in `data/arena.lua`); the roulette wheel in `data/roulette.lua`; slots odds in `data/slots.lua`; relics in `data/relics.lua`; the arena
 (size, landmarks, breakables and drops, vaults, cursed slot buffs and curses) in `data/arena.lua`.
 
 ## Art
 
 - Any PNG in `assets/sprites/` is loaded under its file name, and replaces the placeholder sprite of
-  the same name (e.g. `player.png`, `imp.png`). Placeholders still waiting for real art include `pit_boss`,
+  the same name (e.g. `imp.png`). The hero is `player.png`, 32x32 facing right, drawn at 1.5x in a run and 2x
+  in the casino and menu (`player.SCALE`, `SHOW_SCALE` in `src/run/player.lua`); a `player_left.png` would be used instead of the mirror. Placeholders still waiting for real art include `pit_boss`,
   `slots_cabinet`, the weapon icons (`icon_dice`, `icon_coin`, `icon_aura`), the reel symbols (`sym_*`) and relics (`relic_*`).
 - The UI kit (buttons, panel, ring, bar) comes from `assets/art/ui_sheet.png`; `python3 tools/split_ui.py`
   cuts it into `assets/sprites/ui_*.png`. Buttons and panels are drawn nine-sliced (`src/ui/nine.lua`,
@@ -83,5 +92,7 @@ the boss in `data/boss.lua`; the roulette wheel in `data/roulette.lua`; slots od
 `love . --scene <name> --shot <seconds> <file.png> [--keys k1,k2] [--stress N]` starts in a scene,
 presses keys, saves a screenshot to the save directory and quits. `--stress N` spawns N imps at run start; `--wedge <id>` forces the roulette wedge (ids in `data/roulette.lua`).
 `--at x,y` starts the run at an arena position (`--at slot` next to a cursed slot machine, `--at vault` in the
-first vault, which then appears at 0:01); `--haul N` starts with N chips.
+first vault, which then appears at 0:01, `--at lair` next to lair 1 opened at 0:01, `--at lairfight` inside it,
+`--at lairchest` on its chest); `--haul N` starts with N chips; `--aim auto|movement|mouse` sets this run's aim
+style without saving it; `--mouse x,y` puts the cursor at that spot on the 640x360 screen once the keys are done.
 `love . --scene gallery` shows every sprite.

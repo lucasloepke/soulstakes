@@ -30,8 +30,9 @@ end
 local keyMap = {
   up = "up", w = "up", down = "down", s = "down", left = "left", a = "left", right = "right", d = "right",
   ["return"] = "confirm", kpenter = "confirm", space = "confirm", escape = "back", backspace = "back",
+  r = "aim", -- cycles the aim style (in a run and in Options)
 }
-local padMap = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "right", a = "confirm", b = "back", start = "pause" }
+local padMap = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "right", a = "confirm", b = "back", start = "pause", y = "aim" }
 
 function input.menuAction(source, key)
   if source == "key" then return keyMap[key] end
