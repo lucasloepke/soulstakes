@@ -4,7 +4,7 @@
 local hands = {}
 local REACH_TIME = 2.0
 local START = { dx = 52, y = 118, scale = 1 }    -- beside his jaw, far away
-local FINISH = { dx = 200, y = 170, scale = 3.1 } -- out at you, near the screen
+local FINISH = { dx = 205, y = 176, scale = 3 }   -- out at you, near the screen (whole-pixel scale at rest)
 
 -- Reach progress for seconds since the reach began: fast start, slow finish, then holds at 1.
 function hands.reach(age)
@@ -12,8 +12,8 @@ function hands.reach(age)
   return 1 - (1 - k) ^ 3
 end
 
--- side: -1 = viewer's left, 1 = right. The sprite is the viewer-left hand lunging at the camera,
--- leaning in toward the middle; the right one is its mirror image.
+-- side: -1 = viewer's left, 1 = right. The sprite is the viewer-left hand: its wrist points up and
+-- in toward the devil and its fingers claw down and out at the viewer. The right one is its mirror.
 function hands.place(side, t, reach)
   local dx = START.dx + (FINISH.dx - START.dx) * reach
   local y = START.y + (FINISH.y - START.y) * reach
