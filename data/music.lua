@@ -67,7 +67,29 @@ local loungeLead = table.concat({
   "D6 - - - - - C6 - B5 - A5 - G5 - - -",
 }, " ")
 
+-- spin: the roulette wheel at the start of a run, a bright carnival loop in C (4 bars) until you take the result
+local spinBass = table.concat({
+  "C3 . . . G2 . . . C3 . . . G2 . . .", "F2 . . . C3 . . . F2 . . . C3 . . .",
+  "G2 . . . D3 . . . G2 . . . D3 . . .", "C3 . . . G2 . . . C3 . E2 . G2 . . .",
+}, " ")
+local spinArp = table.concat({
+  "C5 E5 G5 C6 G5 E5 C5 E5 G5 C6 G5 E5 C5 E5 G5 E5", "F4 A4 C5 F5 C5 A4 F4 A4 C5 F5 C5 A4 F4 A4 C5 A4",
+  "G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4 G4 B4 D5 B4", "C5 E5 G5 C6 G5 E5 C5 E5 G5 C6 G5 E5 C6 . . .",
+}, " ")
+local spinLead = table.concat({
+  "G5 - E5 - C5 - E5 - G5 - - - A5 - G5 -", "F5 - A5 - C6 - A5 - F5 - - - E5 - D5 -",
+  "D5 - G5 - B5 - G5 - D5 - - - F5 - E5 -", "C5 - E5 - G5 - C6 - - - . . . . . .",
+}, " ")
+
 return {
+  spin = { bpm = 152, steps = 64, channels = {
+    bass = { wave = "triangle", vol = 0.40, attack = 0.003, decay = 0.08, sustain = 0.5, release = 0.04, gate = 0.7, pattern = spinBass },
+    arp  = { wave = "square", duty = 0.125, vol = 0.06, attack = 0.001, decay = 0.04, sustain = 0.2, release = 0.03, gate = 0.5, pattern = spinArp },
+    lead = { wave = "square", duty = 0.25, vol = 0.10, attack = 0.005, decay = 0.06, sustain = 0.6, release = 0.05,
+             vibrato = { rate = 7, depth = 0.008 }, gate = 0.8, pattern = spinLead },
+    hat = { wave = "noise", vol = 0.06, pattern = "o . o . o . o . o . o . o . o .",
+            hits = { o = { freq = 10000, dur = 0.02, attack = 0.001, decay = 0.02, sustain = 0, release = 0.005 } } },
+  } },
   casino = { bpm = 120, steps = 128, channels = {
     bass = { wave = "triangle", vol = 0.42, attack = 0.004, decay = 0.1, sustain = 0.6, release = 0.05, gate = 0.85, pattern = walkingBass },
     arp  = { wave = "square", duty = 0.25, vol = 0.08, attack = 0.002, decay = 0.06, sustain = 0.3, release = 0.04, gate = 0.7, pattern = swingArp },

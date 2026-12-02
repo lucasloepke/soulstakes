@@ -42,6 +42,13 @@ end
 -- True when the sprite comes from a PNG in assets/sprites/ rather than a placeholder map.
 function sprites.isArt(name) return sprites.fromArt[name] == true end
 
+-- The sprite and x scale for a facing (1 right, -1 left): "<name>_left" art when there is some,
+-- otherwise the right-facing sprite mirrored.
+function sprites.faced(name, facing)
+  if facing < 0 and sprites.images[name .. "_left"] then return name .. "_left", 1 end
+  return name, facing
+end
+
 function sprites.get(name) return assert(sprites.images[name], "unknown sprite " .. tostring(name)) end
 
 -- Draws centered at (x, y). opts: r (rotation), sx, sy (scale; negative sx flips), flash, alpha.

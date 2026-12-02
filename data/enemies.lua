@@ -7,6 +7,9 @@ return {
               shoot = { every = 2.5, speed = 120, damage = 15 } },
     -- never spawned by the swarm (not in `mix`); the run places it at 5:00. Patterns: data/boss.lua
     boss  = { hp = 2500, speed = 28, damage = 30, radius = 26, chip = "red" },
+    -- lair guardians (step 6b): woken in their lair, never spawned by the swarm. Patterns: data/lairs.lua
+    croupier  = { hp = 600,  speed = 30, damage = 20, radius = 18, chip = "red" },
+    collector = { hp = 1400, speed = 32, damage = 25, radius = 20, chip = "red" },
   },
   -- weight: how often a kind is picked within its tier (default 1). Most enemies charge straight;
   -- the swaying kinds are an occasional variant.
@@ -19,6 +22,8 @@ return {
     wraith    = { tier = "blue",  sprite = "wraith", weight = 1, sway = { amp = 16, freq = 0.8 } },
     demon     = { tier = "red",   sprite = "demon" },
     pit_boss  = { tier = "boss",  sprite = "pit_boss", boss = true },
+    croupier  = { tier = "croupier",  sprite = "guardian_croupier", guardian = true },
+    collector = { tier = "collector", sprite = "guardian_collector", guardian = true },
   },
   -- spawn share by minute (percent per tier; kinds within a tier are picked by weight)
   mix = {

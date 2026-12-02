@@ -37,4 +37,28 @@ return {
   tracks_are_not_silent = function()
     for name, track in pairs(music) do local s, peak = seq.render(track), 0; for i = 1, #s do peak = math.max(peak, math.abs(s[i])) end; T.ok(peak > 0.2, name .. " peak " .. peak) end
   end,
+  run_music_waits_for_the_wheel = function()
+    local src = io.open("src/scenes/run.lua"):read("*a")
+    local enter = src:match("function run:enter%(%)(.-)\nend\n")
+    local fight = src:match("function run:startFight%(%)(.-)\nend\n")
+    T.ok(enter:find('bus.music%("spin"%)'), "the wheel plays the spin jingle")
+    T.ok(not enter:find('bus.music%("run"%)'), "no run music while the wheel spins")
+    T.ok(fight:find("bus.music%(nil%)"), "the jingle fades out when you take the result")
+    T.ok(not fight:find('bus.music%("run"%)'), "the run music waits a moment")
+    local update = src:match("function run:update%(dt%)(.-)\nend\n")
+    T.ok(update:find('bus.music%("run"%)'), "the run music starts after the pause")
+  end,
+  music_nil_fades_out = function()
+    local audio = require("src.audio.audio")
+    local stopped, vols = 0, {}
+    local src = { setVolume = function(_, v) vols[#vols + 1] = v end, stop = function() stopped = stopped + 1 end,
+      seek = function() end, play = function() end }
+    audio._setTrack("t", src)
+    audio.applySettings({ music = 1, sfx = 1, muted = false })
+    audio.music("t")
+    for _ = 1, 120 do audio.update(1 / 60) end
+    audio.music(nil)
+    for _ = 1, 120 do audio.update(1 / 60) end
+    T.eq(stopped, 1); T.eq(audio.currentMusic(), nil)
+  end,
 }

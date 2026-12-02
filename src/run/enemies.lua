@@ -64,18 +64,19 @@ function Manager:spawn(kind, x, y, hpMult)
   e.shootT = st.shoot and st.shoot.every * (0.5 + self.rng() * 0.5) or nil
   e.age = self.rng() * 10
   e.flash, e.kbx, e.kby, e.slowT = 0, 0, 0, 0
+  e.lair, e.maxHp, e.pat = nil, nil, nil -- pooled tables: forget a guardian's past life
   return e
 end
 
 -- onShoot(e) is called when a shooter within range is ready to fire.
 function Manager:update(dt, t, player, onShoot)
   -- spawning
-  -- rate / pick may be overridden (the boss fight thins the swarm to a trickle)
+  -- rate / pick may be overridden (the boss fight thins the swarm to a trickle); place keeps spawns in the arena
   self.spawnAcc = self.spawnAcc + (self.rate or spawner.rate)(t) * dt
   while self.spawnAcc >= 1 do
     self.spawnAcc = self.spawnAcc - 1
     if #self.pool.live < defs.spawn.maxAlive then
-      local x, y = spawner.position(player.x, player.y, self.rng)
+      local x, y = (self.place or spawner.position)(player.x, player.y, self.rng)
       self:spawn((self.pick or spawner.pickKind)(t, self.rng), x, y, spawner.hpMult(t))
     end
   end
@@ -92,7 +93,7 @@ function Manager:update(dt, t, player, onShoot)
     e.facing = (px < e.x) and -1 or 1
     local dx, dy = e.x - px, e.y - py
     if e.shootT and bullets.shooterReady(e, dt) and onShoot and dx * dx + dy * dy <= 300 * 300 then onShoot(e) end
-    if dx * dx + dy * dy > 500 * 500 then e.x, e.y = spawner.position(px, py, self.rng) end
+    if dx * dx + dy * dy > 500 * 500 then e.x, e.y = (self.place or spawner.position)(px, py, self.rng) end
   end)
   -- rebuild hash, then light separation
   local hash = self.hash
@@ -134,10 +135,12 @@ function Manager:hit(e, damage, fromX, fromY)
   return false
 end
 
--- Removes every live enemy except `keep`, calling onEach(e) first (no kill credit, no chips).
+-- Removes every live enemy except `keep` (an enemy, or a function keep(e) -> bool), calling onEach(e) first
+-- (no kill credit, no chips).
 function Manager:clear(keep, onEach)
+  local spare = type(keep) == "function" and keep or function(e) return e == keep end
   self.pool:each(function(e)
-    if e ~= keep then
+    if not spare(e) then
       if onEach then onEach(e) end
       self.pool:release(e)
     end
