@@ -75,11 +75,7 @@ end
 function menu:draw()
   colors.set("k"); love.graphics.rectangle("fill", 0, 0, 640, 360)
   hellfire.draw(70, 0.75)
-  -- title
-  local font = Game.fonts.huge or Game.fonts.big
-  love.graphics.setFont(font)
-  colors.set("k"); love.graphics.printf("SOULSTAKES", 3, 87, 640, "center")
-  colors.set("y"); love.graphics.printf("SOULSTAKES", 0, 84, 640, "center")
+  require("src.ui.title").draw(320, 74, self.t)
   -- the hero at the edge of the fire, lit from below
   local hx, hy = 150, 250 + math.floor(math.sin(self.t * 2) * 1.5 + 0.5)
   local hero = require("src.run.player")
