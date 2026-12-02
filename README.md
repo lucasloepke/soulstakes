@@ -28,12 +28,13 @@ Pure game logic (`src/core`, `src/game`, `src/plinko/board.lua`, `data/`) never 
 
 - Run: WASD / arrows / gamepad left stick to move. Weapons fire on their own; Options > Aim style picks where:
   Movement (default: the way you last moved, shown by a gold chevron), Mouse (toward the cursor, which becomes a
-  crosshair) or Auto (the nearest enemy). Esc / Start pauses; the pause menu has Options too.
+  crosshair) or Auto (the nearest enemy). R / gamepad Y cycles the aim style mid-run. Esc / Start pauses; the
+  pause menu has Options too.
   Walk into crates, urns and coffins to smash them. Stand in a vault's ring for 8 s to open it.
   Next to a cursed slot machine, Enter / gamepad A pays from this run's chips for a buff (or a curse).
   Two lairs hold a sleeping guardian; they open at 1:30 and 3:00. Walk into the candle ring to wake it; from
-  then on it hunts you. Beat it for a chest: walk over it for 1, 3 or 5
-  free level-ups (Enter skips the reveal, Enter again takes them).
+  then on it hunts you. Beat it for a chest: walk over it and a slot reel spins
+  for 1, 3 or 5 free level-ups (Enter skips to the result, then to the end; Enter again takes them).
   Edge arrows point to the vault (gold), open lairs and chests (purple), slot machines you can afford (green)
   and the boss (red).
 - Menus: Up/Down to move, Enter / Space / gamepad A / click to choose, Esc / gamepad B to go back.

@@ -37,4 +37,12 @@ return {
   tracks_are_not_silent = function()
     for name, track in pairs(music) do local s, peak = seq.render(track), 0; for i = 1, #s do peak = math.max(peak, math.abs(s[i])) end; T.ok(peak > 0.2, name .. " peak " .. peak) end
   end,
+  run_music_waits_for_the_wheel = function()
+    local src = io.open("src/scenes/run.lua"):read("*a")
+    local enter = src:match("function run:enter%(%)(.-)\nend\n")
+    local fight = src:match("function run:startFight%(%)(.-)\nend\n")
+    T.ok(enter:find('bus.music%("spin"%)'), "the wheel plays the spin jingle")
+    T.ok(not enter:find('bus.music%("run"%)'), "no run music while the wheel spins")
+    T.ok(fight:find('bus.music%("run"%)'), "the run music starts with the fight")
+  end,
 }

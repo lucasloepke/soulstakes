@@ -110,7 +110,7 @@ function run:enter()
     self.player.x, self.player.y = l.x, l.y + dy
   end
   if ds.haul then self.haul = ds.haul end
-  bus.music("run")
+  bus.music("spin") -- the wheel's jingle; the run music starts once you take the result
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
   hud.reset()
@@ -385,6 +385,7 @@ function run:startFight()
   self:recompute()
   self.player.hp = self.player.maxHp
   self.phase = "fight"
+  bus.music("run")
 end
 
 -- 5:00: the world stops and the devil offers double or nothing.

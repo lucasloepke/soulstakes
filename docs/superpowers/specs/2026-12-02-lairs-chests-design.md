@@ -41,8 +41,10 @@ without bullets doesn't read as a boss.
   and its arrow now points to the chest until you take it.
 - Owed card deals wait while the chest screen is open. The vault timer text moves below the guardian bar,
   as it does for the Pit Boss.
-- Walking into the chest pauses the game and opens the big panel. A slot-style counter spins and lands on
-  1, 3 or 5 level-ups (60 / 30 / 10%).
+- Walking into the chest pauses the game and opens the big panel, played like a slot machine: the chest rattles
+  and bursts open, a reel of 1 / 3 / 5 chips spins and slows (ticking) to a stop on the result (60 / 30 / 10%).
+  The landing celebrates in proportion: a 1 dings, a 3 gets light rays and a chip burst, a 5 is a flashing
+  JACKPOT with a shake. Enter skips to the landing, then to the end.
 - Each level-up goes to a random weapon or passive that isn't maxed yet, drawn from the same candidates as the
   card deal (your weapon, owned passives, a new passive while a slot is free), re-checked after each one.
   Levels nothing can take become chips: a burst of 2 blue chips each at the chest's spot.
@@ -74,7 +76,13 @@ Options > Aim style has three settings, reachable from the main menu and the pau
 
 With Movement or Mouse the deck fans cards along the aim, dice land 55% of their range ahead, and coins fly
 straight until they hit something, then ricochet as before; the roulette aura is unchanged. A save from the
-short-lived on/off Auto-aim switch carries over (on → Auto).
+short-lived on/off Auto-aim switch carries over (on → Auto). R (gamepad Y) cycles the style mid-run and in
+Options, where the row reads "Aim style (R)".
+
+## Run start (added with this step)
+
+The roulette wheel at the start of a run plays its own short carnival loop; the run music starts only once you
+accept the wheel's result.
 
 ## Left to the builder
 
