@@ -68,6 +68,23 @@ function hud.draw(run)
     colors.set(({ blessing = "y", pair = "o", curse = "V" })[run.mod.kind] or "G")
     love.graphics.print(run.mod.name:upper(), 8, TOP + 18)
   end
+  -- active power-ups and cursed slot results
+  local y = TOP + 32
+  love.graphics.setFont(Game.fonts.small)
+  for _, k in ipairs({ "damage", "speed" }) do
+    local left = run.powers and run.powers[k] or 0
+    if left > 0 then
+      local blink = left < 3 and math.floor(left * 6) % 2 == 0
+      love.graphics.setColor(1, 1, 1, blink and 0.4 or 1)
+      require("src.gfx.sprites").draw("pickup_power_" .. k, 14, y + 5, { sx = 0.8 })
+      colors.set(k == "damage" and "R" or "y", blink and 0.4 or 1)
+      love.graphics.print((k == "damage" and "DOUBLE DAMAGE " or "HASTE ") .. math.ceil(left), 24, y)
+      y = y + 12
+    end
+  end
+  for _, m in ipairs(run.cursedLog or {}) do
+    colors.set(m.curse and "V" or "y", 0.85); love.graphics.print(m.short, 8, y); y = y + 10
+  end
   love.graphics.setColor(1, 1, 1, 1)
   -- loadout icons, bottom-left
   if run.deal then

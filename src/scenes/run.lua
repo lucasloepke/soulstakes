@@ -30,13 +30,16 @@ local arena = require("src.game.arena")
 local arenaCfg = require("data.arena")
 local arena_view = require("src.run.arena_view")
 local darkness = require("src.fx.darkness")
+local breakables = require("src.run.breakables")
+local pickups = require("src.run.pickups")
+local run_mods = require("src.game.run_mods")
 
 local run = {}
 
 local function debugFlags() return Game.debug or { god = false, timeScale = 1 } end
 
 function run:recompute()
-  self.stats = stats.compute(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics)
+  self.stats = run_mods.stats(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics, self.runMods, self.powers)
   self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats)
   local p = self.player
   if p then
@@ -53,6 +56,9 @@ function run:enter()
   local wid = Game.save.startWeapon
   if not (weaponDefs[wid] and Game.save.unlocked[wid]) then wid = "deck" end
   self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid)
+  self.runMods, self.powers, self.vacuumT = {}, { damage = 0, speed = 0 }, 0 -- cursed slot results, power-ups
+  local layout = arena.layout(self.rng)
+  self.breakables, self.pickups, self.machines = breakables.new(layout.breakables), {}, layout.slots
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
@@ -132,6 +138,40 @@ end
 function run:onFallback(card)
   if card.hp then self.player.hp = math.min(self.player.maxHp, self.player.hp + card.hp) end
   if card.chips then self.haul = self.haul + card.chips end
+end
+
+local SPLINTERS = { crate = { "N", "n", "o" }, urn = { "o", "N", "y" }, coffin = { "n", "N", "G" } }
+
+function run:smash(b)
+  bus.play("smash", { pitch = 0.9 + self.rng() * 0.2 }); juice.shake(1.5, 0.12)
+  self.fx:burst(b.x, b.y, 16, { speedMin = 40, speedMax = 160, life = 0.5, drag = 3, gravity = 200, colors = SPLINTERS[b.kind], size = 2 }, self.rng)
+  local kind = breakables.rollDrop(self.rng)
+  if kind == "chips" then
+    for _, c in ipairs(arenaCfg.drops.chips) do
+      local n = c.min + math.floor(self.rng() * (c.max - c.min + 1))
+      if n > 0 then self.chips:drop(b.x, b.y, c.color, n) end
+    end
+  else
+    pickups.add(self.pickups, kind, b.x, b.y)
+  end
+end
+
+function run:onPickup(kind)
+  local p, d = self.player, arenaCfg.drops
+  if kind == "potion" then
+    p.hp = math.min(p.maxHp, p.hp + p.maxHp * d.potionHeal)
+    bus.play("pickup_heal")
+    self.fx:burst(p.x, p.y, 14, { speedMin = 20, speedMax = 80, life = 0.6, drag = 2, gravity = -60, colors = { "R", "w" }, size = 2 }, self.rng)
+  elseif kind == "vacuum" then
+    self.vacuumT = d.vacuumTime
+    bus.play("vacuum")
+  else
+    local which = kind == "power_damage" and "damage" or "speed"
+    self.powers[which] = d.powerTime
+    self:recompute()
+    bus.play("pickup_power"); juice.shake(2, 0.15)
+    self.rings[#self.rings + 1] = { x = p.x, y = p.y, t = 0 }
+  end
 end
 
 -- The wheel has landed: its wedge is this run's modifier.
@@ -238,6 +278,10 @@ function run:update(dt)
   local p = self.player
   player.update(p, dt)
   p.x, p.y = arena.clamp(p.x, p.y, arenaCfg.playerMargin)
+  breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
+  pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
+  if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
+  self.vacuumT = math.max(0, self.vacuumT - dt)
   self.hitSoundT = self.hitSoundT - dt
   self.enemies:update(dt, self.t, p, function(e)
     bus.play("elite_shot")
@@ -260,7 +304,7 @@ function run:update(dt)
   self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
     function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
     function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
-  local magnet = self.phase == "victory" and 2000 or self.stats.magnetRadius -- the winnings fly to you
+  local magnet = (self.phase == "victory" or self.vacuumT > 0) and 4000 or self.stats.magnetRadius -- the winnings fly to you
   self.chips:update(dt, p, magnet, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
   -- contact damage
   local cand = self.enemies:query(p.x, p.y, p.radius + 8)
@@ -309,6 +353,7 @@ function run:lights()
   for i = #l, 1, -1 do l[i] = nil end
   l[1] = { x = p.x, y = p.y, r = 230 + math.sin(self.t * 7) * 3, glow = { 1, 0.6, 0.25, 0.1 } }
   arena_view.lights(self.t, l)
+  pickups.lights(self.pickups, l)
   local b = self.boss
   if b and not b._dead then l[#l + 1] = { x = b.x, y = b.y, r = 110, glow = { 1, 0.2, 0.1, 0.12 } } end
   self.lightList = l
@@ -322,6 +367,7 @@ function run:draw()
   love.graphics.translate(-camX, -camY)
   arena_view.drawFloor(camX, camY)
   arena_view.drawLandmarks(camX, camY, self.t, p.y, "back")
+  breakables.draw(self.breakables, camX, camY)
   love.graphics.setColor(1, 1, 1, 1)
   self.enemies:draw(sprites)
   player.draw(p, sprites)
@@ -334,6 +380,7 @@ function run:draw()
   arena_view.drawEdge(camX, camY, self.t)
   love.graphics.setColor(1, 1, 1, 1)
   self.chips:draw(sprites)
+  pickups.draw(self.pickups)
   for _, r in ipairs(self.rings) do
     local k = r.t / 0.45
     colors.set("y", 1 - k); love.graphics.setLineWidth(3 - 2 * k)

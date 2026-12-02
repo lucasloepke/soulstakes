@@ -27,6 +27,16 @@ return {
   breakables = {
     count = 30, gap = 90, startClear = 160, wallMargin = 40, landmarkGap = 24,
     kinds = { crate = 5, urn = 3, coffin = 2 }, -- weights
+    radius = { crate = 9, urn = 7, coffin = 9 },
+  },
+  -- What a smashed breakable leaves behind.
+  drops = {
+    weights = { chips = 55, potion = 12, vacuum = 9, power_damage = 12, power_speed = 12 },
+    chips = { { color = "green", min = 2, max = 4 }, { color = "blue", min = 0, max = 1 } },
+    potionHeal = 0.3,      -- of max HP
+    vacuumTime = 1.5,      -- seconds every chip on the floor flies to you
+    powerTime = 15, powerDamage = 2, powerSpeed = 1.5,
+    pickupRadius = 10,
   },
   slots = { count = 3, gap = 700, startClear = 380, wallMargin = 80 },
 }
