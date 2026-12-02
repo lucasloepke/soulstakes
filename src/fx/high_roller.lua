@@ -1,4 +1,4 @@
--- The devil behind the High Rollers window: he paces back and forth (devil_pace / devil_pace_left),
+-- The devil behind the High Rollers window: he floats back and forth (devil_pace / devil_pace_left),
 -- stops now and then to turn and look straight at you (devil_face) while his eyes ignite, then
 -- goes back to pacing. x is his offset from the window's centre. rng() returns 0..1.
 local hr = {}
@@ -21,13 +21,14 @@ local function pickTarget(s)
 end
 
 function hr.new(rng)
-  local s = { x = 0, facing = 1, mode = "pace", walkT = 0, rng = rng or math.random }
+  local s = { x = 0, facing = 1, mode = "pace", t = 0, rng = rng or math.random }
   s.untilLook = FIRST_LOOK + s.rng() * FIRST_SPREAD
   pickTarget(s)
   return s
 end
 
 function hr.update(s, dt)
+  s.t = s.t + dt
   if s.mode == "look" then
     s.lookT = s.lookT + dt
     if s.lookT >= hr.LOOK_TIME then
@@ -44,7 +45,6 @@ function hr.update(s, dt)
   else
     local d = s.target - s.x
     local step = hr.SPEED * dt
-    s.walkT = s.walkT + dt
     if math.abs(d) <= step then
       s.x, s.mode, s.waitT = s.target, "wait", 0.4 + s.rng() * 1.2
     else
@@ -65,10 +65,8 @@ function hr.glow(s)
   return math.min(up, down)
 end
 
--- A step's rise while walking (0, -1 or -2 px).
-function hr.bob(s)
-  if s.mode ~= "pace" then return 0 end
-  return -math.floor(math.abs(math.sin(s.walkT * 7)) * 2 + 0.5)
-end
+-- He floats rather than walks: a slow drift of a pixel up and down, whatever he is doing.
+hr.FLOAT_PERIOD = 5
+function hr.float(s) return math.floor(math.sin(s.t * 2 * math.pi / hr.FLOAT_PERIOD) + 0.5) end
 
 return hr

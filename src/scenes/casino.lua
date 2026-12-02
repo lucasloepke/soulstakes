@@ -107,7 +107,7 @@ local EYES = { { 18, 36 }, { 33, 36 } }
 
 local function highRollers(t, devil)
   local f = FRAME
-  local cx, base = f.x + f.w / 2 + math.floor(devil.x + 0.5), f.y + f.h - 3 -- his bottom edge, behind the sill
+  local cx, base = f.x + f.w / 2 + math.floor(devil.x + 0.5), f.y + f.h - 3 + high_roller.float(devil) -- his bottom edge, behind the sill
   local glow = high_roller.glow(devil)
   colors.set("p"); love.graphics.rectangle("fill", f.x + 7, f.y + 7, f.w - 14, f.h - 14)
   love.graphics.setColor(0.82, 0.23, 0.16, 0.20 + 0.07 * math.sin(t * 2) + 0.12 * glow)
@@ -117,9 +117,13 @@ local function highRollers(t, devil)
     local img = sprites.get("devil_face")
     local x, y = math.floor(cx - img:getWidth() / 2), base - img:getHeight() + 1
     love.graphics.draw(img, x, y)
+    -- the sockets are see-through in the face art, so they are always filled: a banked ember first,
+    -- then the full glow over it as it ignites
+    local eyes = sprites.get("devil_eyes")
+    love.graphics.setColor(0.62, 0.22, 0.12, 1); love.graphics.draw(eyes, x, y)
     if glow > 0 then
       love.graphics.setColor(1, 1, 1, glow)
-      love.graphics.draw(sprites.get("devil_eyes"), x, y)
+      love.graphics.draw(eyes, x, y)
       love.graphics.setBlendMode("add")
       local flick = 0.85 + 0.15 * math.sin(t * 23)
       for _, e in ipairs(EYES) do
@@ -132,7 +136,7 @@ local function highRollers(t, devil)
   else
     local name = sprites.faced("devil_pace", devil.facing)
     local img = sprites.get(name)
-    love.graphics.draw(img, math.floor(cx - img:getWidth() / 2), base - img:getHeight() + high_roller.bob(devil))
+    love.graphics.draw(img, math.floor(cx - img:getWidth() / 2), base - img:getHeight())
   end
   art("casino_frame", f.x, f.y)
   love.graphics.setFont(Game.fonts.small)

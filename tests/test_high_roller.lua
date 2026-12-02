@@ -46,11 +46,15 @@ return {
       if hr.pose(s) == "face" then if lx then T.eq(s.x, lx) end; lx = s.x else lx = nil end
     end)
   end,
-  steps_bob_only_when_walking = function()
-    local s = hr.new(seq(0.5))
+  -- he floats: a slow drift of a pixel, the same whether he is walking, waiting or looking
+  floats_instead_of_stepping = function()
+    local s = hr.new(seq(0.5)); local last, lo, hi, changes = nil, 0, 0, 0
     run(s, 30, function(s)
-      local b = hr.bob(s); T.ok(b == 0 or b == -1 or b == -2)
-      if s.mode ~= "pace" then T.eq(b, 0) end
+      local f = hr.float(s); T.eq(f, math.floor(f)); lo, hi = math.min(lo, f), math.max(hi, f)
+      if last and f ~= last then T.eq(math.abs(f - last), 1); changes = changes + 1 end
+      last = f
     end)
+    T.ok(hi - lo <= 2 and hi > lo, "drifts a little: " .. lo .. ".." .. hi)
+    T.ok(changes <= 30, "slowly, not a bounce: " .. changes .. " moves in 30 s")
   end,
 }
