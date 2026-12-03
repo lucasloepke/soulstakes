@@ -114,3 +114,23 @@ B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst a
 ```
 
 Strong Deck runs die at 4:03–4:21 in 19 of 20 seeds. A trace of seed 1: the vault at 3:40 brings a 2.5x surge, alive goes 70 → 168 in 30 s, and the bot loses 68 HP in ten seconds inside the ring.
+
+### 1. Vaults: surge 2.5 → 1.6, life 60 → 40 s, last by 3:40 → 2:50 (`data/arena.lua`)
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     45%    50%    4:24    1:56    3:15   108    0   2973
+dice     80%    80%    3:58    1:18    1:45    86    0   4074
+coin    100%   100%       -    1:11    1:45    34    0   5547
+aura      0%    35%    4:07    2:12    3:15   295    0    722
+typical Deck campaigns (20): won by attempt 1 0%, 2 30%, 3 65%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 45%, reaches 50%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 0%, by 3 65%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 45%; dice 80%, coin 100%, aura 0%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:56, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 295.5
+```
+
+No surge lands on minute 4 any more. Strong Deck 0% → 45% wins, campaigns by attempt 3 5% → 65%. Reaching the boss now nearly always means beating him (45 of 50): the boss is the next problem, after weapon parity.
