@@ -1,5 +1,5 @@
 -- The balancing report. From the repo root:  luajit tools/balance/report.lua [--quick]
--- Prints a per-weapon table and each benchmark PASS/FAIL; exits 1 if any fails.
+-- Prints a per-weapon table and each benchmark PASS/FAIL; exits 1 if any fails. Runs with the JIT off (repeatable).
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local sim = require("tools.balance.sim")
 local bots = require("tools.balance.bots")
@@ -68,6 +68,9 @@ function report.table(R)
 end
 
 if arg and arg[0] and arg[0]:match("report%.lua$") then
+  -- JIT-compiled maths can round differently from the interpreter, and when a loop gets compiled varies between
+  -- processes, so a chaotic run can come out differently. The interpreter is exact and only about a third slower.
+  if jit then jit.off() end
   local quick = false
   for _, a in ipairs(arg) do if a == "--quick" then quick = true end end
   local seeds = quick and report.QUICK or report.SEEDS

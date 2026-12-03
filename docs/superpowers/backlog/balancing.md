@@ -249,3 +249,27 @@ B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst a
 ```
 
 Step 7 (spawn curve) is not needed: B1 passes, and B6 fails only on the Aura, whose problem is the boss fight, not the swarm.
+
+### Tool fix: the report runs with the JIT off
+
+One in a few full reports still differed from the rest (strong Deck, seed 20). JIT-compiled maths can round differently from the interpreter, and when a loop gets compiled varies between processes. The report now runs interpreted (about a third slower, roughly two minutes), and six parallel reports came out identical. Benchmarks unchanged.
+
+### Final
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     30%    80%    5:19    1:56    3:15    91    0   3518
+dice     35%    50%    4:30    1:37    3:15   108    0   1987
+coin     45%   100%    6:01    1:12    1:45    54    0   4520
+aura      0%    65%    5:10    1:23    3:15   213    0   1991
+typical Deck campaigns (40): won by attempt 1 8%, 2 43%, 3 78%
+
+B1   PASS Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 30%, reaches 80%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 8%, by 3 78%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 30%; dice 35%, coin 45%, aura 0%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:56, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 213
+```
+
+B1, B2, B4, B5 and B7 pass. B3 and B6 fail on the Aura alone (see step 5): a design follow-up, not a number.

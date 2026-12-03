@@ -16,8 +16,8 @@ return {
     if r.result == "timeout" then T.near(r.t, 540, 1) end
     T.ok(r.reachedBoss)
   end,
-  same_seed_same_run_in_another_process = function() -- string hashing differs per process: no pairs() order may reach the rng
-    local cmd = [[luajit -e 'package.path="./?.lua;./?/init.lua;"..package.path; local T = require("tools.balance.sim").run({ weapon = "deck", seed = 4, maxTime = 120 }); io.write(T.kills, " ", T.haul, " ", T.picks, " ", T.vaultsOpened or 0)' 2>&1]]
+  same_seed_same_run_in_another_process = function() -- no pairs() order may reach the rng; -joff as the report runs (JIT rounding varies per process)
+    local cmd = [[luajit -joff -e 'package.path="./?.lua;./?/init.lua;"..package.path; local T = require("tools.balance.sim").run({ weapon = "deck", seed = 4, maxTime = 120 }); io.write(T.kills, " ", T.haul, " ", T.picks, " ", T.vaultsOpened or 0)' 2>&1]]
     local outs = {}
     for i = 1, 4 do local f = io.popen(cmd); outs[i] = f:read("*a"); f:close() end
     T.ok(outs[1]:match("^%d+ %d+ %d+ 1$"), "a vault opened by 2:00: " .. outs[1])
