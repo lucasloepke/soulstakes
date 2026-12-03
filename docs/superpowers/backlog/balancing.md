@@ -90,3 +90,27 @@ Candidate benchmarks for the balancing spec (to agree with the user):
 - The weapon maxes around 2:00–2:30 and evolves at the second chest, as 6c planned.
 - At most a few fallback picks a run.
 - Blackjack Lv 4 on one weapon costs about one first-run haul, or the cap drops to Lv 2–3.
+
+## Tuning log
+
+Reports from `luajit tools/balance/report.lua` (20 seeds per configuration). One lever per entry.
+
+### Baseline (6c as merged, blackjack cap Lv 3)
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck      0%     0%    4:06    2:11    3:15   187    0    951
+dice     25%    25%    4:04    1:38    3:15    96    0   1814
+coin     95%    95%    4:32    1:11    1:45    46    0   4761
+aura      0%    15%    4:01    2:09    3:15   312    0    712
+typical Deck campaigns (20): won by attempt 1 0%, 2 0%, 3 5%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 0%, reaches 0%
+B2   FAIL Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 0%, by 3 5%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 0%; dice 25%, coin 95%, aura 0%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 2:11, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 312
+```
+
+Strong Deck runs die at 4:03–4:21 in 19 of 20 seeds. A trace of seed 1: the vault at 3:40 brings a 2.5x surge, alive goes 70 → 168 in 30 s, and the bot loses 68 HP in ten seconds inside the ring.
