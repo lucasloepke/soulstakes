@@ -1,5 +1,7 @@
 -- Weapons: base stats at level 1, and path[n] applied on reaching level n (2..8). In a path step,
 -- count / pierce / bounces add; damageMult / cooldownMult / radiusMult add to a multiplier that starts at 1.
+-- evolution: what the weapon becomes at max level with its partner passive owned, when a chest opens
+-- (set: fields replaced on the computed weapon; mult: fields multiplied).
 -- `order` is the display order; the deck is unlocked from the start, the rest come from the slots.
 return {
   order = { "deck", "dice", "coin", "aura" },
@@ -14,7 +16,8 @@ return {
     pathText = { [2] = "+1 card", [3] = "+25% damage", [4] = "+1 card", [5] = "-15% cooldown",
       [6] = "Cards pierce +1", [7] = "+1 card", [8] = "+1 card, pierce +1" },
     maxLevel = 8,
-    evolution = { passive = "sleight_of_hand" },
+    evolution = { passive = "sleight_of_hand", name = "Stacked Deck", icon = "icon_stacked_deck",
+      desc = "A full ring of piercing cards every volley.", set = { ring = 12, pierce = 5 } },
   },
   dice = {
     name = "Dice Bombs", icon = "icon_dice", symbol = "die",
@@ -27,7 +30,9 @@ return {
     pathText = { [2] = "+1 die", [3] = "+25% damage", [4] = "+25% blast size", [5] = "-15% cooldown",
       [6] = "+1 die", [7] = "+25% damage", [8] = "+1 die, +25% blast size" },
     maxLevel = 8,
-    evolution = { passive = "weighted_felt" },
+    evolution = { passive = "weighted_felt", name = "Snake Eyes", icon = "icon_snake_eyes",
+      desc = "Dice roll 4 to 6, and every blast splits in two.",
+      set = { minRoll = 4, splits = 2, splitDelay = 0.15, splitDist = 20, splitScale = 0.5 } },
   },
   coin = {
     name = "Lucky Coin", icon = "icon_coin", symbol = "coin",
@@ -40,7 +45,8 @@ return {
     pathText = { [2] = "+1 bounce", [3] = "+25% damage", [4] = "+1 coin", [5] = "-15% cooldown",
       [6] = "+2 bounces", [7] = "+30% damage", [8] = "+1 coin, +1 bounce" },
     maxLevel = 8,
-    evolution = { passive = "lucky_streak" },
+    evolution = { passive = "lucky_streak", name = "Double Eagle", icon = "icon_double_eagle",
+      desc = "Every hit is a flip, and coins bounce until they fade.", set = { flip = 1, lifetime = 2.5, endless = true } },
   },
   aura = {
     name = "Roulette Aura", icon = "icon_aura", symbol = "wheel",
@@ -53,6 +59,8 @@ return {
     pathText = { [2] = "+1 chip", [3] = "+25% damage", [4] = "+20% ring size", [5] = "+1 chip",
       [6] = "+25% damage", [7] = "+1 chip", [8] = "+1 chip, +20% ring size" },
     maxLevel = 8,
-    evolution = { passive = "comp_drinks" },
+    evolution = { passive = "comp_drinks", name = "Wheel of Fortune", icon = "icon_wheel",
+      desc = "Twice the ring, spinning faster; hits can heal you.",
+      set = { healChance = 0.05, heal = 1 }, mult = { radius = 2, spin = 1.5 } },
   },
 }

@@ -35,4 +35,24 @@ return {
     local r = chest.open(s, constRng(0.1))
     T.eq(r.count, 1); T.eq(#r.lines, 1); T.ok(type(r.lines[1].title) == "string"); T.ok(type(r.lines[1].level) == "string")
   end,
+  chest_evolves_when_it_can = function()
+    local st = deal.newState(8, "deck"); st.passives.sleight_of_hand = 1
+    local r = chest.open(st, seededRng(3))
+    T.eq(r.evolution.to, "Stacked Deck"); T.eq(r.evolution.from, "Deck of Cards"); T.ok(st.evolved)
+    T.eq(chest.open(st, seededRng(4)).evolution, nil) -- only once
+  end,
+  chest_without_partner_is_normal = function()
+    local st = deal.newState(8, "deck")
+    T.eq(chest.open(st, seededRng(3)).evolution, nil); T.eq(st.evolved, false)
+  end,
+  evolution_with_nothing_else_to_level = function() -- Review Focus 3
+    local st = deal.newState(8, "deck"); fill(st, 5)
+    local r = chest.open(st, seededRng(5))
+    T.ok(r.evolution); T.eq(#r.lines, 0); T.eq(r.fallback, r.count)
+  end,
+  start_at_max_level_evolves_on_first_chest = function() -- Review Focus 1
+    local st = deal.newState(8, "coin"); st.passives.lucky_streak = 1
+    for _, c in ipairs(deal.draw(st, seededRng(2))) do T.ok(c.kind ~= "weapon") end
+    T.eq(chest.open(st, seededRng(2)).evolution.to, "Double Eagle")
+  end,
 }

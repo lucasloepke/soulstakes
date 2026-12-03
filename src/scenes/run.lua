@@ -52,7 +52,7 @@ local function debugFlags() return Game.debug or { god = false, timeScale = 1 } 
 
 function run:recompute()
   self.stats = run_mods.stats(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics, self.runMods, self.powers)
-  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats)
+  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats, self.deal.evolved)
   local p = self.player
   if p then
     local gained = self.stats.maxHp - p.maxHp
