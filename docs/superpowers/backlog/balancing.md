@@ -178,3 +178,30 @@ B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1
 B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
 B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 218
 ```
+
+### 4. Weapon parity (`data/weapons.lua`)
+
+- Deck: the Stacked Deck also gets `mult = { damage = 2, cooldown = 0.7 }`. Its ring of 12 puts one card on a single target, where the aimed fan put two or three, so evolving cut its boss damage. Boss fights ran 161–195 s.
+- Dice: damage 6 → 4.5.
+- Coin: damage 14 → 8; Double Eagle flips half its hits instead of all of them.
+- Aura: damage 8 → 11.
+
+These were chosen together with the boss (step 5), since parity is measured in wins and the boss decides wins once a weapon survives. Against today's boss:
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     80%    80%    4:19    1:56    3:15    91    0   3871
+dice     50%    50%    4:19    1:37    3:15   108    0   1987
+coin    100%   100%       -    1:12    1:45    54    0   5544
+aura     30%    65%    5:00    1:23    3:15   213    0   2049
+typical Deck campaigns (20): won by attempt 1 15%, 2 65%, 3 85%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 80%, reaches 80%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 15%, by 3 85%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 80%; dice 50%, coin 100%, aura 30%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:56, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 213
+```
+
+The Coin still reaches the boss in every run: even at damage 8 it clears the swarm (peak 54 alive). Its parity comes from the boss fight, where it is now the slowest killer.

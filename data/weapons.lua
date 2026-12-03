@@ -17,12 +17,13 @@ return {
       [6] = "Cards pierce +1", [7] = "+1 card", [8] = "+1 card, pierce +1" },
     maxLevel = 8,
     evolution = { passive = "sleight_of_hand", name = "Stacked Deck", icon = "icon_stacked_deck",
-      desc = "A full ring of piercing cards every volley.", set = { ring = 12, pierce = 5 } },
+      desc = "A full ring of piercing cards every volley, thrown harder and faster.", set = { ring = 12, pierce = 5 },
+      mult = { damage = 2, cooldown = 0.7 } }, -- only one card of the ring reaches a single target
   },
   dice = {
     name = "Dice Bombs", icon = "icon_dice", symbol = "die",
     desc = "Lobs dice that explode for 1 to 6 times their damage.",
-    base = { count = 1, damage = 6, cooldown = 1.6, radius = 30, flight = 0.45, range = 200, size = 1 },
+    base = { count = 1, damage = 4.5, cooldown = 1.6, radius = 30, flight = 0.45, range = 200, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.25 }, [5] = { cooldownMult = -0.15 },
       [6] = { count = 1 }, [7] = { damageMult = 0.25 }, [8] = { count = 1, radiusMult = 0.25 },
@@ -37,7 +38,7 @@ return {
   coin = {
     name = "Lucky Coin", icon = "icon_coin", symbol = "coin",
     desc = "A coin that ricochets between enemies; 1 in 4 hits flip for double damage.",
-    base = { count = 1, damage = 14, cooldown = 1.1, speed = 260, bounces = 2, bounceRange = 110, flip = 0.25, lifetime = 1.5, size = 1 },
+    base = { count = 1, damage = 8, cooldown = 1.1, speed = 260, bounces = 2, bounceRange = 110, flip = 0.25, lifetime = 1.5, size = 1 },
     path = {
       [2] = { bounces = 1 }, [3] = { damageMult = 0.25 }, [4] = { count = 1 }, [5] = { cooldownMult = -0.15 },
       [6] = { bounces = 2 }, [7] = { damageMult = 0.3 }, [8] = { count = 1, bounces = 1 },
@@ -46,12 +47,12 @@ return {
       [6] = "+2 bounces", [7] = "+30% damage", [8] = "+1 coin, +1 bounce" },
     maxLevel = 8,
     evolution = { passive = "lucky_streak", name = "Double Eagle", icon = "icon_double_eagle",
-      desc = "Every hit is a flip, and coins bounce until they fade.", set = { flip = 1, lifetime = 2.5, endless = true } },
+      desc = "Half of all hits flip, and coins bounce until they fade.", set = { flip = 0.5, lifetime = 2.5, endless = true } },
   },
   aura = {
     name = "Roulette Aura", icon = "icon_aura", symbol = "wheel",
     desc = "Chips spin around you; each hit doubles, knocks back, or slows.",
-    base = { count = 3, damage = 8, radius = 44, spin = 3.0, hitEvery = 0.6, size = 1 },
+    base = { count = 3, damage = 11, radius = 44, spin = 3.0, hitEvery = 0.6, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.2 }, [5] = { count = 1 },
       [6] = { damageMult = 0.25 }, [7] = { count = 1 }, [8] = { count = 1, radiusMult = 0.2 },
