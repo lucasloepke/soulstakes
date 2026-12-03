@@ -205,3 +205,25 @@ B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst a
 ```
 
 The Coin still reaches the boss in every run: even at damage 8 it clears the swarm (peak 54 alive). Its parity comes from the boss fight, where it is now the slowest killer.
+
+### 5. Boss patterns (`data/boss.lua`): ring every 3.2 → 2.0 s, 14 → 22 bullets, speed 85 → 130; fan every 1.9 → 1.3 s, 5 → 8 bullets, speed 140 → 190; spiral from 50% → 60% health
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     30%    80%    5:19    1:56    3:15    91    0   3518
+dice     35%    50%    4:30    1:37    3:15   108    0   1987
+coin     45%   100%    6:01    1:12    1:45    54    0   4599
+aura      0%    65%    5:10    1:23    3:15   213    0   1991
+typical Deck campaigns (20): won by attempt 1 0%, 2 50%, 3 85%
+
+B1   PASS Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 30%, reaches 80%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 0%, by 3 85%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 30%; dice 35%, coin 45%, aura 0%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:56, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 213
+```
+
+Health was tried first, per the spec. At 3500 HP no ranged weapon lost more often, and Deck fights ran past 90 s. The strong bot took under one hit per fight from the old patterns, so the fight was only a matter of time; 3200 HP plus faster patterns moved nothing either. Boss health stays 2500. Pattern pressure was swept at three levels (Deck wins 70% / 50% / 15%), and this is the level between the last two. Fights now kill: deaths at 5:08–6:17.
+
+The Aura fails B3 and B6. At melee range the aimed fan covers the player, so each volley lands (12 damage every 1.3 s): an Aura at max level dies about 14 s into the fight, whatever its numbers (damage 14, a bigger ring, faster hits and heal-on-hit were all tried: 0% wins). Standing at the ring's edge instead did no better. Any bullet pattern is densest near the boss, so a melee weapon needs a design answer (an Aura rework, or a boss pattern that leaves room up close), which this pass leaves out (spec non-goal: the aura's design).
