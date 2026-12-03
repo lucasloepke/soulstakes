@@ -11,7 +11,8 @@ title.P = 4 -- screen pixels per title pixel
 local LIT_ROWS = 5 -- rows above this are gold, below ember
 
 -- In title pixels: fill = { x, y, glyph, c ("#" or a palette letter), tail? }, outline and depth =
--- { x, y, glyph (, d) }, boxes[i] = { x, w } per letter, chip = { glyph, x, w } (the O's slot), w and h.
+-- { x, y, glyph (, d) }, boxes[i] = { x, w } per letter, chip = { glyph, x, w } (the O's slot), w and h,
+-- lw (the letters' width without the tail).
 function title.build(text)
   local fill, outline, depth, boxes = {}, {}, {}, {}
   local x, n, chip = 0, #text, nil
@@ -71,7 +72,9 @@ function title.build(text)
   local w = 0
   for _, c in ipairs(fill) do w = math.max(w, c.x + 1) end
   if chip then w = math.max(w, chip.x + chip.w) end
-  return { fill = fill, outline = outline, depth = depth, boxes = boxes, chip = chip, w = w, h = font.height + 2 }
+  local last = boxes[n]
+  return { fill = fill, outline = outline, depth = depth, boxes = boxes, chip = chip, w = w, h = font.height + 2,
+    lw = last.x + last.w } -- lw: the letters alone; the title centres on them and the tail hangs right
 end
 
 -- Where the shine is (in title pixels along x + y/2) at time t, or nil between sweeps.
@@ -96,17 +99,17 @@ function title.size(P) P = P or title.P; local b = layout(); return b.w * P, b.h
 function title.letterCenter(i, cx, P)
   P = P or title.P
   local b = layout()
-  return math.floor(cx - b.w * P / 2) + (b.boxes[i].x + b.boxes[i].w / 2) * P
+  return math.floor(cx - b.lw * P / 2) + (b.boxes[i].x + b.boxes[i].w / 2) * P
 end
 
--- Draws the title centred on cx with its top at y. opts (all optional):
+-- Draws the title's letters centred on cx (the tail hangs off to the right) with its top at y. opts (all optional):
 --   P: screen pixels per title pixel; bob: false to hold the letters still;
 --   offset(i): letter i's extra y, or nil to leave it out; hot(i): true to draw letter i white-hot.
 function title.draw(cx, y, t, opts)
   opts = opts or {}
   local b = layout()
   local P = opts.P or title.P
-  local ox = math.floor(cx - b.w * P / 2)
+  local ox = math.floor(cx - b.lw * P / 2)
   local glint = title.glintAt(t, b.w)
   local dy = {}
   for i = 1, #b.boxes do
