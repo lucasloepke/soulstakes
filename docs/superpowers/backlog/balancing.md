@@ -141,7 +141,7 @@ Quick report with the smaller burst: strong Deck 45% → 0% wins (maxes 2:31), c
 
 ### Tool fix: reports repeat across processes
 
-LuaJIT hashes strings differently in each process, so the sim's `pairs()` over the vault burst drew the rng in a different order each time, and the same seed gave a different run in a new process. Earlier reports in this log (baseline, step 1) are single draws of that noise. The burst now drops in a fixed colour order, and `same_seed_same_run_in_another_process` checks four processes agree. Step 1 re-run, deterministic (aura bot unchanged):
+The same seed gave a different run in a new process. The sim's `pairs()` over the vault burst could draw the rng in a different order depending on what else the process had done, so it now goes in a fixed order (the JIT turned out to be a second cause; see the later tool fix). Earlier reports in this log (baseline, step 1) are single draws of that noise. The burst now drops in a fixed colour order, and `same_seed_same_run_in_another_process` checks four processes agree. Step 1 re-run, deterministic (aura bot unchanged):
 
 ```
 weapon   win   boss   death   maxed evolved  peak   fb   haul
