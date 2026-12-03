@@ -38,6 +38,14 @@ return {
     local cx, cy = bots.new("strong", "aura", seededRng(1)):steer(world({ { x = 18, y = 0, radius = 6 } }, { aura = true }))
     T.ok(not same(ax, ay, cx, cy), "one inside half the ring is backed away from")
   end,
+  aura_bot_closes_on_the_boss = function()
+    local boss = { x = 300, y = 0, radius = 26 }
+    local dx = bots.new("strong", "aura", seededRng(1)):steer(world({ boss }, { aura = true, boss = boss }))
+    T.ok(dx > 0, "walks toward a boss outside its ring")
+    local kx = bots.new("strong", "deck", seededRng(1)):steer(world({ boss }, { boss = boss }))
+    local nx = bots.new("strong", "deck", seededRng(1)):steer(world({}, {}))
+    T.ok(math.abs(kx - nx) < 1e-9, "a ranged bot doesn't chase him (he's past its 160 px)")
+  end,
   typical_holds_its_course_between_plans = function()
     local b = bots.new("typical", "deck", seededRng(1))
     local ax, ay = b:steer(world({}), 1 / 30)

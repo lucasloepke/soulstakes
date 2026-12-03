@@ -39,6 +39,8 @@ local boss_patterns = require("src.game.boss_patterns")
 local vaultsMod = require("src.game.vaults")
 local runtimes = require("src.run.weapons")
 
+local BURST_ORDER = { "grey", "green", "blue", "red" }
+
 local function defaultBot(weaponId, rng)
   local ok, bots = pcall(require, "tools.balance.bots")
   if ok then return bots.new("strong", weaponId, rng) end
@@ -140,8 +142,8 @@ function sim.run(opt)
       if ev.kind == "spawned" then vaultBorn[ev.vault] = T.t
       elseif ev.kind == "opened" then
         T.vaultsOpened = (T.vaultsOpened or 0) + 1
-        for color, n in pairs(arenaCfg.vaults.burst) do
-          for _ = 1, n do
+        for _, color in ipairs(BURST_ORDER) do -- fixed order: pairs() order differs between processes
+          for _ = 1, arenaCfg.vaults.burst[color] or 0 do
             local a, d = rng() * math.pi * 2, 8 + rng() * 50
             floor:drop(ev.vault.x + math.cos(a) * d, ev.vault.y + math.sin(a) * d, color, 1)
           end
@@ -153,6 +155,7 @@ function sim.run(opt)
     world.vaultR = arenaCfg.vaults.radius
     world.t, world.aura = T.t, wid == "aura"
     world.ringR = W.radius
+    world.boss = boss
     local dx, dy = bot:steer(world, dt)
     local len = math.sqrt(dx * dx + dy * dy)
     if len > 1e-6 then p.x, p.y = p.x + dx / len * p.speed * dt, p.y + dy / len * p.speed * dt end

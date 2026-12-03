@@ -134,3 +134,47 @@ B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst a
 ```
 
 No surge lands on minute 4 any more. Strong Deck 0% → 45% wins, campaigns by attempt 3 5% → 65%. Reaching the boss now nearly always means beating him (45 of 50): the boss is the next problem, after weapon parity.
+
+### 2. Vault bursts: tried `{ blue = 3, green = 8 }`, rejected (kept `{ red = 3, blue = 10, green = 16 }`)
+
+Quick report with the smaller burst: strong Deck 45% → 0% wins (maxes 2:31), campaigns by attempt 3 → 33%. With the vault surge fixed, the Deck already maxes at a median 1:56 (B4 passes), so the burst is no longer front-loading the run. It is now what carries the Deck to minute 5. Step 3 (XP curve) is skipped for the same reason: B4 and B5 pass.
+
+### Tool fix: reports repeat across processes
+
+LuaJIT hashes strings differently in each process, so the sim's `pairs()` over the vault burst drew the rng in a different order each time, and the same seed gave a different run in a new process. Earlier reports in this log (baseline, step 1) are single draws of that noise. The burst now drops in a fixed colour order, and `same_seed_same_run_in_another_process` checks four processes agree. Step 1 re-run, deterministic (aura bot unchanged):
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     25%    30%    4:25    1:56    3:15   114    0   1283
+dice     90%    90%    4:18    1:18    1:45    85    0   4554
+coin    100%   100%       -    1:11    1:45    36    0   5057
+aura      0%    35%    4:12    2:12    3:15   218    0    749
+typical Deck campaigns (20): won by attempt 1 0%, 2 25%, 3 70%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 25%, reaches 30%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 0%, by 3 70%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 25%; dice 90%, coin 100%, aura 0%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:56, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 218
+```
+
+### Bot change: the aura closes on the boss
+
+The aura bot held ground the whole run, so in the boss fight it circled out of reach and never got him into the ring (Lv 1 aura from 5:00: about 100 damage in four minutes, every fight a timeout). An aura player walks onto the boss. In the boss fight both bots with the aura now keep him at about 0.7 of the ring radius, still dodging bullets. Other weapons are unchanged. After:
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     25%    30%    4:25    1:56    3:15   114    0   1283
+dice     90%    90%    4:18    1:18    1:45    85    0   4554
+coin    100%   100%       -    1:11    1:45    36    0   5057
+aura     15%    35%    3:30    2:12    3:15   218    0    699
+typical Deck campaigns (20): won by attempt 1 0%, 2 25%, 3 70%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 25%, reaches 30%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 0%, by 3 70%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 25%; dice 90%, coin 100%, aura 15%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:56, evolves 3:15
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 218
+```

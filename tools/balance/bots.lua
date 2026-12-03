@@ -1,5 +1,5 @@
 -- Bots for the balance simulator. Fixed before tuning (see the spec): a bot change is a logged decision.
---   bot:steer(world, dt) -> dx, dy   (unnormalised; world = { p, enemies, bullets, chips, vault, vaultR, t, aura, ringR })
+--   bot:steer(world, dt) -> dx, dy   (unnormalised; world = { p, enemies, bullets, chips, vault, vaultR, t, aura, ringR, boss })
 --   bot:choose(cards, p) -> card
 --   bot:wantsVault(bornAt) -> bool
 local weapons = require("data.weapons")
@@ -94,6 +94,14 @@ function B:plan(w)
   if p.x < -W2 + wall then fx = fx + ((-W2 + wall) - p.x) / 20 end
   if p.y > H2 - wall then fy = fy - (p.y - (H2 - wall)) / 20 end
   if p.y < -H2 + wall then fy = fy + ((-H2 + wall) - p.y) / 20 end
+  if w.aura and w.boss and not w.boss._dead then -- the aura has to be on him: keep him inside the ring, still dodging
+    local bx, by = w.boss.x - p.x, w.boss.y - p.y
+    local d = math.sqrt(bx * bx + by * by) + 1e-6
+    local want = (w.ringR or 0) * 0.7 + w.boss.radius * 0.5
+    local fl = math.sqrt(fx * fx + fy * fy)
+    local pull = (d - want) / math.max(1, want) * math.max(0.6, fl)
+    return fx + bx / d * pull, fy + by / d * pull
+  end
   if w.vault and p.hp >= p.maxHp * 0.4 then -- work the vault open: weave inside its ring, still dodging; give up when hurt
     local vx, vy = w.vault.x - p.x, w.vault.y - p.y
     local d = math.sqrt(vx * vx + vy * vy) + 1e-6
