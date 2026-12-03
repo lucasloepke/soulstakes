@@ -9,9 +9,10 @@ local report = {}
 
 report.WEAPONS = { "deck", "dice", "coin", "aura" }
 report.SEEDS, report.QUICK = 20, 6
+report.CAMPAIGN_SEEDS = 40 -- campaigns swing about 10 points between 20-seed draws
 
 -- results.strong[weapon] = { T... } (attempt 1, fresh save); results.campaigns = { { runs, wonBy }... } (typical, Deck)
-function report.collect(seeds, progress)
+function report.collect(seeds, progress, campaignSeeds)
   local R = { strong = {}, campaigns = {} }
   for _, w in ipairs(report.WEAPONS) do
     R.strong[w] = {}
@@ -21,7 +22,7 @@ function report.collect(seeds, progress)
       if progress then progress() end
     end
   end
-  for s = 1, seeds do
+  for s = 1, campaignSeeds or seeds do
     R.campaigns[s] = campaign.run({ weapon = "deck", seed = s, bot = "typical", attempts = 3 })
     if progress then progress() end
   end
@@ -71,9 +72,9 @@ if arg and arg[0] and arg[0]:match("report%.lua$") then
   for _, a in ipairs(arg) do if a == "--quick" then quick = true end end
   local seeds = quick and report.QUICK or report.SEEDS
   local t0 = os.clock()
-  local R = report.collect(seeds, function() io.stderr:write(".") end)
+  local R = report.collect(seeds, function() io.stderr:write(".") end, not quick and report.CAMPAIGN_SEEDS or nil)
   io.stderr:write(string.format(" %.0fs\n", os.clock() - t0))
-  print(string.format("Balance report, %d seeds per configuration%s", seeds, quick and " (quick)" or ""))
+  print(string.format("Balance report, %d seeds per weapon, %d campaigns%s", seeds, quick and seeds or report.CAMPAIGN_SEEDS, quick and " (quick)" or ""))
   print(report.table(R))
   print("")
   local fail = false
