@@ -139,6 +139,7 @@ function sim.run(opt)
     for _, ev in ipairs(vaultsMod.update(vst, dt, T.t, p.x, p.y, rng, phase == "fight")) do
       if ev.kind == "spawned" then vaultBorn[ev.vault] = T.t
       elseif ev.kind == "opened" then
+        T.vaultsOpened = (T.vaultsOpened or 0) + 1
         for color, n in pairs(arenaCfg.vaults.burst) do
           for _ = 1, n do
             local a, d = rng() * math.pi * 2, 8 + rng() * 50
@@ -178,6 +179,11 @@ function sim.run(opt)
       end
     end
     if phase == "fight" then T.peakAlive = math.max(T.peakAlive, #mgr.pool.live) end
+    if opt.trace and T.t >= (T.nextTrace or 0) then
+      T.nextTrace = (T.nextTrace or 0) + opt.trace
+      print(string.format("%5.0f alive %3d hp %5.1f lvl %d picks %d vault %s surge %.1f", T.t, #mgr.pool.live, p.hp, st.weaponLevel, T.picks,
+        v and string.format("%.1f/%d in=%s", v.progress, arenaCfg.vaults.need, tostring(v.inside)) or "-", vaultsMod.surge(vst)))
+    end
     if T.result then break end
     if p.hp <= 0 then T.result = "died" break end
     if opt.maxTime and T.t >= opt.maxTime then T.result = "cut" break end
