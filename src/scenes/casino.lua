@@ -6,16 +6,18 @@ local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
+local high_roller = require("src.fx.high_roller")
+local customers = require("src.fx.customers")
 
 local casino = {}
 
 casino.hotspots = {
-  { id = "plinko", x = 168, y = 178, w = 44, h = 60, scene = "plinko", title = "PLINKO",
-    desc = "Drop balls for permanent stat upgrades.", stand = { 190, 276 }, cx = 190, cy = 208, sprite = "plinko_cabinet" },
-  { id = "slots", x = 300, y = 178, w = 40, h = 56, scene = "slots", title = "SLOTS",
-    desc = "Spend gold chips from the boss on weapons, relics and roulette wedges.", stand = { 320, 280 }, cx = 320, cy = 206, sprite = "slots_cabinet" },
-  { id = "blackjack", x = 416, y = 214, w = 68, h = 36, scene = "blackjack", title = "BLACKJACK",
-    desc = "Bet chips to make a weapon start runs at a higher level.", stand = { 450, 284 }, cx = 450, cy = 232, sprite = "bj_table" },
+  { id = "plinko", x = 163, y = 170, w = 54, h = 84, scene = "plinko", title = "PLINKO",
+    desc = "Drop balls for permanent stat upgrades.", stand = { 190, 272 }, cx = 190, sprite = "casino_plinko" },
+  { id = "slots", x = 294, y = 170, w = 52, h = 84, scene = "slots", title = "SLOTS",
+    desc = "Spend gold chips from the boss on weapons, relics and roulette wedges.", stand = { 320, 272 }, cx = 320, sprite = "casino_slots" },
+  { id = "blackjack", x = 384, y = 180, w = 134, h = 74, scene = "blackjack", title = "BLACKJACK",
+    desc = "Bet chips to make a weapon start runs at a higher level.", stand = { 451, 272 }, cx = 451, sprite = "casino_blackjack" },
 }
 
 local WALL_BOTTOM = 150
@@ -30,6 +32,8 @@ function casino:enter()
   self.gx, self.gy = s[1], s[2]
   self.from, self.tweenT = { self.gx, self.gy }, TWEEN
   self.facing = 1
+  self.devil = high_roller.new()
+  self.crowd = customers.new(nil, 4, casino.hotspots)
   self.back = menu_list.new({ { label = "Back", onConfirm = function() scene.switch("menu") end } },
     { x = 12, y = 334, width = 70 })
   self.back.selected = 0 -- not highlighted until hovered
@@ -51,6 +55,8 @@ function casino:update(dt)
   self.t = self.t + dt
   self.grace:update(dt)
   self.back:update(dt)
+  high_roller.update(self.devil, dt)
+  customers.update(self.crowd, dt)
   if self.tweenT < TWEEN then
     self.tweenT = math.min(TWEEN, self.tweenT + dt)
     local k = 1 - (1 - self.tweenT / TWEEN) ^ 3 -- ease out
@@ -81,48 +87,140 @@ function casino:mousepressed(x, y, b)
   self.back:click(x, y)
 end
 
-local function candle(x, y, t, seed)
+-- Art drawn by its top-left corner, on whole pixels (tools/gen_casino_art.py).
+local function art(name, x, y, sy)
+  love.graphics.draw(sprites.get(name), math.floor(x + 0.5), math.floor(y + 0.5), 0, 1, sy or 1)
+end
+
+local function sconce(x, y, t, seed)
   local flick = math.sin(t * 13 + seed) * 0.5 + math.sin(t * 7.3 + seed * 2) * 0.5
-  love.graphics.setColor(0.95, 0.55, 0.2, 0.12 + flick * 0.04)
-  love.graphics.circle("fill", x, y - 6, 14 + flick * 2)
+  love.graphics.setColor(0.95, 0.55, 0.2, 0.10 + flick * 0.03)
+  love.graphics.circle("fill", x, y + 2, 20 + flick * 2)
+  love.graphics.setColor(0.95, 0.55, 0.2, 0.10 + flick * 0.03)
+  love.graphics.circle("fill", x, y + 2, 10 + flick)
   love.graphics.setColor(1, 1, 1, 1)
-  sprites.draw("candle", x, y, { sy = 1 + flick * 0.06 })
+  art("casino_sconce", x - 5, y)
+end
+
+local FRAME = { x = 252, y = 6, w = 136, h = 104 }
+local POSTS = { 262, 378 }
+
+-- The run's enemies as customers, their tier ring blackened (src/fx/customers.lua), built once.
+local CUSTOMER_SCALE = 2
+local customerImgs = {}
+local function customerImage(kind)
+  if customerImgs[kind] then return customerImgs[kind] end
+  local def = require("data.sprites")[kind]
+  local rows, k = customers.unglow(def.rows, customers.RING[kind], customers.LINEWORK[kind]), def.scale or 1
+  local data = love.image.newImageData(#rows[1] * k, #rows * k)
+  for y, row in ipairs(rows) do
+    for x = 1, #row do
+      local c = colors[row:sub(x, x)]
+      if c then
+        for dy = 0, k - 1 do for dx = 0, k - 1 do data:setPixel((x - 1) * k + dx, (y - 1) * k + dy, c[1], c[2], c[3], 1) end end
+      end
+    end
+  end
+  local img = love.graphics.newImage(data)
+  img:setFilter("nearest", "nearest")
+  customerImgs[kind] = { img = img, pad = customers.footPad(def.rows) * k }
+  return customerImgs[kind]
+end
+
+local function drawCustomer(c)
+  local art = customerImage(c.kind)
+  local img = art.img
+  local w, h = img:getWidth(), img:getHeight() - art.pad -- down to the feet, past the empty rows
+  local x, y = math.floor(c.x + 0.5), math.floor(c.y + 0.5)
+  love.graphics.setColor(0, 0, 0, 0.35)
+  love.graphics.ellipse("fill", x, y, w * CUSTOMER_SCALE * 0.32, 3)
+  love.graphics.setColor(1, 1, 1, 1)
+  -- feet a pixel into the shadow, so they stand on it (ghosts and wraiths hover over it)
+  love.graphics.draw(img, x, y + 1 - h * CUSTOMER_SCALE - customers.lift(c), 0, CUSTOMER_SCALE * c.facing, CUSTOMER_SCALE, w / 2, 0)
+end
+
+-- Where devil_eyes' two slits sit on devil_face, for the halo.
+local EYES = { { 18, 36 }, { 33, 36 } }
+
+local function highRollers(t, devil)
+  local f = FRAME
+  local cx, base = f.x + f.w / 2 + math.floor(devil.x + 0.5), f.y + f.h - 3 + high_roller.float(devil) -- his bottom edge, behind the sill
+  local glow = high_roller.glow(devil)
+  colors.set("p"); love.graphics.rectangle("fill", f.x + 7, f.y + 7, f.w - 14, f.h - 14)
+  love.graphics.setColor(0.82, 0.23, 0.16, 0.20 + 0.07 * math.sin(t * 2) + 0.12 * glow)
+  love.graphics.circle("fill", cx, f.y + f.h / 2 + 10, 40)
+  love.graphics.setColor(1, 1, 1, 1)
+  if high_roller.pose(devil) == "face" then
+    local img = sprites.get("devil_face")
+    local x, y = math.floor(cx - img:getWidth() / 2), base - img:getHeight() + 1
+    love.graphics.draw(img, x, y)
+    -- the sockets are see-through in the face art, so they are always filled: black first,
+    -- then the full glow over it as it ignites
+    local eyes = sprites.get("devil_eyes")
+    love.graphics.setColor(0, 0, 0, 1); love.graphics.draw(eyes, x, y)
+    if glow > 0 then
+      love.graphics.setColor(1, 1, 1, glow)
+      love.graphics.draw(eyes, x, y)
+      love.graphics.setBlendMode("add")
+      local flick = 0.85 + 0.15 * math.sin(t * 23)
+      for _, e in ipairs(EYES) do
+        love.graphics.setColor(0.88, 0.48, 0.18, 0.22 * glow * flick); love.graphics.circle("fill", x + e[1] + 0.5, y + e[2] + 0.5, 7)
+        love.graphics.setColor(0.95, 0.76, 0.31, 0.35 * glow * flick); love.graphics.circle("fill", x + e[1] + 0.5, y + e[2] + 0.5, 3.5)
+      end
+      love.graphics.setBlendMode("alpha")
+    end
+    love.graphics.setColor(1, 1, 1, 1) -- the frame is drawn next: never in the eyes' black
+  else
+    local name = sprites.faced("devil_pace", devil.facing)
+    local img = sprites.get(name)
+    love.graphics.draw(img, math.floor(cx - img:getWidth() / 2), base - img:getHeight())
+  end
+  art("casino_frame", f.x, f.y)
+  love.graphics.setFont(Game.fonts.small)
+  colors.set("k"); love.graphics.printf("HIGH ROLLERS", f.x, f.y + f.h + 4, f.w, "center")
+  colors.set("y"); love.graphics.printf("HIGH ROLLERS", f.x, f.y + f.h + 3, f.w, "center")
+end
+
+-- the velvet rope across the front of the high rollers' window
+local function rope()
+  local y0 = WALL_BOTTOM - 10
+  for dy = -1, 2 do
+    local key = dy == -1 and "k" or dy == 2 and "k" or dy == 0 and "R" or "r"
+    colors.set(key)
+    for i = 0, 96 do
+      local k = i / 96
+      local x = POSTS[1] + 3 + (POSTS[2] - POSTS[1]) * k
+      love.graphics.rectangle("fill", math.floor(x), math.floor(y0 + dy + math.sin(k * math.pi) * 6 + 0.5), 1, 1)
+    end
+  end
+  love.graphics.setColor(1, 1, 1, 1)
+  for _, x in ipairs(POSTS) do art("casino_post", x, y0 - 3) end
 end
 
 function casino:draw()
   local t = self.t
-  -- carpet
-  for x = 0, 640, 16 do for y = WALL_BOTTOM, 360, 16 do sprites.draw("carpet", x + 8, y + 8) end end
-  -- back wall
-  colors.set("d"); love.graphics.rectangle("fill", 0, 0, 640, WALL_BOTTOM)
-  colors.set("r", 0.25)
-  for x = 0, 640, 32 do love.graphics.rectangle("fill", x, 0, 2, WALL_BOTTOM - 14) end -- wallpaper stripes
-  colors.set("n"); love.graphics.rectangle("fill", 0, WALL_BOTTOM - 14, 640, 14)
-  colors.set("y"); love.graphics.rectangle("fill", 0, WALL_BOTTOM - 15, 640, 1)
-  colors.set("k", 0.5); love.graphics.rectangle("fill", 0, WALL_BOTTOM, 640, 4)
-  -- high-roller window with the devil
-  local wx, wy, ww, wh = 280, 14, 80, 74
-  colors.set("y"); love.graphics.rectangle("fill", wx - 3, wy - 3, ww + 6, wh + 6)
-  colors.set("p"); love.graphics.rectangle("fill", wx, wy, ww, wh)
-  love.graphics.setColor(0.82, 0.23, 0.16, 0.18 + 0.06 * math.sin(t * 2))
-  love.graphics.circle("fill", wx + ww / 2, wy + wh / 2 + 4, 30)
+  -- carpet, wallpaper and wainscot
+  for x = 0, 639, 32 do
+    for y = WALL_BOTTOM, 359, 32 do art("casino_carpet", x, y) end
+    for y = 0, WALL_BOTTOM - 24, 32 do art("casino_wallpaper", x, y) end
+    art("casino_wainscot", x, WALL_BOTTOM - 24)
+  end
+  colors.set("k", 0.5); love.graphics.rectangle("fill", 0, WALL_BOTTOM, 640, 3)
   love.graphics.setColor(1, 1, 1, 1)
-  local bob = math.floor(math.sin(t * 1.5) * 2 + 0.5)
-  sprites.draw("devil_small", wx + ww / 2, wy + wh - 22 + bob)
-  colors.set("k"); love.graphics.rectangle("fill", wx, wy + wh - 6, ww, 6) -- sill
-  love.graphics.setFont(Game.fonts.small)
-  colors.set("y", 0.8); love.graphics.printf("HIGH ROLLERS", wx - 20, wy + wh + 6, ww + 40, "center")
-  -- sconces
-  candle(120, 70, t, 1); candle(200, 70, t, 2.4); candle(440, 70, t, 3.1); candle(520, 70, t, 4.7)
+  highRollers(t, self.devil)
+  sconce(120, 44, t, 1); sconce(200, 44, t, 2.4); sconce(440, 44, t, 3.1); sconce(520, 44, t, 4.7)
+  rope()
   -- tables, gambler sorted by depth
   local items = {}
-  for i, h in ipairs(casino.hotspots) do items[#items + 1] = { y = h.cy + 20, i = i } end
-  items[#items + 1] = { y = self.gy, gambler = true }
+  for i, h in ipairs(casino.hotspots) do items[#items + 1] = { y = h.y + h.h, i = i } end
+  local hero = require("src.run.player")
+  items[#items + 1] = { y = self.gy + hero.feet(hero.SHOW_SCALE), gambler = true }
+  for _, c in ipairs(self.crowd) do items[#items + 1] = { y = c.y, customer = c } end
   table.sort(items, function(a, b) return a.y < b.y end)
   for _, it in ipairs(items) do
-    if it.gambler then
+    if it.customer then drawCustomer(it.customer)
+    elseif it.gambler then
       love.graphics.setColor(0, 0, 0, 0.4)
-      local hero = require("src.run.player")
       love.graphics.ellipse("fill", math.floor(self.gx + 0.5), math.floor(self.gy + 0.5) + hero.feet(hero.SHOW_SCALE), 11, 3)
       love.graphics.setColor(1, 1, 1, 1)
       local walking = self.tweenT < TWEEN
@@ -132,9 +230,9 @@ function casino:draw()
       local h = casino.hotspots[it.i]
       local sel = it.i == self.sel
       love.graphics.setColor(0, 0, 0, 0.35)
-      love.graphics.ellipse("fill", h.cx, h.y + h.h + 2, h.w / 2 + 4, 5)
+      love.graphics.ellipse("fill", h.cx, h.y + h.h - 1, h.w / 2 + 2, 4)
       love.graphics.setColor(1, 1, 1, 1)
-      sprites.draw(h.sprite, h.cx, h.cy)
+      art(h.sprite, h.x, h.y)
       love.graphics.setFont(Game.fonts.small)
       if sel then
         local pulse = 0.55 + 0.45 * math.sin(t * 6)

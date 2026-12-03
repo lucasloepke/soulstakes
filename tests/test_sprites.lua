@@ -1,6 +1,6 @@
 local sprites = require("data.sprites")
 local palette = require("data.palette")
-local expected = { imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10, icon_deck = 16, icon_sleight = 16, icon_pockets = 16, hellhound = 20, ghost = 20, skeleton = 24, wraith = 24, demon = 32, chip_green = 8, chip_blue = 8, chip_red = 8, bullet = 6, suit_h = 5, suit_d = 5, suit_s = 5, suit_c = 5, carpet = 16 }
+local expected = { imp = 16, imp_b = 16, card = 8, chip_grey = 8, floor = 16, peg = 6, ball = 10, icon_deck = 16, icon_sleight = 16, icon_pockets = 16, hellhound = 20, ghost = 20, skeleton = 24, wraith = 24, demon = 32, chip_green = 8, chip_blue = 8, chip_red = 8, bullet = 6, suit_h = 5, suit_d = 5, suit_s = 5, suit_c = 5 }
 return {
   all_expected_sprites_exist_with_right_size = function()
     for name, size in pairs(expected) do
@@ -20,12 +20,6 @@ return {
       local col = palette[c]; if col then sum = sum + 0.2126 * col[1] + 0.7152 * col[2] + 0.0722 * col[3]; n = n + 1 end
     end end
     local lum = sum / n; T.ok(lum >= 0.09 and lum <= 0.2, "floor luminance " .. lum)
-  end,
-  casino_props_sizes = function()
-    local c, b, cd = sprites.plinko_cabinet, sprites.bj_table, sprites.candle
-    T.eq(#c.rows[1] * c.scale, 40); T.eq(#c.rows * c.scale, 56)
-    T.eq(#b.rows[1] * b.scale, 64); T.eq(#b.rows * b.scale, 32)
-    T.eq(#cd.rows[1], 4); T.eq(#cd.rows, 10)
   end,
   every_loadout_item_has_an_icon_sprite = function()
     T.ok(sprites[require("data.weapons").deck.icon], "deck icon")
