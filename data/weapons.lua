@@ -14,6 +14,7 @@ return {
     pathText = { [2] = "+1 card", [3] = "+25% damage", [4] = "+1 card", [5] = "-15% cooldown",
       [6] = "Cards pierce +1", [7] = "+1 card", [8] = "+1 card, pierce +1" },
     maxLevel = 8,
+    evolution = { passive = "sleight_of_hand" },
   },
   dice = {
     name = "Dice Bombs", icon = "icon_dice", symbol = "die",
@@ -26,6 +27,7 @@ return {
     pathText = { [2] = "+1 die", [3] = "+25% damage", [4] = "+25% blast size", [5] = "-15% cooldown",
       [6] = "+1 die", [7] = "+25% damage", [8] = "+1 die, +25% blast size" },
     maxLevel = 8,
+    evolution = { passive = "weighted_felt" },
   },
   coin = {
     name = "Lucky Coin", icon = "icon_coin", symbol = "coin",
@@ -38,6 +40,7 @@ return {
     pathText = { [2] = "+1 bounce", [3] = "+25% damage", [4] = "+1 coin", [5] = "-15% cooldown",
       [6] = "+2 bounces", [7] = "+30% damage", [8] = "+1 coin, +1 bounce" },
     maxLevel = 8,
+    evolution = { passive = "lucky_streak" },
   },
   aura = {
     name = "Roulette Aura", icon = "icon_aura", symbol = "wheel",
@@ -50,5 +53,6 @@ return {
     pathText = { [2] = "+1 chip", [3] = "+25% damage", [4] = "+20% ring size", [5] = "+1 chip",
       [6] = "+25% damage", [7] = "+1 chip", [8] = "+1 chip, +20% ring size" },
     maxLevel = 8,
+    evolution = { passive = "comp_drinks" },
   },
 }
