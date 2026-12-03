@@ -248,7 +248,7 @@ B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 
 B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 213
 ```
 
-Step 7 (spawn curve) is not needed: B1 passes, and B6 fails only on the Aura, whose problem is the boss fight, not the swarm.
+Step 7 (spawn curve) is not needed: B1 passes, and B6 fails only on the Aura. Its ring kills only what reaches it, so the crowd piles up around the player (peak 213), yet it still reaches the boss in 65% of runs: a crowd the Aura survives, not a flood that kills it.
 
 ### Tool fix: the report runs with the JIT off
 
@@ -272,4 +272,4 @@ B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 
 B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 213
 ```
 
-B1, B2, B4, B5 and B7 pass. B3 and B6 fail on the Aura alone (see step 5): a design follow-up, not a number.
+B1, B2, B4, B5 and B7 pass. B3 and B6 fail on the Aura alone: it can't win the boss fight (step 5), and its crowd runs high without killing it (step 6). Both belong to the Aura design follow-up, not a number.
