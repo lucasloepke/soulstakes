@@ -170,7 +170,7 @@ function run:openDeal()
     if sx then hud.slotFlash(sx, sy) end
     self:recompute()
     self.picking = nil
-  end)
+  end, function(card) return loadout.slotFor(self.deal, card) end)
 end
 
 function run:onFallback(card)
