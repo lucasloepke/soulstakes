@@ -4,5 +4,6 @@ return {
   magnet = { radius = 24, pullSpeed = 300 },
   luck = { base = 5, perLevel = 4 },   -- chips needed for the next pick = base + perLevel * picksSoFar
   fallbacks = { { id = "small_fortune", chips = 10 }, { id = "heal", hp = 30 } },
-  passiveSlots = 1,
+  passiveSlots = 5,
+  weaponSlots = { max = 3, open = 1 }, -- the back room (step 7) opens the rest
 }
