@@ -2,6 +2,7 @@
 local pool = require("src.core.pool")
 local enemiesMod = require("src.run.enemies")
 local aim = require("src.game.aim")
+local crit = require("src.game.crit")
 
 local projectiles = {}
 local P = {}
@@ -9,7 +10,9 @@ P.__index = P
 
 local RANGE = 260
 
-function projectiles.new() return setmetatable({ pool = pool.new(function() return { hit = {} } end), cooldown = 0.3 }, P) end
+function projectiles.new(rng)
+  return setmetatable({ pool = pool.new(function() return { hit = {} } end), cooldown = 0.3, rng = rng or (love and love.math.random) or math.random }, P)
+end
 
 -- (aimX, aimY): fire that way, always; without it, at the nearest enemy in range (auto-aim), or not at all.
 function P:fire(px, py, w, enemyList, aimX, aimY)
@@ -20,8 +23,9 @@ function P:fire(px, py, w, enemyList, aimX, aimY)
     if not target then return false end
     base = math.atan2(target.y - py, target.x - px)
   end
-  for i = 1, w.count do
-    local a = aim.spread(base, i, w.count, w.spread)
+  local n = w.ring or w.count -- the Stacked Deck throws a full ring, turned with the aim
+  for i = 1, n do
+    local a = w.ring and aim.ring(base, i, n) or aim.spread(base, i, w.count, w.spread)
     local c = self.pool:get()
     c.x, c.y = px, py
     c.vx, c.vy = math.cos(a) * w.speed, math.sin(a) * w.speed
@@ -55,7 +59,7 @@ function P:update(dt, player, w, mgr, onKill, onHit, onFire)
         local r = e.radius + c.radius
         if dx * dx + dy * dy <= r * r then
           c.hit[e] = true
-          if mgr:hit(e, c.damage, c.x, c.y) then onKill(e) elseif onHit then onHit(e) end
+          if mgr:hit(e, (crit.apply(c.damage, w.crit, self.rng)), c.x, c.y) then onKill(e) elseif onHit then onHit(e) end
           c.hitsLeft = c.hitsLeft - 1
           if c.hitsLeft <= 0 then self.pool:release(c) return end
         end

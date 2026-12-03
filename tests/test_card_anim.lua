@@ -25,4 +25,12 @@ return {
     T.ok(card_pick.landed(cp, 1) == false or card_pick.landed(cp, 3) == false, "not all at once")
     step(cp, 1.0); for i = 1, 3 do T.ok(card_pick.landed(cp, i)) end
   end,
+  picked_card_flies_to_its_slot = function() -- Review Focus 5
+    local cp = card_pick.new({ { kind = "passive", id = "weighted_felt" } }, function() end, function(card) return 140, 330 end)
+    local x, y = card_pick.flyTarget(cp); T.eq(x, 140); T.eq(y, 330)
+  end,
+  fallback_card_flies_to_the_old_spot = function()
+    local cp = card_pick.new({ { kind = "fallback", id = "small_fortune" } }, function() end, function() return nil end)
+    local x, y = card_pick.flyTarget(cp); T.eq(x, 19); T.eq(y, 341)
+  end,
 }

@@ -45,9 +45,9 @@ return {
   },
   -- Vaults: stand in the ring to open it for a chip burst; the swarm surges while one is up.
   vaults = {
-    first = 60, jitter = 6, lastBy = 220,  -- seconds into the run
+    first = 60, jitter = 6, lastBy = 170,  -- seconds into the run
     distMin = 250, distMax = 500, radius = 44, wallGap = 24,
-    need = 8, life = 60, surge = 2.5,
+    need = 8, life = 40, surge = 1.6,
     burst = { red = 3, blue = 10, green = 16 },
   },
   -- Cursed slot machines: pay from this run's haul for a run-long buff, or a curse.

@@ -62,4 +62,31 @@ return {
     end
     T.ok(firstLine(5) > firstLine(3)); T.ok(firstLine(3) > firstLine(1))
   end,
+  evolution_is_the_first_row = function()
+    local s = cs.new({ count = 1, lines = { { title = "Weighted Felt", icon = "icon_felt", level = "Lv 1 > 2" } }, fallback = 0,
+      evolution = { from = "Dice Bombs", to = "Snake Eyes", icon = "icon_snake_eyes" } })
+    T.ok(s.rows[1].evolution); T.eq(#s.rows, 2)
+  end,
+  evolution_row_fires_evolve = function()
+    local s = cs.new({ count = 1, lines = {}, fallback = 0, evolution = { from = "Deck of Cards", to = "Stacked Deck", icon = "icon_stacked_deck" } })
+    local seen; for _ = 1, 600 do local ev = cs.update(s, 1 / 60); if ev == "evolve" then seen = true end end
+    T.ok(seen)
+  end,
+  evolution_waits_at_least_as_long_as_a_jackpot = function()
+    local function firstLineT(evolution)
+      local s = cs.new({ count = 1, lines = { { title = "A", level = "Lv 1 > 2" } }, fallback = 0, evolution = evolution })
+      local landT
+      for _ = 1, 600 do
+        local ev = cs.update(s, 1 / 60)
+        if ev == "land" then landT = s.t end
+        if ev == "line" or ev == "evolve" then return s.t - landT end
+      end
+    end
+    local five = cs.new(result(5, 1, 0))
+    local t5
+    do local landT; for _ = 1, 600 do local ev = cs.update(five, 1 / 60); if ev == "land" then landT = five.t end
+      if ev == "line" then t5 = five.t - landT break end end end
+    T.ok(firstLineT({ from = "Deck of Cards", to = "Stacked Deck", icon = "icon_stacked_deck" }) >= t5 - 1e-6)
+    T.ok(firstLineT(nil) < t5)
+  end,
 }

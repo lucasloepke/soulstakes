@@ -2,6 +2,7 @@
 -- (the deal's candidates, re-checked after every one). Levels nothing can take come back as fallback chips. Pure.
 local cfg = require("data.arena").chest
 local deal = require("src.game.deal")
+local weapons = require("data.weapons")
 local chest = {}
 
 function chest.roll(rng)
@@ -16,10 +17,16 @@ function chest.roll(rng)
 end
 
 -- Rolls and applies the level-ups to the deal state.
--- Returns { count, lines = { {title, icon, level} }, fallback = levels that became chips }.
+-- Returns { count, lines = { {title, icon, level} }, fallback = levels that became chips, evolution? }.
+-- When the run's weapon can evolve, the chest evolves it first (out.evolution = { from, to, icon }).
 function chest.open(state, rng)
   local count = chest.roll(rng)
   local out = { count = count, lines = {}, fallback = 0 }
+  if deal.canEvolve(state) then
+    local wd = weapons[state.weaponId]
+    state.evolved = true
+    out.evolution = { from = wd.name, to = wd.evolution.name, icon = wd.evolution.icon }
+  end
   for _ = 1, count do
     local card = deal.levelUp(state, rng)
     if card then out.lines[#out.lines + 1] = { title = card.title, icon = card.icon, level = card.level }

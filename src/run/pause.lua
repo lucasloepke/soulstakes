@@ -55,9 +55,9 @@ function pause.draw(pz)
   require("src.ui.button").panel(50, 82, 320, 258)
   love.graphics.setFont(Game.fonts.normal)
   colors.set("R"); love.graphics.print("YOUR BUILD", 78, 100)
-  loadout.draw(244, 96, run.deal)
+  loadout.draw(222, 142, run.deal) -- weapons over passives, top-right of the panel
   for i, r in ipairs(pause.rows(run)) do
-    local y = 110 + i * 17
+    local y = 136 + i * 16
     colors.set("G"); love.graphics.print(r[1], 78, y)
     colors.set("w"); love.graphics.printf(r[2], 78, y, 264, "right")
   end

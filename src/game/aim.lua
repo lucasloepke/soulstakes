@@ -41,6 +41,9 @@ function aim.spread(base, i, n, spreadDeg)
   return base + math.rad(spreadDeg) * ((i - 1) / (n - 1) - 0.5)
 end
 
+-- Angle of shot i of n spaced evenly around a full circle, starting at `base` (the Stacked Deck's ring).
+function aim.ring(base, i, n) return base + (i - 1) * 2 * math.pi / n end
+
 -- The player's aim, or nothing with the "auto" style (weapons then pick the nearest enemy).
 function aim.of(player)
   if player.aimStyle == "auto" or not player.aimX then return nil end

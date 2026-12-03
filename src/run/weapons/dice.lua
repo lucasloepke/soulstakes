@@ -4,12 +4,17 @@ local pool = require("src.core.pool")
 local enemiesMod = require("src.run.enemies")
 local bus = require("src.audio.bus")
 local aim = require("src.game.aim")
+local crit = require("src.game.crit")
 local dice = {}
 local D = {}
 D.__index = D
 local ARC, BLAST_TIME = 34, 0.35
 
-function dice.roll(rng) return math.min(6, math.floor(rng() * 6) + 1) end
+-- A roll in [minRoll or 1, 6] (Snake Eyes rolls 4 to 6).
+function dice.roll(rng, minRoll)
+  local lo = minRoll or 1
+  return math.min(6, lo + math.floor(rng() * (7 - lo)))
+end
 
 -- Live enemies whose centre is within r of (x, y).
 function dice.inBlast(list, x, y, r)
@@ -25,7 +30,7 @@ function dice.inBlast(list, x, y, r)
 end
 
 function dice.new(rng)
-  return setmetatable({ pool = pool.new(function() return {} end), blasts = {}, cooldown = 0.5, rng = rng or love.math.random }, D)
+  return setmetatable({ pool = pool.new(function() return {} end), blasts = {}, splits = {}, cooldown = 0.5, rng = rng or love.math.random }, D)
 end
 
 local function newDie(self, px, py, tx, ty)
@@ -54,15 +59,25 @@ function D:fire(px, py, w, live, aimX, aimY)
   return true
 end
 
-function D:explode(d, w, mgr, onKill, onHit)
-  local roll = dice.roll(self.rng)
-  local dmg = w.damage * roll
-  local hits = dice.inBlast(mgr:query(d.tx, d.ty, w.radius), d.tx, d.ty, w.radius)
+-- A blast at (x, y): every live enemy within r takes dmg (each rolls its own crit).
+function D:blast(x, y, r, dmg, roll, w, mgr, onKill, onHit)
+  local hits = dice.inBlast(mgr:query(x, y, r), x, y, r)
   for _, e in ipairs(hits) do
-    if mgr:hit(e, dmg, d.tx, d.ty) then onKill(e) elseif onHit then onHit(e) end
+    if mgr:hit(e, (crit.apply(dmg, w.crit, self.rng)), x, y) then onKill(e) elseif onHit then onHit(e) end
   end
-  self.blasts[#self.blasts + 1] = { x = d.tx, y = d.ty, r = w.radius, t = 0, roll = roll }
+  self.blasts[#self.blasts + 1] = { x = x, y = y, r = r, t = 0, roll = roll }
+end
+
+function D:explode(d, w, mgr, onKill, onHit)
+  local roll = dice.roll(self.rng, w.minRoll)
+  local dmg = w.damage * roll
+  self:blast(d.tx, d.ty, w.radius, dmg, roll, w, mgr, onKill, onHit)
   bus.play("dice_boom", { pitch = 1.25 - roll * 0.07 })
+  for _ = 1, w.splits or 0 do -- Snake Eyes: smaller blasts follow nearby; they don't split again
+    local a = self.rng() * math.pi * 2
+    self.splits[#self.splits + 1] = { x = d.tx + math.cos(a) * w.splitDist, y = d.ty + math.sin(a) * w.splitDist,
+      t = w.splitDelay, r = w.radius * w.splitScale, dmg = dmg * w.splitScale, roll = roll }
+  end
 end
 
 function D:update(dt, player, w, mgr, onKill, onHit, onFire)
@@ -81,6 +96,14 @@ function D:update(dt, player, w, mgr, onKill, onHit, onFire)
     d.spin = d.spin + dt * 12
     if k >= 1 then self:explode(d, w, mgr, onKill, onHit); self.pool:release(d) end
   end)
+  for i = #self.splits, 1, -1 do
+    local sp = self.splits[i]; sp.t = sp.t - dt
+    if sp.t <= 0 then
+      table.remove(self.splits, i)
+      self:blast(sp.x, sp.y, sp.r, sp.dmg, sp.roll, w, mgr, onKill, onHit)
+      bus.play("dice_boom", { pitch = 1.4 })
+    end
+  end
   for i = #self.blasts, 1, -1 do
     local b = self.blasts[i]; b.t = b.t + dt
     if b.t > BLAST_TIME then table.remove(self.blasts, i) end

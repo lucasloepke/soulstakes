@@ -5,9 +5,11 @@ local hud = {}
 
 local TOP = 12           -- everything else sits below the luck bar
 local pulseT, shownFrac, drainT, slotT = 0, 0, 0, 0
+local slotX, slotY                        -- centre of the slot to flash (nil: the weapon slot)
 
 function hud.reset() pulseT, shownFrac, drainT, slotT = 0, 0, 0, 0 end
-function hud.slotFlash() slotT = 0.35 end
+-- Flashes the loadout slot centred at (x, y), where a pick just landed; no argument: the weapon slot.
+function hud.slotFlash(x, y) slotT, slotX, slotY = 0.35, x, y end
 function hud.drainFlash() drainT = 0.35 end
 function hud.pulse() pulseT = 0.15 end
 
@@ -86,10 +88,14 @@ function hud.draw(run)
   love.graphics.setColor(1, 1, 1, 1)
   -- loadout icons, bottom-left
   if run.deal then
-    local w = require("src.ui.loadout").draw(8, 360 - 8 - 22, run.deal)
-    if slotT > 0 then -- the picked card just landed in the loadout
+    local loadout = require("src.ui.loadout")
+    loadout.draw(loadout.HUD_X, loadout.HUD_BOTTOM, run.deal)
+    if slotT > 0 then -- the picked card just landed in this slot
       slotT = math.max(0, slotT - dt)
-      colors.set("w", slotT / 0.35 * 0.8); love.graphics.rectangle("fill", 6, 360 - 10 - 22, w + 4, 26)
+      local x, y = slotX, slotY
+      if not x then x, y = loadout.slotFor(run.deal, { kind = "weapon" }) end
+      local h = loadout.SLOT / 2 + 2
+      colors.set("w", slotT / 0.35 * 0.8); love.graphics.rectangle("fill", x - h, y - h, h * 2, h * 2)
       love.graphics.setColor(1, 1, 1, 1)
     end
   end

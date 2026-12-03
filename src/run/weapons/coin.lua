@@ -3,6 +3,7 @@
 local pool = require("src.core.pool")
 local bus = require("src.audio.bus")
 local aim = require("src.game.aim")
+local crit = require("src.game.crit")
 local coin = {}
 local C = {}
 C.__index = C
@@ -103,9 +104,13 @@ function C:update(dt, player, w, mgr, onKill, onHit, onFire)
         bus.play("coin_flip")
         self.sparks[#self.sparks + 1] = { x = t.x, y = t.y, t = 0 }
       else bus.play("coin_ping", { pitch = 0.9 + self.rng() * 0.2 }) end
-      if mgr:hit(t, dmg, c.x, c.y) then onKill(t) elseif onHit then onHit(t) end
+      if mgr:hit(t, (crit.apply(dmg, w.crit, self.rng, flipped)), c.x, c.y) then onKill(t) elseif onHit then onHit(t) end
       c.bounces = c.bounces - 1
-      if c.bounces < 0 then self.pool:release(c) return end
+      if c.bounces < 0 and not w.endless then self.pool:release(c) return end
+      if w.endless then -- Double Eagle: bounce on to the nearest other enemy until the coin's life runs out
+        for k in pairs(c.hit) do c.hit[k] = nil end
+        c.hit[t] = true
+      end
       c.target = coin.nextTarget(live, c.x, c.y, c.hit, w.bounceRange)
       if not c.target then self.pool:release(c) end
     else

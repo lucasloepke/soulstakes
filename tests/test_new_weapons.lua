@@ -66,7 +66,23 @@ return {
     T.near(pos[1].x, 140, 1e-9); T.near(pos[1].y, 50, 1e-9)
     T.near(pos[2].x, 100, 1e-9); T.near(pos[2].y, 90, 1e-9)
   end,
+  aura_has_one_orbit_until_it_evolves = function()
+    local o = aura.orbits({ radius = 40 }, 0.3)
+    T.eq(#o, 1); T.eq(o[1].r, 40); T.near(o[1].angle, 0.3, 1e-9)
+  end,
+  inner_orbit_sits_inside_and_turns_the_other_way = function()
+    local o = aura.orbits({ radius = 40, inner = 0.5 }, 0.3)
+    T.eq(#o, 2); T.eq(o[2].r, 20); T.near(o[2].angle, -0.3, 1e-9)
+  end,
   aura_proc_covers_three_effects = function()
     T.eq(aura.proc(constRng(0)), "double"); T.eq(aura.proc(constRng(0.5)), "knock"); T.eq(aura.proc(constRng(0.9)), "slow")
+  end,
+  snake_eyes_roll_four_to_six = function()
+    for i = 0, 99 do local v = dice.roll(function() return i / 100 end, 4); T.ok(v >= 4 and v <= 6, "rolled " .. v) end
+    T.eq(dice.roll(function() return 0 end), 1)
+  end,
+  ring_spreads_evenly = function()
+    local aim = require("src.game.aim")
+    T.near(aim.ring(0, 1, 12), 0, 1e-9); T.near(aim.ring(0, 4, 12), math.pi / 2, 1e-9)
   end,
 }

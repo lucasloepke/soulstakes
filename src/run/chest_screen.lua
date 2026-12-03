@@ -15,10 +15,13 @@ chest_screen.RATTLE, chest_screen.LAND_T = RATTLE, LAND_T
 
 local function stripIndex(count) for i, c in ipairs(STRIP) do if c == count then return i - 1 end end return 0 end
 
--- result: chest.open(...) -> { count, lines = { {title, icon, level} }, fallback }
+-- result: chest.open(...) -> { count, lines = { {title, icon, level} }, fallback, evolution = {from, to, icon}? }
+-- An evolution is the first row, on top of the level-ups.
 function chest_screen.new(result)
   local rows = {}
-  for i, l in ipairs(result.lines) do rows[i] = l end
+  local evo = result.evolution
+  if evo then rows[1] = { title = evo.from .. " > " .. evo.to:upper(), icon = evo.icon, level = "", evolution = true } end
+  for _, l in ipairs(result.lines) do rows[#rows + 1] = l end
   if result.fallback > 0 then
     rows[#rows + 1] = { title = "Chips", icon = "chip_blue", level = "+" .. result.fallback * 2, chips = true }
   end
@@ -26,7 +29,11 @@ function chest_screen.new(result)
     tick = 0, rattles = 0, opened = false, landed = false, seen = 0, doneSent = false }
 end
 
-local function celebrate(s) return CELEBRATE[s.result.count] or 0.5 end
+local function celebrate(s)
+  local c = CELEBRATE[s.result.count] or 0.5
+  if s.result.evolution then c = math.max(c, CELEBRATE[5]) end -- an evolution gets at least the jackpot's wait
+  return c
+end
 local function firstLineT(s) return LAND_T + celebrate(s) end
 local function endT(s) return firstLineT(s) + math.max(0, #s.rows - 1) * LINE + 0.2 end
 
@@ -48,7 +55,8 @@ function chest_screen.shown(s)
 end
 
 -- Advances the show. Returns at most one event: "rattle" (the chest shakes), "open" (it bursts open), "tick"
--- (a symbol passes the payline), "land" (the reel stops on the result), "line" (a level-up appears), "done".
+-- (a symbol passes the payline), "land" (the reel stops on the result), "evolve" (the evolution row appears; sent
+-- even when confirm skipped ahead), "line" (a level-up appears), "done".
 function chest_screen.update(s, dt)
   s.t = s.t + dt
   if not s.landed then
@@ -64,6 +72,10 @@ function chest_screen.update(s, dt)
     return nil
   end
   local n = chest_screen.shown(s)
+  if n >= 1 and s.rows[1].evolution and not s.evolveSent then
+    s.evolveSent, s.seen = true, math.max(s.seen, 1)
+    return "evolve"
+  end
   if n > s.seen then s.seen = n; return "line" end
   if not s.doneSent and chest_screen.finished(s) then s.doneSent = true; return "done" end
 end
@@ -222,8 +234,13 @@ function chest_screen.draw(s)
     local y = PY + 152 + (i - 1) * 17
     local k = chest_screen.finished(s) and 1 or math.min(1, (t - firstLineT(s) - (i - 1) * LINE) / 0.15)
     local dx = (1 - k) * 12
-    if row.icon then love.graphics.setColor(1, 1, 1, k); sprites.draw(row.icon, PX + 44 + dx, y + 6, { sx = 1, alpha = k }) end
-    colors.set(row.chips and "B" or "w", k); love.graphics.print(row.title, PX + 58 + dx, y)
+    if row.evolution then -- gold, a little bigger, with light rays behind its icon
+      love.graphics.setScissor(PX + 10, PY + 10, PW - 20, PH - 20)
+      drawRays(PX + 44 + dx, y + 6, t, 10, 22, "y", 0.22 * k)
+      love.graphics.setScissor()
+    end
+    if row.icon then love.graphics.setColor(1, 1, 1, k); sprites.draw(row.icon, PX + 44 + dx, y + 6, { sx = row.evolution and 1.5 or 1, alpha = k }) end
+    colors.set(row.chips and "B" or (row.evolution and "y" or "w"), k); love.graphics.print(row.title, PX + 58 + dx, y)
     colors.set(row.level == "NEW" and "V" or "y", k); love.graphics.printf(row.level, PX + 120 + dx, y, PW - 160, "right")
   end
   if chest_screen.finished(s) then

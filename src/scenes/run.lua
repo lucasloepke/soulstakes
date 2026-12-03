@@ -11,6 +11,7 @@ local player = require("src.run.player")
 local weaponRuntimes = require("src.run.weapons")
 local weaponDefs = require("data.weapons")
 local hud = require("src.run.hud")
+local loadout = require("src.ui.loadout")
 local pause = require("src.run.pause")
 local chips = require("src.run.chips")
 local card_pick = require("src.run.card_pick")
@@ -52,11 +53,12 @@ local function debugFlags() return Game.debug or { god = false, timeScale = 1 } 
 
 function run:recompute()
   self.stats = run_mods.stats(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics, self.runMods, self.powers)
-  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats)
+  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats, self.deal.evolved)
   local p = self.player
   if p then
     local gained = self.stats.maxHp - p.maxHp
     p.maxHp, p.speed = self.stats.maxHp, self.stats.speed
+    p.armor, p.regen = self.stats.armor, self.stats.regen
     p.hp = math.min(p.maxHp, p.hp + math.max(0, gained))
   end
 end
@@ -77,6 +79,7 @@ function run:enter()
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
+  self.player.armor, self.player.regen = self.stats.armor, self.stats.regen
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
@@ -163,10 +166,11 @@ function run:openDeal()
   self.owed = self.owed - 1
   self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
     deal.apply(self.deal, card, self)
-    hud.slotFlash()
+    local sx, sy = loadout.slotFor(self.deal, card)
+    if sx then hud.slotFlash(sx, sy) end
     self:recompute()
     self.picking = nil
-  end)
+  end, function(card) return loadout.slotFor(self.deal, card) end)
 end
 
 function run:onFallback(card)
@@ -317,6 +321,7 @@ function run:chestEvent(ev)
     if c == 5 then bus.play("plinko_jackpot"); bus.duck(1.4); juice.freeze(0.1); juice.shake(6, 0.6); self.flashT = 0.12
     elseif c == 3 then bus.play("slot_win"); bus.duck(0.6); juice.shake(3, 0.3)
     else bus.play("slot_win", { pitch = 0.8 }) end
+  elseif ev == "evolve" then bus.play("evolve"); bus.duck(1.6); juice.freeze(0.12); juice.shake(7, 0.7); self.flashT = 0.15
   elseif ev == "line" then bus.play("slot_stop", { pitch = 1 + chest_screen.shown(cs) * 0.08 }) end
 end
 
@@ -494,6 +499,7 @@ function run:update(dt)
   local p = self.player
   p.aimStyle = require("src.devshot").aim or Game.save.settings.aim -- each frame: it can change from the pause menu
   player.update(p, dt)
+  player.regen(p, dt)
   p.x, p.y = arena.clampPlayer(p.x, p.y)
   if p.aimStyle == "mouse" and self.mouseX then -- toward the cursor, wherever the camera is now
     local cx, cy = arena.camera(p.x, p.y)
