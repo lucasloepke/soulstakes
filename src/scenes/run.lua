@@ -11,6 +11,7 @@ local player = require("src.run.player")
 local weaponRuntimes = require("src.run.weapons")
 local weaponDefs = require("data.weapons")
 local hud = require("src.run.hud")
+local loadout = require("src.ui.loadout")
 local pause = require("src.run.pause")
 local chips = require("src.run.chips")
 local card_pick = require("src.run.card_pick")
@@ -165,7 +166,8 @@ function run:openDeal()
   self.owed = self.owed - 1
   self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
     deal.apply(self.deal, card, self)
-    hud.slotFlash()
+    local sx, sy = loadout.slotFor(self.deal, card)
+    if sx then hud.slotFlash(sx, sy) end
     self:recompute()
     self.picking = nil
   end)
