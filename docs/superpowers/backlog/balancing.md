@@ -37,3 +37,56 @@ beyond the targets; it is the starting point for the balancing pass's own spec.
 - Open question from the user's targets: what changes between attempts 1, 2 and 3 — the player's skill, the
   casino upgrades bought with banked chips (plinko, blackjack, slots), or both. If the casino, the simulator
   plays sequences of runs and spends chips in between.
+
+## Measured after 6c (headless sim, 2026-12-03)
+
+A throwaway simulator, `tools/balance/sim.lua` (not committed yet), plays a run with the game's own enemy,
+spawner, weapon, chip, deal, chest, bullet and boss-pattern code. A bot kites away from enemies, sidesteps
+bullets, circles the arena and picks up chips when it's safe. It levels the weapon first, then the partner
+passive, then House Edge, Sleight of Hand and so on. It doesn't model guardians (the two chests come at 1:45
+and 3:15), breakables, power-ups, roulette mods or cursed machines. It sees the whole arena at once, and it
+plays the aura badly (it kites, where the aura wants you close). About 0.7 s per run;
+`luajit tools/balance/batch.lua "{vaults='ignore'}" 8` prints medians over 8 seeds.
+
+Wins are out of 8 runs; "dies" is the median time of death.
+
+| First attempt, no casino upgrades | Deck | Dice | Coin | Aura |
+| --- | --- | --- | --- | --- |
+| No vaults | 3/8, dies 4:21 | 8/8 | 8/8 | 0/8 |
+| Vaults ignored (each surge lasts 60 s) | 0/8, dies 4:07 | 0/8 | 8/8 | — |
+| Vaults opened, surge 25 s | 5/8 | 7/8 | — | — |
+| Vaults opened, surge 40 s | 2/8 | 6/8 | — | — |
+| Vaults opened, surge 12 s (best case) | 6/8 | 8/8 | 8/8 | — |
+
+Findings:
+
+1. **The flood is the vaults.** A vault's surge multiplies spawns by 2.5 until it's opened (8 s standing in
+   its ring) or fades (60 s). The schedule puts the last vault at about 3:40, when the base rate is already 3.4–4.2
+   a second, so an unopened late vault means 8.5–10 spawns a second for a minute. Opening it means standing
+   still in the middle of that. Ignoring vaults takes the Deck from 3/8 to 0/8 and the Dice from 8/8 to 0/8.
+2. **Vault bursts are an XP firehose.** Each burst is worth 144 XP (3 red, 10 blue and 16 green chips). Maxing
+   a weapon takes 119 XP, so whoever opens the first vault (about 1:00) has a maxed weapon at 1:00 and evolves
+   at the first chest (1:45), not around 3:00 as 6c planned. It's also about 630 chips of haul per vault.
+3. **The boss isn't the wall; the swarm is.** Whenever a ranged weapon reached the boss, it almost always killed
+   him (the Deck sometimes dies in the fight). Today an attempt fails at minute 3–4, before the boss. The
+   2–3-attempt target needs the swarm made more readable and the boss made the real test.
+4. **The weapons are far apart.** With no vaults, the Coin peaks at 37 enemies alive against 119 for the Deck,
+   and it wins even with every vault ignored. The Deck is the weakest ranged weapon, and it's the one everyone
+   starts with. The aura can't be judged with this bot. Kiting it, the bot reaches the boss but can't kill him
+   in 4 minutes.
+5. **6c fixed the endless levelling.** About 25 real picks a run and about 2 fallback picks (before 6c, every
+   pick after the 12th was filler).
+6. **The gambling prices don't scale with the haul.** One run's haul (3,000–6,000 with vaults opened; a death
+   keeps half) buys about 22 plinko drops or about 17 blackjack hands. Blackjack Lv 1→4 takes about 5–6 hands at
+   25–60 chips: a few percent of one haul. Plinko is the bigger lever. About 22 drops, mostly from the middle
+   buckets, is roughly +100 HP, +27% damage, +12% fire rate and +12% speed. With that, an attempt-2 Dice wins
+   8/8 even with vaults ignored, but the Deck still only wins 2/8.
+
+Candidate benchmarks for the balancing spec (to agree with the user):
+- First attempt (Deck Lv 1, no upgrades, vaults played normally): reaches the boss in about half the runs and
+  beats him in about 20–35%.
+- Attempts 2–3 (after one or two hauls spent in the casino): wins in about 60–80%.
+- No ranged weapon wins more than about 1.5× as often as another; the aura gets its own bot (orbit close).
+- The weapon maxes around 2:00–2:30 and evolves at the second chest, as 6c planned.
+- At most a few fallback picks a run.
+- Blackjack Lv 4 on one weapon costs about one first-run haul, or the cap drops to Lv 2–3.
