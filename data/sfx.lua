@@ -39,6 +39,11 @@ return {
   plinko_bucket  = { vol = 0.30, max = 3, layers = { note("E5", 0, 0.08), note("B5", 0.05, 0.12) } },
   plinko_jackpot = { vol = 0.38, max = 1, layers = { note("A5", 0, 0.06), note("C#6", 0.06, 0.06), note("E6", 0.12, 0.06), note("A6", 0.18, 0.06),
                      note("E6", 0.24, 0.06), note("A6", 0.3, 0.3), blip("noise", 9000, 0.3, { at = 0.18 }) } },
+  -- a chest evolves the weapon: longer and lower than the jackpot, a rising arpeggio over a low note
+  evolve       = { vol = 0.42, max = 1, layers = { blip("triangle", 110, 1.1, { attack = 0.01, decay = 1.0, sustain = 0.4, release = 0.2, slide = -20 }),
+                   note("A4", 0, 0.08), note("C#5", 0.08, 0.08), note("E5", 0.16, 0.08), note("A5", 0.24, 0.08),
+                   note("C#6", 0.32, 0.08), note("E6", 0.4, 0.08), note("A6", 0.48, 0.5), note("A5", 0.48, 0.5, "triangle"),
+                   blip("noise", 9000, 0.4, { at = 0.48 }) } },
   -- blackjack
   bj_card      = { vol = 0.25, max = 3, layers = { blip("noise", 3500, 0.03), blip("noise", 1200, 0.02, { at = 0.02 }) } },
   bj_bet       = { vol = 0.30, max = 2, layers = { blip("square", 1300, 0.03, { duty = 0.25 }), blip("square", 1300, 0.03, { duty = 0.25, at = 0.05 }), blip("triangle", 500, 0.06, { at = 0.05 }) } },

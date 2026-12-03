@@ -319,6 +319,7 @@ function run:chestEvent(ev)
     if c == 5 then bus.play("plinko_jackpot"); bus.duck(1.4); juice.freeze(0.1); juice.shake(6, 0.6); self.flashT = 0.12
     elseif c == 3 then bus.play("slot_win"); bus.duck(0.6); juice.shake(3, 0.3)
     else bus.play("slot_win", { pitch = 0.8 }) end
+  elseif ev == "evolve" then bus.play("evolve"); bus.duck(1.6); juice.freeze(0.12); juice.shake(7, 0.7); self.flashT = 0.15
   elseif ev == "line" then bus.play("slot_stop", { pitch = 1 + chest_screen.shown(cs) * 0.08 }) end
 end
 
