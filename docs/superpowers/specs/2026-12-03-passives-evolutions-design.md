@@ -85,7 +85,7 @@ evolved weapon no longer levels, so its card leaves the deal.
 | Deck of Cards | Sleight of Hand | **Stacked Deck** | Each volley throws a full ring of 12 cards, evenly spaced and turned with the aim. Cards pierce 5. Damage and cooldown as Lv 8. |
 | Dice Bombs | Weighted Felt | **Snake Eyes** | Dice roll 4–6 instead of 1–6. 0.15 s after each blast, two blasts of half the radius and half the damage go off 20 px away at random angles. |
 | Lucky Coin | Lucky Streak | **Double Eagle** | Every hit is a flip (double damage). Coins keep bouncing to the nearest enemy in range until their lifetime (raised to 2.5 s) runs out. |
-| Roulette Aura | Comp Drinks | **Wheel of Fortune** | Ring radius ×2, spin ×1.5. Each hit has a 5% chance to heal 1 HP. |
+| Roulette Aura | Comp Drinks | **Wheel of Fortune** | An inner orbit (the user's call, like Halls of Torment): a second ring of as many chips at half the radius, turning the other way; each ring has its own hit timers. Spin ×1.5. Each hit has a 5% chance to heal 1 HP. |
 
 Each evolution lives in `data/weapons.lua` under its weapon as `evolution = { name, icon, passive, ... }` with
 its numbers, so later tuning stays in data.

@@ -6,10 +6,10 @@ return {
     local w = ws.compute("deck", 8, s, true); T.eq(w.ring, 12); T.eq(w.pierce, 5); T.ok(w.evolved)
     T.eq(ws.compute("deck", 8, s, false).ring, nil)
   end,
-  evolved_aura_doubles_its_ring = function()
+  evolved_aura_adds_an_inner_ring = function()
     local s = stats.compute({}, {})
     local a, b = ws.compute("aura", 8, s, false), ws.compute("aura", 8, s, true)
-    T.near(b.radius, a.radius * 2, 1e-9); T.near(b.spin, a.spin * 1.5, 1e-9); T.eq(b.healChance, 0.05)
+    T.near(b.radius, a.radius, 1e-9); T.eq(b.inner, 0.5); T.near(b.spin, a.spin * 1.5, 1e-9); T.eq(b.healChance, 0.05)
   end,
   every_weapon_has_an_evolution = function()
     for _, id in ipairs(require("data.weapons").order) do

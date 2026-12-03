@@ -60,7 +60,7 @@ return {
       [6] = "+25% damage", [7] = "+1 chip", [8] = "+1 chip, +20% ring size" },
     maxLevel = 8,
     evolution = { passive = "comp_drinks", name = "Wheel of Fortune", icon = "icon_wheel",
-      desc = "Twice the ring, spinning faster; hits can heal you.",
-      set = { healChance = 0.05, heal = 1 }, mult = { radius = 2, spin = 1.5 } },
+      desc = "A second ring of chips orbits inside, turning the other way; hits can heal you.",
+      set = { inner = 0.5, healChance = 0.05, heal = 1 }, mult = { spin = 1.5 } },
   },
 }
