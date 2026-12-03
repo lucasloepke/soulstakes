@@ -18,13 +18,19 @@ function player.update(p, dt)
   p.iframes = math.max(0, p.iframes - dt)
 end
 
--- Returns true if damage was taken.
+-- Returns true if damage was taken. Armor (Bouncer's Vest) takes its share off every hit, never below 1.
 function player.hurt(p, dmg, god)
   if p.iframes > 0 or god then return false end
+  dmg = math.max(1, dmg - (p.armor or 0))
   p.hp = math.max(0, p.hp - dmg)
   p.iframes = balance.player.iframes
   require("src.audio.bus").play("player_hurt")
   return true
+end
+
+-- Regen (Comp Drinks): heals p.regen HP a second, up to max HP. Called only while run time passes.
+function player.regen(p, dt)
+  if (p.regen or 0) > 0 then p.hp = math.min(p.maxHp, p.hp + p.regen * dt) end
 end
 
 -- assets/sprites/player.png is 32x32 art (facing right): 1.5x in a run, 2x in the casino and menu

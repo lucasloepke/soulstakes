@@ -57,6 +57,7 @@ function run:recompute()
   if p then
     local gained = self.stats.maxHp - p.maxHp
     p.maxHp, p.speed = self.stats.maxHp, self.stats.speed
+    p.armor, p.regen = self.stats.armor, self.stats.regen
     p.hp = math.min(p.maxHp, p.hp + math.max(0, gained))
   end
 end
@@ -77,6 +78,7 @@ function run:enter()
   self.player = nil
   self:recompute()
   self.player = player.new(self.stats)
+  self.player.armor, self.player.regen = self.stats.armor, self.stats.regen
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
   self.enemies = enemies.newManager(self.rng)
   self.enemies.place = arena.spawnPoint
@@ -494,6 +496,7 @@ function run:update(dt)
   local p = self.player
   p.aimStyle = require("src.devshot").aim or Game.save.settings.aim -- each frame: it can change from the pause menu
   player.update(p, dt)
+  player.regen(p, dt)
   p.x, p.y = arena.clampPlayer(p.x, p.y)
   if p.aimStyle == "mouse" and self.mouseX then -- toward the cursor, wherever the camera is now
     local cx, cy = arena.camera(p.x, p.y)
