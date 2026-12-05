@@ -334,3 +334,33 @@ B9   FAIL Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 57
 ```
 
 The Aura wins now: bigger enemies are easier to hit, and the fan no longer covers a player up close. Every weapon wins too often, and the Deck still maxes at 1:09: XP pacing is next.
+
+### Pacing, difficulty and the casino
+
+- XP: chips for the next pick 5 + 4n → 20 + 7n (`data/balance.lua`). The weapon card is always in the deal and gets taken first, so the base sets when the weapon maxes and the step sets when everything is built.
+- Vault burst: red 3 / blue 10 / green 16 → blue 3 / green 8. With breakables in play it no longer carries the Deck.
+- Swarm: spawn growth 0.8 → 0.95 per minute, the difficulty lever left once the boss had to stay fair to a person (below).
+- Weapons under the slower XP: Dice damage 4.5 → 6, cooldown 1.6 → 1.25 s; Coin damage 8 → 7, cooldown 1.1 → 1.25 s; Aura damage 11 → 13.
+- Casino: plinko 10 × 1.2^n → 20 × 1.4^n, with prizes about 1.25× bigger (+8 HP, +6%/+12% damage, ...); blackjack stake 25 → 50; a death keeps 75% of the haul instead of 50%. Steep prices let the first balls stay cheap while a big haul buys only a few more. Doubling the prizes would only have cancelled the prices; keeping more on death helps the player who is losing without helping the winner. 27k now buys 18 balls instead of 34, and 1.2k buys 9 instead of 17.
+
+The boss lesson: the strong bot dodges perfectly every frame, so last round the boss was made dense enough to catch a perfect dodger, and that left a person no gaps. With gaps a 7 px player fits through, the strong bot never loses to him, even with a reaction delay (tried at 0.05–0.12 s: little change). So B1's win and reach rates are now equal, and difficulty comes from the run. A person will still lose some boss fights the bot wins.
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     40%    40%    3:23    2:05   never   145    0   1091
+dice     40%    40%    3:46    2:29    3:15   119    0   2033
+coin     55%    55%    3:34    2:08    3:15    92    0   3162
+aura     40%    70%    4:59    1:52    3:15   261    0   1902
+typical Deck campaigns (40): won by attempt 1 3%, 2 33%, 3 65%
+
+B1   PASS Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 40%, reaches 40%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 3%, by 3 65%
+B3   PASS Weapon parity: each within 20 points of the Deck               deck 40%; dice 40%, coin 55%, aura 40%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 2:05, evolves never
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 261.5
+B8   PASS Build (strong Deck): not fully built before 5:00 (median)      fully built never
+B9   PASS Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 4078 = 13 balls
+```
+
+B6 fails on the Aura alone, as before: its crowd runs high without killing it.

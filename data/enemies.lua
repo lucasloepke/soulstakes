@@ -35,7 +35,7 @@ return {
     [4] = { grey = 35, green = 30, blue = 25, red = 10 },
   },
   scaling = { hpPerMinute = 0.15 },
-  spawn = { base = 1.0, perMinute = 0.8, maxAlive = 400, ringMin = 340, ringMax = 380 },
+  spawn = { base = 1.0, perMinute = 0.95, maxAlive = 400, ringMin = 340, ringMax = 380 },
   chips = {
     grey  = { value = 1,   xp = 1 },
     green = { value = 5,   xp = 3 },

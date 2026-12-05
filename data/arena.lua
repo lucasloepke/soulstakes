@@ -49,7 +49,7 @@ return {
     first = 60, jitter = 6, lastBy = 170,  -- seconds into the run
     distMin = 250, distMax = 500, radius = 44, wallGap = 24,
     need = 8, life = 40, surge = 1.6,
-    burst = { red = 3, blue = 10, green = 16 },
+    burst = { blue = 3, green = 8 },
   },
   -- Cursed slot machines: pay from this run's haul for a run-long buff, or a curse.
   cursed = {

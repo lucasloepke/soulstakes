@@ -49,8 +49,8 @@ return {
   b9_counts_plinko_balls_a_win_buys = function()
     local d = runs(20, 5, 12); for i = 1, 5 do d[i].haul = 27000 end
     local r = row(report.evaluate(results(d)), "B9"); T.eq(r.pass, false, r.shown)
-    for i = 1, 5 do d[i].haul = 300 end -- 10 + 12 + 14 + ... : 300 buys 10 balls at today's prices
+    for i = 1, 5 do d[i].haul = 300 end -- 20 + 28 + 39 + 54 + 76: 300 buys 5 balls
     T.eq(row(report.evaluate(results(d)), "B9").pass, true)
-    T.eq(require("tools.balance.benchmarks").balls(300), 10)
+    T.eq(require("tools.balance.benchmarks").balls(300), 5)
   end,
 }
