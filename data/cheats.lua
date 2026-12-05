@@ -4,7 +4,7 @@
 local nodes = {
   -- you: the centre branch, down from the hub
   { id = "sleeve_holster", branch = "you", name = "Sleeve Holster", icon = "cheat_holster", x = 0, y = 46,
-    desc = "A second weapon slot. The deal can offer your other weapons.", costs = { 750 } },
+    desc = "A second weapon slot. The deal offers your other weapons; they all level together.", costs = { 2500 } },
   { id = "lined_pockets", branch = "you", name = "Lined Pockets", icon = "cheat_pockets", x = -52, y = 66,
     desc = "Keep 5% more of your chips when you die.", costs = { 1500, 4000, 9000 } },
   { id = "ace_in_the_hole", branch = "you", name = "Ace in the Hole", icon = "cheat_ace", x = 52, y = 92,

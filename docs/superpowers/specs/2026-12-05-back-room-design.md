@@ -52,7 +52,7 @@ as dark stubs.
 
 | Node | Branch | Effect | Cost | Requires |
 | --- | --- | --- | --- | --- |
-| Sleeve Holster | you | weapon slot 2 | 750 | — |
+| Sleeve Holster | you | weapon slot 2 | 2,500 | — |
 | Lined Pockets (3 levels) | you | death keeps +5% a level (75% → 90%) | 1,500 / 4,000 / 9,000 | — |
 | Ace in the Hole | you | once a run, survive a killing blow at half HP and blast nearby enemies back | 6,000 | Sleeve Holster |
 | Hidden Holster | you | weapon slot 3 | 15,000 | Sleeve Holster |
@@ -61,18 +61,25 @@ as dark stubs.
 | Card Swap | blackjack | once a hand, swap one of your cards for the next card | 8,000 | Marked Deck |
 
 **Extra weapon slots in a run.** Every run starts with one weapon. While a slot is free, the level-up deal can
-offer your other unlocked weapons as "NEW" cards; one starts at its blackjack level. Each weapon levels and
-evolves on its own (a chest evolves the first one that's ready). The loadout's weapon row fills left to right.
+offer your other unlocked weapons as "NEW" cards; one starts at its blackjack level. Weapons level together:
+the deal's one weapon card ("Every Weapon" once you hold two) raises each weapon that isn't maxed. Each evolves
+on its own (a chest evolves the first one that's ready). The loadout's weapon row fills left to right.
+
+Why together: measured with each weapon levelling on its own, a second weapon made runs worse (strong Deck 40% →
+5–25%), because it split the level cards the first weapon needed and a Lv 1 weapon adds little. Levelling
+together makes every slot a gain (see the tuning log in `backlog/balancing.md`).
 
 ## My calls (not discussed)
 
 - Death keep starts at 75% (last round's value) and the tree raises it to 90%, rather than dropping back to the
   doc's 50%: a fresh save's first runs were tuned at 75%.
 - Weapon slots stay at 3 at most, as built, not the doc's 5.
-- Prices: slot 2 at 750 is about one run, so the first visit pays off; slot 3 at 15,000 is a long savings goal.
+- Prices: slot 2 at 2,500 (raised from 750 once slots measured strong) is about a won run; slot 3 at 15,000 is a
+  long savings goal.
 - The devil's barks and the fixer's floor "Psst." are this step; the devil reacting to how much you've cheated
   over time is later.
 - The sim learns to carry several weapons so slot 2 and 3 can be measured; no new benchmark yet.
+- Weapons level together (above), changed from "each on its own" after measuring.
 
 ## Non-goals
 

@@ -20,14 +20,14 @@ return {
     s.slots.spins = 1; T.eq(cheats.backRoomOpen(s), true)
   end,
   buying_takes_the_chips_up_front = function()
-    local s = rich(1000)
+    local s = rich(3000)
     local ok = cheats.buy(s, "sleeve_holster")
-    T.eq(ok, true); T.eq(s.chips, 250); T.eq(cheats.level(s, "sleeve_holster"), 1)
+    T.eq(ok, true); T.eq(s.chips, 500); T.eq(cheats.level(s, "sleeve_holster"), 1)
   end,
   no_credit = function()
-    local s = rich(749)
+    local s = rich(2499)
     local ok, why = cheats.buy(s, "sleeve_holster")
-    T.eq(ok, false); T.eq(why, "chips"); T.eq(s.chips, 749); T.eq(cheats.level(s, "sleeve_holster"), 0)
+    T.eq(ok, false); T.eq(why, "chips"); T.eq(s.chips, 2499); T.eq(cheats.level(s, "sleeve_holster"), 0)
   end,
   a_node_needs_its_requirement = function()
     local s = rich()
@@ -66,7 +66,7 @@ return {
   end,
   something_affordable = function()
     local s = rich(0); T.eq(cheats.anyAffordable(s), false)
-    s.chips = 750; T.eq(cheats.anyAffordable(s), true)
+    s.chips = 1199; T.eq(cheats.anyAffordable(s), false); s.chips = 1200; T.eq(cheats.anyAffordable(s), true)
   end,
   cheats_survive_a_save_round_trip = function()
     local files = {}

@@ -81,13 +81,27 @@ return {
     T.eq(#st.weapons, 2); T.eq(st.weapons[2].id, "dice"); T.eq(st.weapons[2].level, 3)
     for _, c in ipairs(deal.candidates(st)) do T.ok(not c.new, "slots full, yet offered " .. c.id) end
   end,
-  each_weapon_levels_on_its_own = function()
+  weapons_level_together = function()
     local st = deal.newState(2, "deck", { slots = 2, pool = { { id = "dice", level = 1 } } })
     deal.apply(st, { kind = "weapon", id = "dice", new = true, startLevel = 1 }, {})
-    deal.apply(st, { kind = "weapon", id = "dice" }, {})
-    T.eq(st.weapons[1].level, 2); T.eq(st.weapons[2].level, 2)
-    local ids = {}; for _, c in ipairs(deal.candidates(st)) do if c.kind == "weapon" then ids[#ids + 1] = c.id end end
-    T.eq(#ids, 2)
+    local levels = {}; for _, c in ipairs(deal.candidates(st)) do if c.kind == "weapon" then levels[#levels + 1] = c end end
+    T.eq(#levels, 1); T.eq(levels[1].title, "Every Weapon")
+    deal.apply(st, levels[1], {})
+    T.eq(st.weapons[1].level, 3); T.eq(st.weapons[2].level, 2)
+  end,
+  a_maxed_weapon_waits_while_the_others_level = function()
+    local st = deal.newState(8, "deck", { slots = 2 })
+    st.weapons[2] = { id = "dice", level = 3, evolved = false }
+    local levels = {}; for _, c in ipairs(deal.candidates(st)) do if c.kind == "weapon" then levels[#levels + 1] = c end end
+    T.eq(#levels, 1)
+    deal.apply(st, levels[1], {})
+    T.eq(st.weapons[1].level, 8); T.eq(st.weapons[2].level, 4)
+    T.eq(deal.levelAll(st), st.weapons[2]); T.eq(st.weapons[2].level, 5)
+  end,
+  one_weapon_keeps_its_own_card = function()
+    local st = deal.newState(3, "deck")
+    local c = deal.candidates(st)[1]
+    T.eq(c.title, "Deck of Cards"); T.eq(c.level, "Lv 3 > 4")
   end,
   a_draw_holds_one_weapon_card_at_least = function()
     for seed = 1, 100 do

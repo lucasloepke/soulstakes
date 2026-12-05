@@ -399,11 +399,8 @@ function run:machinePays(m)
   m.pending, m.result, m.textT = nil, r, 2.5
   if r.weapon then
     if self:weaponMaxed() then r = { short = "+50 CHIPS", curse = false }; self.haul = self.haul + 50; m.result = r -- maxed meanwhile
-    else -- a level for one of your weapons that can still take one
-      local open = {}
-      for _, w in ipairs(self.deal.weapons) do if not deal.maxed(w) then open[#open + 1] = w end end
-      local w = open[self.rng(#open)]
-      w.level = w.level + 1
+    else -- a level, for every weapon that can still take one
+      local w = deal.levelAll(self.deal)
       hud.slotFlash(loadout.slotFor(self.deal, { kind = "weapon", id = w.id }))
     end
   else
