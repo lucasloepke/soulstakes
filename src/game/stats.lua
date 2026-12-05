@@ -31,7 +31,7 @@ function stats.compute(upgrades, passives, mod, relics)
     chipMult = 1 + g("chipDrops"),
     critChance = bonus.crit or 0,   -- a hit deals double damage on this roll
     regen = bonus.regen or 0,       -- HP per second
-    armor = bonus.armor or 0,       -- taken off every hit (never below 1)
+    armor = bonus.armor or 0,       -- share taken off every hit (never below 1)
   }, mod)
 end
 

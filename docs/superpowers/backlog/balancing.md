@@ -364,3 +364,11 @@ B9   PASS Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 40
 ```
 
 B6 fails on the Aura alone, as before: its crowd runs high without killing it.
+
+### Second look: armor and size (2026-12-04)
+
+The playtest said the boss "does no damage". The bots can't show it: the strong bot took one boss hit in eight fights. The cause was Bouncer's Vest, a flat 1 off every hit per level. At level 5 that halved the spiral (10 → 5), cut the fan from 12 to 7 and the ring from 15 to 10, while a 30-damage touch only lost a sixth. A flat cut is worth most against the small, frequent hits the boss fires, so it is now a share: **6% per level, 30% at level 5**, never below 1.
+
+The player is drawn at **1.15×** instead of 1.25×. The hitbox stays at 7: a 6.5 hitbox reshuffled which seeds survive (strong Deck 50%, typical by attempt 3 50%) without fixing anything the playtest raised.
+
+Report after both: strong Deck wins 40%, reaches 40%, maxes 2:05; typical campaigns win by attempt 3 63%; B1–B5, B8 and B9 pass; B6 fails on the Aura alone (261), as before.

@@ -9,7 +9,7 @@ return {
     T.eq(s0.critChance, 0); T.eq(s0.regen, 0); T.eq(s0.armor, 0)
     local s = stats.compute({}, { weighted_felt = 2, lucky_streak = 3, comp_drinks = 5, house_edge = 1, bouncers_vest = 4, soft_shoes = 5 })
     T.near(s.areaMult, 1.2, 1e-9); T.near(s.critChance, 0.15, 1e-9); T.near(s.regen, 1.0, 1e-9)
-    T.near(s.damageMult, 1.08, 1e-9); T.eq(s.armor, 4); T.near(s.speed, s0.speed * 1.30, 1e-9)
+    T.near(s.damageMult, 1.08, 1e-9); T.near(s.armor, 0.24, 1e-9); T.near(s.speed, s0.speed * 1.30, 1e-9)
   end,
   passives_add_to_plinko_sums = function()
     local s = stats.compute({ damage = 0.10, area = 0.05 }, { house_edge = 1, weighted_felt = 1 })
