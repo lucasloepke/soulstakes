@@ -1,5 +1,5 @@
 -- The slots table: spend a gold chip, win a weapon, relic, roulette wedge or chips. The result is
--- decided first and applied to the save; the reels are then arranged to show it. Pure.
+-- decided first, then taken into the save (or, with the Nudge cheat, rerolled once); the reels show it. Pure.
 local cfg = require("data.slots")
 local weapons = require("data.weapons")
 local relics = require("data.relics")
@@ -25,8 +25,8 @@ local function lockedWedges(save)
   return out
 end
 
--- Spins until the pity count says a weapon is due (0 = this spin is guaranteed one).
-function slots.pityLeft(save) return math.max(0, cfg.pity - 1 - save.slots.sinceWeapon) end
+-- Spins until the pity count says a weapon is due (0 = this spin is guaranteed one). rig: cheats.rig(save, "slots").
+function slots.pityLeft(save, rig) return math.max(0, ((rig and rig.pity) or cfg.pity) - 1 - save.slots.sinceWeapon) end
 
 -- Two of the pair symbol and one different symbol, the odd one in a random spot.
 local function pairReels(sym, rng)
@@ -37,40 +37,76 @@ local function pairReels(sym, rng)
   return reels
 end
 
--- Spends a gold chip and applies the result to the save. Returns the result, or nil without a gold chip:
--- { kind = "weapon"|"relic"|"wedge"|"chips"|"jackpot", id?, amount?, reels = {3 sprite names}, title, desc }
-function slots.spin(save, rng)
-  if not slots.canSpin(save) then return nil end
-  save.goldChips = save.goldChips - cfg.cost
-  save.slots.spins = save.slots.spins + 1
+-- Decides a result from the save as it stands, changing nothing. The rng calls are the same as before the
+-- back room's cheats, so a spin without them lands where it always did.
+local function decide(save, rng, rig)
   local locked = slots.lockedWeapons(save)
   local first = save.slots.spins == 1 -- a save's first spin always pays a weapon while one is locked
+  local pity = (rig and rig.pity) or cfg.pity
   local r
-  if (first and #locked > 0) or rng() < cfg.weaponChance or (#locked > 0 and save.slots.sinceWeapon >= cfg.pity - 1) then
+  if (first and #locked > 0) or rng() < cfg.weaponChance or (#locked > 0 and save.slots.sinceWeapon >= pity - 1) then
     if #locked > 0 then
       local id = pick(locked, rng)
-      save.unlocked[id] = true
       local w = weapons[id]
       r = { kind = "weapon", id = id, reels = { w.icon, w.icon, w.icon }, title = "NEW WEAPON: " .. w.name:upper(), desc = w.desc }
     else
-      save.chips = save.chips + cfg.jackpot
       r = { kind = "jackpot", amount = cfg.jackpot, reels = { "sym_chip", "sym_chip", "sym_chip" }, title = "JACKPOT!", desc = "+" .. cfg.jackpot .. " chips" }
     end
   end
-  if r and r.kind == "weapon" then save.slots.sinceWeapon = 0 else save.slots.sinceWeapon = save.slots.sinceWeapon + 1 end
-  if r then return r end
-  local roll, openWedges = rng(), lockedWedges(save)
-  if roll >= cfg.relic and roll < cfg.relic + cfg.wedge and #openWedges > 0 then
-    local w = pick(openWedges, rng)
-    save.wedges[w.id] = true
-    return { kind = "wedge", id = w.id, reels = pairReels(PAIR.wedge, rng), title = "NEW ROULETTE WEDGE: " .. w.name:upper(), desc = w.desc }
-  elseif roll >= cfg.relic + cfg.wedge then
-    save.chips = save.chips + cfg.chipsPay
-    return { kind = "chips", amount = cfg.chipsPay, reels = pairReels(PAIR.chips, rng), title = "+" .. cfg.chipsPay .. " CHIPS", desc = "Added to your chips." }
+  if not r then
+    local roll, openWedges = rng(), lockedWedges(save)
+    if roll >= cfg.relic and roll < cfg.relic + cfg.wedge and #openWedges > 0 then
+      local w = pick(openWedges, rng)
+      r = { kind = "wedge", id = w.id, reels = pairReels(PAIR.wedge, rng), title = "NEW ROULETTE WEDGE: " .. w.name:upper(), desc = w.desc }
+    elseif roll >= cfg.relic + cfg.wedge then
+      r = { kind = "chips", amount = cfg.chipsPay, reels = pairReels(PAIR.chips, rng), title = "+" .. cfg.chipsPay .. " CHIPS", desc = "Added to your chips." }
+    else
+      local rel = pick(relics, rng)
+      r = { kind = "relic", id = rel.id, reels = pairReels(rel.icon, rng), title = "RELIC: " .. rel.name:upper(), desc = rel.desc .. ", for good" }
+    end
   end
-  local rel = pick(relics, rng)
-  save.relics[rel.id] = (save.relics[rel.id] or 0) + 1
-  return { kind = "relic", id = rel.id, reels = pairReels(rel.icon, rng), title = "RELIC: " .. rel.name:upper(), desc = rel.desc .. ", for good" }
+  if rig and rig.extra then r.reels[4], r.extra = "sym_chip", cfg.extraPay end -- Extra Reel: chips on top
+  return r
+end
+
+-- Pays a decided result into the save (once; a result nudged away is never paid).
+function slots.take(save, r)
+  if r.taken or r.void then return end
+  r.taken = true
+  if r.kind == "weapon" then save.unlocked[r.id] = true
+  elseif r.kind == "jackpot" or r.kind == "chips" then save.chips = save.chips + r.amount
+  elseif r.kind == "wedge" then save.wedges[r.id] = true
+  elseif r.kind == "relic" then save.relics[r.id] = (save.relics[r.id] or 0) + 1 end
+  if r.kind == "weapon" then save.slots.sinceWeapon = 0 else save.slots.sinceWeapon = save.slots.sinceWeapon + 1 end
+  if r.extra then save.chips = save.chips + r.extra end
+end
+
+-- Nudge (a cheat): a result that isn't a weapon or the jackpot can be rerolled once, before it's taken.
+function slots.canNudge(r, rig)
+  return (rig and rig.nudge and not r.taken and not r.void and not r.nudged and r.kind ~= "weapon" and r.kind ~= "jackpot") or false
+end
+
+-- Rerolls a nudgeable result: the new one is taken, the old one is never paid. No gold chip, not a new spin.
+function slots.nudge(save, r, rng, rig)
+  assert(slots.canNudge(r, rig), "can't nudge that")
+  r.void = true
+  local r2 = decide(save, rng, rig)
+  r2.nudged = true
+  slots.take(save, r2)
+  return r2
+end
+
+-- Spends a gold chip and decides the result; takes it at once unless it can be nudged (then the scene takes it
+-- or nudges it). Returns the result, or nil without a gold chip:
+-- { kind = "weapon"|"relic"|"wedge"|"chips"|"jackpot", id?, amount?, reels = {3 or 4 sprite names}, title, desc,
+--   extra?, taken?, nudged? }
+function slots.spin(save, rng, rig)
+  if not slots.canSpin(save) then return nil end
+  save.goldChips = save.goldChips - cfg.cost
+  save.slots.spins = save.slots.spins + 1
+  local r = decide(save, rng, rig)
+  if not slots.canNudge(r, rig) then slots.take(save, r) end
+  return r
 end
 
 return slots
