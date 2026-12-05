@@ -82,8 +82,10 @@ function slotsScene:nudge()
   bus.play("bj_swap"); bus.play("slot_pull", { volume = 0.6 })
 end
 
--- Leaving (or quitting) pays a result that was waiting on a nudge: the gold chip is already spent.
+-- Leaving (or quitting) pays a result that was waiting on a nudge, or still on the reels: the gold chip is
+-- already spent. take() pays a result only once.
 function slotsScene:leave()
+  if self.spin then slotsLogic.take(Game.save, self.spin.result) end
   if self.pending then slotsLogic.take(Game.save, self.pending); self.pending = nil end
   Game.saveNow()
 end

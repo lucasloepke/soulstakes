@@ -29,6 +29,20 @@ return {
       T.eq(sc.pending, nil); T.ok(Game.save.chips >= before + 500, "paid on the way out, extra reel included")
     end)
   end,
+  leaving_while_the_reels_spin_pays_the_result = function()
+    withSlots({ held_reel = 1, nudge = 1, extra_reel = 1 }, function(sc)
+      local r
+      repeat -- a spin whose result waits (not the jackpot, which pays at once)
+        sc:pull(); r = sc.spin.result
+        if r.taken then settle(sc) end
+      until not r.taken or Game.save.goldChips == 0
+      T.ok(not r.taken, "found a spin that waits on a nudge")
+      local before = Game.save.chips
+      sc:update(0.2); T.ok(sc.spin, "the reels are still spinning"); sc:leave()
+      T.ok(r.taken, "the shown result is paid")
+      T.ok(Game.save.chips >= before + 500, "the extra reel's chips too")
+    end)
+  end,
   nudging_spins_again = function()
     withSlots({ held_reel = 1, nudge = 1 }, function(sc)
       repeat sc:pull(); settle(sc) until sc.pending or Game.save.goldChips == 0
