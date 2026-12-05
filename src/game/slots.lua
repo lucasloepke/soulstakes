@@ -44,8 +44,9 @@ function slots.spin(save, rng)
   save.goldChips = save.goldChips - cfg.cost
   save.slots.spins = save.slots.spins + 1
   local locked = slots.lockedWeapons(save)
+  local first = save.slots.spins == 1 -- a save's first spin always pays a weapon while one is locked
   local r
-  if rng() < cfg.weaponChance or (#locked > 0 and save.slots.sinceWeapon >= cfg.pity - 1) then
+  if (first and #locked > 0) or rng() < cfg.weaponChance or (#locked > 0 and save.slots.sinceWeapon >= cfg.pity - 1) then
     if #locked > 0 then
       local id = pick(locked, rng)
       save.unlocked[id] = true
