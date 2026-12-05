@@ -1,6 +1,18 @@
 -- The balancing benchmarks (B1-B6; B7 is the blackjack cap unit test). See the balancing spec's table.
 -- Each check(results) -> pass, shown. An empty sample is a FAIL shown as "no data".
 local B = {}
+local plinko = require("data.plinko")
+local economy = require("src.game.economy")
+
+-- How many plinko balls `chips` buys from a fresh save.
+function B.balls(chips)
+  local n, spent = 0, 0
+  while true do
+    local price = economy.price(plinko.baseCost, plinko.growth, n)
+    if spent + price > chips then return n end
+    spent, n = spent + price, n + 1
+  end
+end
 
 local function rate(list, f) local n = 0; for _, x in ipairs(list) do if f(x) then n = n + 1 end end; return n / #list end
 local function median(list, f, missing)
@@ -73,6 +85,20 @@ B.list = {
     end
     if not worst then return false, "no data" end
     return worst <= 160, string.format("worst %s %g", at, worst)
+  end },
+  { id = "B8", name = "Build (strong Deck): not fully built before 5:00 (median)", check = function(R)
+    local d = R.strong.deck or {}
+    if #d == 0 then return false, "no data" end
+    local m = median(d, function(T) return T.builtAt end, math.huge) -- never fully built counts as late
+    return m >= 300, "fully built " .. clock(m)
+  end },
+  { id = "B9", name = "Economy (strong Deck wins): haul buys <= 15 plinko balls", check = function(R)
+    local wins = {}
+    for _, T in ipairs(R.strong.deck or {}) do if T.result == "won" then wins[#wins + 1] = T end end
+    if #wins == 0 then return false, "no data" end
+    local m = median(wins, function(T) return T.haul end)
+    local n = B.balls(m)
+    return n <= 15, string.format("haul %d = %d balls", m, n)
   end },
 }
 

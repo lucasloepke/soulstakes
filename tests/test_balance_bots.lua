@@ -52,4 +52,11 @@ return {
     local bx, by = b:steer(world({ { x = 20, y = 0, radius = 6 } }), 1 / 30)
     T.ok(same(ax, ay, bx, by), "no re-plan within 0.1 s")
   end,
+  seeks_a_breakable_when_safe = function()
+    local crate = { x = 250, y = 0, r = 9, alive = true }
+    local dx = bots.new("strong", "deck", seededRng(1)):steer(world({}, { breakables = { crate }, pickups = {} }))
+    T.ok(dx > 0.3, "walks to a crate 250 px off: " .. dx)
+    local fx = bots.new("strong", "deck", seededRng(1)):steer(world({}, { breakables = {}, pickups = { { kind = "potion", x = -250, y = 0 } } }))
+    T.ok(fx < -0.3, "and to a pickup: " .. fx)
+  end,
 }

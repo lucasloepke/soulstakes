@@ -1,5 +1,5 @@
 -- Bots for the balance simulator. Fixed before tuning (see the spec): a bot change is a logged decision.
---   bot:steer(world, dt) -> dx, dy   (unnormalised; world = { p, enemies, bullets, chips, vault, vaultR, t, aura, ringR, boss })
+--   bot:steer(world, dt) -> dx, dy   (unnormalised; world = { p, enemies, bullets, chips, breakables, pickups, vault, vaultR, t, aura, ringR, boss })
 --   bot:choose(cards, p) -> card
 --   bot:wantsVault(bornAt) -> bool
 local weapons = require("data.weapons")
@@ -112,14 +112,16 @@ function B:plan(w)
   local r = math.sqrt(p.x * p.x + p.y * p.y) + 1e-6
   local radial = (450 - r) / 450
   fx, fy = fx + (-p.y / r + p.x / r * radial) * 0.35, fy + (p.x / r + p.y / r * radial) * 0.35
-  if danger < 0.15 then
+  if danger < 0.15 then -- safe: the nearest chip (200 px), or crate or pickup (320 px), whichever is closer
     local bx, by, bd = nil, nil, 200 * 200
-    for _, c in ipairs(w.chips) do
-      if not self:sees(p, c.x, c.y) then goto skip end
-      local d2 = (c.x - p.x) ^ 2 + (c.y - p.y) ^ 2
-      if d2 < bd then bx, by, bd = c.x, c.y, d2 end
-      ::skip::
+    local function consider(x, y, reach)
+      if not self:sees(p, x, y) then return end
+      local d2 = (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y)
+      if d2 < reach * reach and (not bx or d2 < bd) then bx, by, bd = x, y, d2 end
     end
+    for _, c in ipairs(w.chips) do consider(c.x, c.y, 200) end
+    for _, b in ipairs(w.breakables or {}) do if b.alive then consider(b.x, b.y, 320) end end
+    for _, k in ipairs(w.pickups or {}) do consider(k.x, k.y, 320) end
     if bx then local d = math.sqrt(bd) + 1e-6; fx, fy = fx + (bx - p.x) / d * 0.6, fy + (by - p.y) / d * 0.6 end
   end
   return fx, fy

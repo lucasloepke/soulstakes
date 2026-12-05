@@ -273,3 +273,35 @@ B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst a
 ```
 
 B1, B2, B4, B5 and B7 pass. B3 and B6 fail on the Aura alone: it can't win the boss fight (step 5), and its crowd runs high without killing it (step 6). Both belong to the Aura design follow-up, not a number.
+
+## Playtest round (2026-12-04)
+
+First playtest after the pass, fresh save, Deck: evolved at 1:38, weapon and everything else maxed by 3:49, 10k chips before the boss and 27k after beating him (won by healing on level-ups once nothing was left to level). Also: the guardians die too fast, there are too many breakables, haste lasts too long and is a bit too fast, the player is too big and the enemies a bit small, and the Pit Boss's bullets leave no gaps to slip through.
+
+### Tool: breakables and their drops in the sim
+
+The sim had left out breakables, potions, the chip vacuum and power-ups, and they were most of the gap between the report and the playtest. The sim now runs the game's own spawner, drop rolls and pickups. Both bots walk to a crate or pickup within 320 px when it's safe (a bot change: a player goes for them). Two new benchmarks come from the playtest:
+- **B8:** a strong run isn't fully built before the boss.
+- **B9:** a strong first-try win's haul buys at most 15 plinko balls from a fresh save.
+
+Same data as the pass's final report:
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     90%    95%    4:51    1:08    1:45    48    2   6506
+dice     90%    90%    3:53    1:04    1:45    89    0   4686
+coin     85%   100%    5:35    0:45    1:45    49  2.5   6573
+aura      0%    80%    5:17    1:05    1:45   204    0   3783
+typical Deck campaigns (40): won by attempt 1 57%, 2 98%, 3 100%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 90%, reaches 95%
+B2   FAIL Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 57%, by 3 100%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 90%; dice 90%, coin 85%, aura 0%
+B4   FAIL Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:08, evolves 1:45
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 1
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 204.5
+B8   PASS Build (strong Deck): not fully built before 5:00 (median)      fully built 5:04
+B9   FAIL Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 6506 = 26 balls
+```
+
+Now it matches the playtest: the Deck maxes at 1:08, evolves at the first chest and wins 90%, and a win banks 26 balls' worth.
