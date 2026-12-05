@@ -17,6 +17,17 @@ return {
   chip_blue  = { vol = 0.34, max = 6, layers = { blip("square", 1200, 0.05, { duty = 0.25 }), blip("square", 1800, 0.06, { duty = 0.25, at = 0.03 }), blip("triangle", 400, 0.08) } },
   chip_red   = { vol = 0.36, max = 6, layers = { blip("square", 900, 0.05, { duty = 0.25 }), blip("square", 1350, 0.05, { duty = 0.25, at = 0.03 }),
                  blip("square", 2025, 0.08, { duty = 0.25, at = 0.06 }), blip("triangle", 300, 0.12) } },
+  -- voices: a blip every couple of letters while someone talks (src/ui/dialogue.lua, src/ui/bubble.lua)
+  talk_fixer = { vol = 0.16, max = 2, layers = { blip("square", 190, 0.045, { duty = 0.5, slide = -300 }), blip("noise", 900, 0.02) } },
+  talk_devil = { vol = 0.20, max = 2, layers = { blip("saw", 95, 0.07, { slide = -120 }), blip("square", 142, 0.05, { duty = 0.125 }) } },
+  -- the back room
+  door_creak = { vol = 0.30, max = 1, layers = { blip("saw", 140, 0.5, { slide = 90, attack = 0.05, decay = 0.4, sustain = 0.3, release = 0.1 }),
+                 blip("noise", 700, 0.35, { attack = 0.04 }) } },
+  cheat_buy  = { vol = 0.34, max = 1, layers = { blip("square", 1350, 0.05, { duty = 0.25 }), blip("square", 2025, 0.06, { duty = 0.25, at = 0.04 }),
+                 note("E5", 0.1, 0.07), note("A5", 0.17, 0.07), note("E6", 0.24, 0.18) } },
+  ace_revive = { vol = 0.42, max = 1, layers = { note("A4", 0, 0.06, "square", 0.5), note("E5", 0.06, 0.06, "square", 0.5), note("A5", 0.12, 0.06, "square", 0.5),
+                 note("E6", 0.18, 0.3, "square", 0.5), blip("noise", 3000, 0.3, { attack = 0.01 }) } },
+  bj_swap    = { vol = 0.28, max = 1, layers = { blip("noise", 6000, 0.06), blip("square", 600, 0.08, { slide = 3000, duty = 0.25, at = 0.04 }) } },
   -- UI
   ui_hover    = { vol = 0.12, max = 3, layers = { blip("square", 1000, 0.015, { duty = 0.5 }) } },
   ui_press    = { vol = 0.28, max = 3, layers = { blip("square", 700, 0.05, { slide = -2500 }), blip("noise", 5000, 0.015) } },
