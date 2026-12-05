@@ -32,17 +32,23 @@ return {
     T.eq(backroom.step(pts, 1, "right"), 2); T.eq(backroom.step(pts, 1, "down"), 3)
     T.eq(backroom.step(pts, 1, "left"), 4); T.eq(backroom.step(pts, 1, "up"), 1) -- nothing up there: stay
   end,
-  the_tree_shows_part_twos_stubs_and_hides_far_nodes = function()
+  the_tree_shows_every_root_and_hides_far_nodes = function()
     local s = save.defaults()
     local ids = {}
     for _, n in ipairs(backroom.visible(s)) do ids[n.id] = true end
-    T.ok(ids.sleeve_holster and ids.peek and ids.plinko_stub, "roots and stubs")
+    T.ok(ids.sleeve_holster and ids.peek and ids.magnet and ids.held_reel and ids.weighted_wheel, "every branch's root")
     T.ok(ids.marked_deck, "one step past: a question mark"); T.eq(ids.card_swap, nil)
   end,
   every_node_fits_on_screen = function()
     for _, n in ipairs(defs.nodes) do
       local x, y = backroom.HUB.x + n.x, backroom.HUB.y + n.y
       T.ok(x - 14 >= 200 and x + 14 <= 640 and y - 14 >= 24 and y + 30 <= 290, n.id .. " on screen")
+    end
+  end,
+  no_node_covers_the_title = function()
+    for _, n in ipairs(defs.nodes) do -- "THE BACK ROOM" spans about x 325-535, down to y 40
+      local x, y = backroom.HUB.x + n.x, backroom.HUB.y + n.y
+      T.ok(x + 14 < 325 or x - 14 > 535 or y - 14 >= 42, n.id .. " clear of the title")
     end
   end,
 }

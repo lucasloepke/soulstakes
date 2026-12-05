@@ -6,6 +6,33 @@ local balance = require("data.balance")
 local function rich(n) local s = save.defaults(); s.chips = n or 100000; return s end
 
 return {
+  no_stubs_left = function() for _, n in ipairs(defs.nodes) do T.ok(not n.stub, n.id) end end,
+  the_ten_new_cheats_cost_what_the_spec_says = function()
+    local want = { magnet = { 1500 }, bumper_pegs = { 4000 }, gold_buckets = { 9000 }, second_ball = { 18000 },
+      held_reel = { 2000 }, nudge = { 5000 }, extra_reel = { 10000 }, weighted_wheel = { 1500, 4000, 9000 }, respin = { 6000 },
+      rip_curses = { 12000 } }
+    for id, costs in pairs(want) do
+      local n = defs.byId[id]; T.ok(n, id); T.eq(#n.costs, #costs, id)
+      for i, c in ipairs(costs) do T.eq(n.costs[i], c, id) end
+      T.eq(n.icon, "cheat_" .. id)
+    end
+    T.eq(defs.byId.bumper_pegs.requires, "magnet"); T.eq(defs.byId.gold_buckets.requires, "bumper_pegs")
+    T.eq(defs.byId.second_ball.requires, "gold_buckets"); T.eq(defs.byId.nudge.requires, "held_reel")
+    T.eq(defs.byId.extra_reel.requires, "nudge"); T.eq(defs.byId.respin.requires, "weighted_wheel")
+    T.eq(defs.byId.rip_curses.requires, "respin")
+  end,
+  an_empty_rig_changes_nothing = function()
+    local s = save.defaults()
+    local p, sl, r = cheats.rig(s, "plinko"), cheats.rig(s, "slots"), cheats.rig(s, "roulette")
+    T.eq(p.magnet, false); T.eq(p.bumpers, false); T.eq(p.gold, false); T.eq(p.second, false)
+    T.eq(sl.pity, 3); T.eq(sl.nudge, false); T.eq(sl.extra, false)
+    T.eq(r.weight, 0); T.eq(r.respin, false); T.eq(r.noCurses, false)
+  end,
+  the_rig_follows_what_you_bought = function()
+    local s = rich(); cheats.buy(s, "held_reel"); cheats.buy(s, "weighted_wheel"); cheats.buy(s, "weighted_wheel"); cheats.buy(s, "magnet")
+    T.eq(cheats.rig(s, "slots").pity, 2); T.eq(cheats.rig(s, "roulette").weight, 2); T.eq(cheats.rig(s, "plinko").magnet, true)
+    T.eq(cheats.total(s), 4)
+  end,
   every_node_has_costs_and_a_known_requirement = function()
     for _, n in ipairs(defs.nodes) do
       if not n.stub then
