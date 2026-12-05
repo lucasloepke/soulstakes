@@ -20,6 +20,11 @@ return {
     local old = memFs({ ["save.lua"] = "return {settings = {aim = 'telepathy'}}" })
     T.eq(save.load(old).settings.aim, "movement")
   end,
+  old_saves_gain_circles = function()
+    local fs = memFs({ ["save.lua"] = "return {stats = {bossKills = 1}}" })
+    local d = save.load(fs); T.eq(d.circle.open, 2); T.eq(d.bossRelics.keyring, true)
+    T.eq(save.load(memFs()).circle.open, 1)
+  end,
   missing_file_gives_defaults = function() T.eq(save.load(memFs()).chips, 0) end,
   test_save_corrupt_falls_back = function() local fs = memFs({ ["save.lua"] = "return {chips = 5," }); T.eq(save.load(fs).chips, 0) end,
   test_save_fills_missing_keys = function() local fs = memFs({ ["save.lua"] = "return {chips = 7}" }); local d = save.load(fs); T.eq(d.chips, 7); T.eq(d.upgrades.damage, 0); T.eq(d.stats.runs, 0) end,
