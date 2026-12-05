@@ -216,8 +216,8 @@ function run:onPickup(kind)
     self.vacuumT = d.vacuumTime
     bus.play("vacuum")
   else
-    local which = kind == "power_damage" and "damage" or "speed"
-    self.powers[which] = d.powerTime
+    local which, secs = run_mods.power(kind)
+    self.powers[which] = secs
     self:recompute()
     bus.play("pickup_power"); juice.shake(2, 0.15)
     self.rings[#self.rings + 1] = { x = p.x, y = p.y, t = 0 }

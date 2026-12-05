@@ -118,7 +118,7 @@ function sim.run(opt)
     T.pickups = T.pickups + 1
     if kind == "potion" then p.hp = math.min(p.maxHp, p.hp + p.maxHp * drops.potionHeal)
     elseif kind == "vacuum" then vacuumT = drops.vacuumTime
-    else powers[kind == "power_damage" and "damage" or "speed"] = drops.powerTime; recompute() end
+    else local which, secs = run_mods.power(kind); powers[which] = secs; recompute() end
   end
 
   local function onKill(e)

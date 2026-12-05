@@ -33,10 +33,10 @@ function player.regen(p, dt)
   if (p.regen or 0) > 0 then p.hp = math.min(p.maxHp, p.hp + p.regen * dt) end
 end
 
--- assets/sprites/player.png is 32x32 art (facing right): 1.5x in a run, 2x in the casino and menu
+-- assets/sprites/player.png is 32x32 art (facing right): 1.25x in a run, 2x in the casino and menu
 -- (SHOW_SCALE). FEET and TOP are where its soles and hat sit relative to the sprite's centre at 1x;
 -- player.feet(scale) and player.top(scale) give them in screen pixels at a scale.
-player.SCALE, player.SHOW_SCALE = 1.5, 2
+player.SCALE, player.SHOW_SCALE = 1.25, 2
 player.FEET, player.TOP = 15, -16
 function player.feet(scale) return math.floor(player.FEET * (scale or player.SCALE) + 0.5) end
 function player.top(scale) return math.floor(player.TOP * (scale or player.SCALE) + 0.5) end

@@ -305,3 +305,32 @@ B9   FAIL Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 65
 ```
 
 Now it matches the playtest: the Deck maxes at 1:08, evolves at the first chest and wins 90%, and a win banks 26 balls' worth.
+
+### Playtest changes, as asked
+
+- Haste: 15 s at 1.5x → 7 s at 1.35x (its own `speedTime`; the damage power-up keeps 15 s).
+- Breakables kept near the player: 8 → 5.
+- Player: drawn at 1.25x instead of 1.5x, hit radius 8 → 7.
+- Swarm enemies: drawn at 1.25x, hit radius x1.25 (grey 6 → 7.5, green 8 → 10, blue 10 → 12.5, red 13 → 16).
+- Guardians: Croupier 600 → 1500 HP, Collector 1400 → 3500 (the sim still opens their chests on timers).
+- Pit Boss: ring 22 → 16 bullets, fan 8 bullets over 44° → 5 over 52°, so there are gaps a 7 px player fits through.
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     95%    95%    4:24    1:09    1:45    48    1   5739
+dice     90%    90%    4:52    1:08    1:45    91    0   4449
+coin    100%   100%       -    1:09    1:45    56  0.5   5078
+aura     80%    85%    4:45    1:07    1:45   182    0   3376
+typical Deck campaigns (40): won by attempt 1 83%, 2 100%, 3 100%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 95%, reaches 95%
+B2   FAIL Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 83%, by 3 100%
+B3   PASS Weapon parity: each within 20 points of the Deck               deck 95%; dice 90%, coin 100%, aura 80%
+B4   FAIL Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:09, evolves 1:45
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 182
+B8   PASS Build (strong Deck): not fully built before 5:00 (median)      fully built 6:51
+B9   FAIL Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 5746 = 26 balls
+```
+
+The Aura wins now: bigger enemies are easier to hit, and the fan no longer covers a player up close. Every weapon wins too often, and the Deck still maxes at 1:09: XP pacing is next.

@@ -38,6 +38,11 @@ return {
     local s = run_mods.stats({}, {}, nil, nil, {}, { speed = 3 })
     T.near(s.speed, base.speed * cfg.drops.powerSpeed)
   end,
+  haste_is_shorter_than_the_damage_power = function()
+    local which, secs = run_mods.power("power_speed"); T.eq(which, "speed"); T.eq(secs, cfg.drops.speedTime)
+    which, secs = run_mods.power("power_damage"); T.eq(which, "damage"); T.eq(secs, cfg.drops.powerTime)
+    T.ok(cfg.drops.speedTime < cfg.drops.powerTime)
+  end,
   power_expiry = function()
     local p = { damage = 1, speed = 0 }
     T.eq(run_mods.tick(p, 0.5), false); T.near(p.damage, 0.5)

@@ -23,6 +23,12 @@ function run_mods.stats(upgrades, passives, mod, relics, mods, powers)
   return run_mods.apply(stats.compute(upgrades, passives, mod, relics), mods, powers)
 end
 
+-- Which power a pickup kind starts, and for how long: power_damage -> "damage", power_speed (haste) -> "speed".
+function run_mods.power(kind)
+  if kind == "power_speed" then return "speed", drops.speedTime end
+  return "damage", drops.powerTime
+end
+
 -- Counts powers down; true when one ran out this tick (stats need recomputing).
 function run_mods.tick(powers, dt)
   local ended = false
