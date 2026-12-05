@@ -7,4 +7,40 @@ return {
     local r = seededRng(5)
     for i = 1, 20 do local x, y = spawner.position(100, 50, r); local d = math.sqrt((x - 100) ^ 2 + (y - 50) ^ 2); T.ok(d >= 340 - 1e-6 and d <= 380 + 1e-6) end
   end,
+  circle_one_is_todays_spawner = function()
+    local sp = spawner.forCircle(require("src.game.circles").get(1))
+    local a, b = seededRng(4), seededRng(4)
+    for t = 0, 299, 7 do T.eq(sp.pickKind(t, a), spawner.pickKind(t, b), "t " .. t) end
+    T.eq(sp.kindStats("imp").hp, spawner.kindStats("imp").hp)
+  end,
+  deeper_circles_scale_the_swarm = function()
+    local c2 = spawner.forCircle(require("src.game.circles").get(2))
+    local base = spawner.kindStats("skeleton")
+    T.near(c2.kindStats("skeleton").hp, base.hp * 2.2); T.near(c2.kindStats("skeleton").speed, base.speed * 1.1)
+    T.near(c2.kindStats("skeleton").radius, base.radius * 1.1); T.near(c2.kindStats("skeleton").damage, base.damage * 1.3)
+    T.eq(c2.kindStats("lady_luck").hp, spawner.kindStats("lady_luck").hp) -- bosses carry their own numbers
+  end,
+  each_circle_spawns_only_its_kinds = function()
+    for n = 1, 3 do
+      local c = require("src.game.circles").get(n); local sp = spawner.forCircle(c); local rng = seededRng(n)
+      local allowed = {}; for _, k in ipairs(c.kinds) do allowed[k] = true end
+      for t = 0, 299, 3 do local k = sp.pickKind(t, rng); T.ok(allowed[k], c.id .. " spawned " .. k) end
+    end
+    local seen = {}; local sp3 = spawner.forCircle(require("src.game.circles").get(3)); local r = seededRng(9)
+    for _ = 1, 400 do seen[sp3.pickKind(30, r)] = true end
+    T.ok(seen.ghoul, "the buffet's grey tier is ghouls")
+  end,
+  deeper_mixes_bring_higher_tiers_sooner = function()
+    local function redShare(n)
+      local sp = spawner.forCircle(require("src.game.circles").get(n)); local r, red = seededRng(2), 0
+      for _ = 1, 2000 do if sp.kindStats(sp.pickKind(150, r)).tier == "red" then red = red + 1 end end
+      return red
+    end
+    T.ok(redShare(2) > redShare(1) and redShare(3) > redShare(2), "red share rises")
+  end,
+  the_manager_uses_its_circles_spawner = function()
+    local mgr = require("src.run.enemies").newManager(seededRng(1), spawner.forCircle(require("src.game.circles").get(2)))
+    local e = mgr:spawn("skeleton", 0, 0, 1)
+    T.near(e.hp, spawner.kindStats("skeleton").hp * 2.2)
+  end,
 }

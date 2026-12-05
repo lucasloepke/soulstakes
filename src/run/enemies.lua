@@ -47,8 +47,10 @@ end
 local Manager = {}
 Manager.__index = Manager
 
-function enemies.newManager(rng)
+-- sp: the circle's spawner (spawner.forCircle); circle 1's when omitted.
+function enemies.newManager(rng, sp)
   return setmetatable({
+    sp = sp or spawner,
     pool = pool.new(function() return {} end),
     hash = spatial_hash.new(32),
     rng = rng, spawnAcc = 0, scratch = {},
@@ -56,7 +58,7 @@ function enemies.newManager(rng)
 end
 
 function Manager:spawn(kind, x, y, hpMult)
-  local st = spawner.kindStats(kind)
+  local st = self.sp.kindStats(kind)
   local e = self.pool:get()
   e.kind, e.stats = kind, st
   e.x, e.y, e.radius = x, y, st.radius
@@ -72,12 +74,12 @@ end
 function Manager:update(dt, t, player, onShoot)
   -- spawning
   -- rate / pick may be overridden (the boss fight thins the swarm to a trickle); place keeps spawns in the arena
-  self.spawnAcc = self.spawnAcc + (self.rate or spawner.rate)(t) * dt
+  self.spawnAcc = self.spawnAcc + (self.rate or self.sp.rate)(t) * dt
   while self.spawnAcc >= 1 do
     self.spawnAcc = self.spawnAcc - 1
     if #self.pool.live < defs.spawn.maxAlive then
-      local x, y = (self.place or spawner.position)(player.x, player.y, self.rng)
-      self:spawn((self.pick or spawner.pickKind)(t, self.rng), x, y, spawner.hpMult(t))
+      local x, y = (self.place or self.sp.position)(player.x, player.y, self.rng)
+      self:spawn((self.pick or self.sp.pickKind)(t, self.rng), x, y, self.sp.hpMult(t))
     end
   end
   -- movement
@@ -93,7 +95,7 @@ function Manager:update(dt, t, player, onShoot)
     e.facing = (px < e.x) and -1 or 1
     local dx, dy = e.x - px, e.y - py
     if e.shootT and bullets.shooterReady(e, dt) and onShoot and dx * dx + dy * dy <= 300 * 300 then onShoot(e) end
-    if dx * dx + dy * dy > 500 * 500 then e.x, e.y = (self.place or spawner.position)(px, py, self.rng) end
+    if dx * dx + dy * dy > 500 * 500 then e.x, e.y = (self.place or self.sp.position)(px, py, self.rng) end
   end)
   -- rebuild hash, then light separation
   local hash = self.hash
