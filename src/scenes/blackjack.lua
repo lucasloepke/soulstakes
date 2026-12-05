@@ -12,6 +12,7 @@ local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
 local juice = require("src.ui.juice")
+local cheats = require("src.game.cheats")
 
 local blackjack = {}
 local EXIT = "casino"
@@ -60,6 +61,10 @@ function blackjack:buildMenu()
       { label = "Surrender", onConfirm = function() rules.surrender(self.hand); self:afterAction() end,
         enabled = function() return rules.canSurrender(self.hand) end },
     }
+    if cheats.has(Game.save, "card_swap") then -- the back room: once a hand, pick a card to trade
+      items[#items + 1] = { label = "Swap", onConfirm = function() self.swapPick = #self.hand.player; bus.play("ui_press") end,
+        enabled = function() return rules.canSwap(self.hand) end }
+    end
   else
     local ok, why = bj.canWager(Game.save, weapon())
     items = {
@@ -74,7 +79,16 @@ function blackjack:buildMenu()
       end })
     end
   end
-  self.list = menu_list.new(items, { x = 452, y = 232, width = 150 })
+  self.list = menu_list.new(items, { x = 452, y = #items >= 5 and 222 or 232, width = 150 }) -- room for Swap
+end
+
+-- Card Swap: trade your card i for the next one in the deck.
+function blackjack:doSwap(i)
+  self.swapPick = nil
+  rules.swap(self.hand, i)
+  bus.play("bj_swap"); bus.play("bj_card", { pitch = 1.1 })
+  self.swapFlash = { i = i, t = 0.3 }
+  self:afterAction()
 end
 
 function blackjack:deal()
@@ -124,6 +138,7 @@ function blackjack:update(dt)
   self.grace:update(dt)
   self.list:update(dt)
   self.pop = math.max(0, self.pop - dt)
+  if self.swapFlash then self.swapFlash.t = self.swapFlash.t - dt; if self.swapFlash.t <= 0 then self.swapFlash = nil end end
   if self.result then self.result.t = self.result.t + dt end
   local h = self.hand
   if h and h.phase == "done" then
@@ -136,18 +151,37 @@ function blackjack:update(dt)
 end
 
 function blackjack:action(a)
+  if a == "back" and self.swapPick then self.swapPick = nil; bus.play("ui_back") return end
   if a == "back" then
     if not self.hand or self.hand.phase == "settled" then bus.play("ui_back"); scene.switch(EXIT)
     else bus.play("ui_disabled") end -- can't leave mid-hand
     return
   end
   if self.hand and self.hand.phase == "done" then return end -- dealer is revealing; no buttons
+  if self.swapPick then -- choosing the card to swap
+    local n = #self.hand.player
+    if a == "left" or a == "up" then self.swapPick = (self.swapPick - 2) % n + 1; bus.play("ui_hover")
+    elseif a == "right" or a == "down" then self.swapPick = self.swapPick % n + 1; bus.play("ui_hover")
+    elseif a == "confirm" and self.grace:ready() then self:doSwap(self.swapPick) end
+    return
+  end
   if a == "confirm" and not self.grace:ready() then return end
   self.list:action(a)
 end
 
 function blackjack:mousemoved(x, y) self.list:hover(x, y) end
-function blackjack:mousepressed(x, y, b) if b == 1 and self.grace:ready() then self.list:click(x, y) end end
+function blackjack:mousepressed(x, y, b)
+  if b ~= 1 or not self.grace:ready() then return end
+  if self.swapPick then -- click the card to swap
+    for i = 1, #self.hand.player do
+      local cx = 48 + (i - 1) * 32
+      if x >= cx and x <= cx + CW and y >= 220 and y <= 220 + CH then self:doSwap(i) return end
+    end
+    self.swapPick = nil
+    return
+  end
+  self.list:click(x, y)
+end
 
 -- Leaving or quitting never loses a paid stake: finish the hand and settle it.
 function blackjack:leave()
@@ -156,9 +190,10 @@ function blackjack:leave()
 end
 blackjack.quit = blackjack.leave
 
-local function drawCard(c, x, y, hidden)
+-- peeked: a face-down card you can see through (Peek); drawn face up with a purple tint and an eye.
+local function drawCard(c, x, y, hidden, peeked)
   colors.set("k"); love.graphics.rectangle("fill", x + 2, y + 2, CW, CH, 3, 3)
-  if hidden then
+  if hidden and not peeked then
     colors.set("r"); love.graphics.rectangle("fill", x, y, CW, CH, 3, 3)
     colors.set("y")
     for i = 0, 3 do love.graphics.rectangle("line", x + 4.5 + i * 2, y + 4.5 + i * 3, CW - 9 - i * 4, CH - 9 - i * 6) end
@@ -171,11 +206,15 @@ local function drawCard(c, x, y, hidden)
     love.graphics.setColor(1, 1, 1, 1)
     sprites.draw("suit_" .. c.suit, x + CW / 2, y + CH / 2 + 4, { sx = 2 })
   end
-  colors.set("k"); love.graphics.rectangle("line", x + 0.5, y + 0.5, CW - 1, CH - 1, 3, 3)
+  if peeked then
+    colors.set("P", 0.3); love.graphics.rectangle("fill", x, y, CW, CH, 3, 3)
+    love.graphics.setColor(1, 1, 1, 1); sprites.draw("cheat_peek", x + CW - 7, y + 7, { sx = 0.6 })
+  end
+  colors.set(peeked and "P" or "k"); love.graphics.rectangle("line", x + 0.5, y + 0.5, CW - 1, CH - 1, 3, 3)
 end
 
-local function drawHand(cards, x, y, shownCount)
-  for i, c in ipairs(cards) do drawCard(c, x + (i - 1) * 32, y, i > shownCount) end
+local function drawHand(cards, x, y, shownCount, peek)
+  for i, c in ipairs(cards) do drawCard(c, x + (i - 1) * 32, y, i > shownCount, peek and i > shownCount) end
 end
 
 function blackjack:draw()
@@ -190,14 +229,39 @@ function blackjack:draw()
   love.graphics.setFont(Game.fonts.normal)
   if h then
     local shown = h.phase == "player" and 1 or self.shown
-    drawHand(h.dealer, 48, 70, shown)
+    local save = Game.save
+    drawHand(h.dealer, 48, 70, shown, h.phase == "player" and cheats.has(save, "peek"))
     drawHand(h.player, 48, 220, #h.player)
+    if h.phase == "player" and cheats.has(save, "marked_deck") and h.deck[1] then -- Marked Deck: your next card
+      local nx = 48 + #h.player * 32 + 14
+      drawCard(h.deck[1], nx, 220, false)
+      colors.set("P", 0.25); love.graphics.rectangle("fill", nx, 220, CW, CH, 3, 3)
+      colors.set("P"); love.graphics.rectangle("line", nx + 0.5, 220.5, CW - 1, CH - 1, 3, 3)
+      love.graphics.setFont(Game.fonts.small); love.graphics.printf("NEXT", nx - 6, 262, CW + 12, "center")
+      love.graphics.setFont(Game.fonts.normal)
+    end
+    if self.swapPick then
+      local sx = 48 + (self.swapPick - 1) * 32
+      colors.set("y", 0.6 + 0.4 * math.sin(self.t * 8)); love.graphics.setLineWidth(2)
+      love.graphics.rectangle("line", sx - 3, 217, CW + 6, CH + 6, 4, 4); love.graphics.setLineWidth(1)
+      love.graphics.setFont(Game.fonts.small); colors.set("y")
+      love.graphics.printf("PICK A CARD TO SWAP   [ENTER]   [ESC] CANCEL", 22, 300, 394, "center")
+      love.graphics.setFont(Game.fonts.normal)
+    end
+    if self.swapFlash then
+      local fx = 48 + (self.swapFlash.i - 1) * 32
+      colors.set("w", self.swapFlash.t / 0.3); love.graphics.rectangle("fill", fx, 220, CW, CH, 3, 3)
+    end
     local visible = {}
     for i = 1, math.min(shown, #h.dealer) do visible[i] = h.dealer[i] end
     local dv = rules.value(visible)
     local pv, soft = rules.value(h.player)
     colors.set("w")
     love.graphics.print("Dealer: " .. dv, 48, 52)
+    if h.phase == "player" and cheats.has(save, "peek") then -- you know what he's really holding
+      colors.set("P"); love.graphics.print("(really " .. rules.value(h.dealer) .. ")", 48 + Game.fonts.normal:getWidth("Dealer: " .. dv .. " "), 52)
+      colors.set("w")
+    end
     love.graphics.print("You: " .. pv .. (soft and pv < 21 and " (soft)" or "") .. (h.doubled and "  DOUBLED" or ""), 48, 202)
   else
     colors.set("G"); love.graphics.printf("Place your bet.", 22, 140, 394, "center")
@@ -226,8 +290,13 @@ function blackjack:draw()
   love.graphics.setFont(Game.fonts.small)
   colors.set("G")
   love.graphics.printf("Win: +1 start level\nBlackjack: +2   Push: stake back\nSurrender: half back", 430, 156, 200, "center")
+  local tricks = {}
+  for _, id in ipairs({ "peek", "marked_deck", "card_swap" }) do
+    if cheats.has(Game.save, id) then tricks[#tricks + 1] = require("data.cheats").byId[id].name:upper() end
+  end
+  if #tricks > 0 then colors.set("P"); love.graphics.printf("CHEATS: " .. table.concat(tricks, ", "), 430, 210, 200, "center") end
   if Game.save.blackjack.lossStreak >= cfg.pityAfter then
-    colors.set("y"); love.graphics.printf("Lucky streak: next win +2", 430, 206, 200, "center")
+    colors.set("y"); love.graphics.printf("Lucky streak: next win +2", 430, 197, 200, "center")
   end
   love.graphics.setColor(1, 1, 1, 1)
   self.list:draw()

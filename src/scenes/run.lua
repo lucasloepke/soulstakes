@@ -47,6 +47,8 @@ local aim = require("src.game.aim")
 local chest = require("src.game.chest")
 local chest_screen = require("src.run.chest_screen")
 local cheats = require("src.game.cheats")
+local ace = require("src.game.ace")
+local cheatDefs = require("data.cheats")
 
 local run = {}
 
@@ -107,6 +109,7 @@ function run:enter()
   self.hitSoundT = 0
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
   self.flashT, self.levelTextT = 0, 0
+  self.ace, self.aceT = ace.new(Game.save), 0 -- Ace in the Hole: one second life a run
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.musicT = nil
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
@@ -154,6 +157,17 @@ function run:finish(result)
 end
 
 -- Closing the window mid-run counts as abandoning it (keeps the death share, records the run).
+-- Ace in the Hole: you're back at half HP, the crowd is thrown off you and the air is cleared of bullets.
+function run:aceFired()
+  local p = self.player
+  ace.blast(self.enemies.pool.live, p.x, p.y, cheatDefs.aceRadius)
+  self.bullets:clear()
+  bus.play("ace_revive"); bus.duck(1.2); juice.freeze(0.12); juice.shake(6, 0.5)
+  self.flashT, self.aceT = 0.12, 1.8
+  self.rings[#self.rings + 1] = { x = p.x, y = p.y, t = 0 }
+  self.fx:burst(p.x, p.y, 50, { speedMin = 80, speedMax = 280, life = 0.8, drag = 2.5, colors = { "y", "w", "o" }, size = 2 }, self.rng)
+end
+
 function run:quit() if not self.ended then self:finish("died") end end
 
 function run:onKill(e)
@@ -476,6 +490,7 @@ function run:updateFx(dt)
   end
   self.flashT = math.max(0, self.flashT - dt)
   self.levelTextT = math.max(0, self.levelTextT - dt)
+  self.aceT = math.max(0, self.aceT - dt)
 end
 
 function run:levelUpEvent(e)
@@ -581,6 +596,7 @@ function run:update(dt)
       if dx * dx + dy * dy <= r * r then player.hurt(p, e.stats.damage, debugFlags().god) end
     end
   end
+  if p.hp <= 0 and ace.revive(self.ace, p) then self:aceFired() end
   if p.hp <= 0 then self:finish("died") return end
   if self.phase == "fight" and self.t >= self.length then self:openOffer() return end
   if self.victoryT then
@@ -728,6 +744,13 @@ function run:draw()
   if self.picking then card_pick.draw(self.picking) end
   if self.chestScreen then chest_screen.draw(self.chestScreen) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
+  if self.aceT > 0 then -- the second life's banner
+    local a = math.min(1, self.aceT / 0.4)
+    love.graphics.setFont(Game.fonts.big)
+    colors.set("k", a); love.graphics.printf("ACE IN THE HOLE", 1, 121, 640, "center")
+    colors.set("y", a); love.graphics.printf("ACE IN THE HOLE", 0, 120, 640, "center")
+    love.graphics.setColor(1, 1, 1, 1)
+  end
   if (self.aimToastT or 0) > 0 and not self.paused then -- "AIM  MOUSE" over the player after R
     local a = math.min(1, self.aimToastT / 0.3)
     local style = require("src.devshot").aim or Game.save.settings.aim

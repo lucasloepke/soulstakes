@@ -43,6 +43,8 @@ local bspawn = require("src.game.breakable_spawn")
 local breakablesMod = require("src.run.breakables")
 local pickupsMod = require("src.run.pickups")
 
+local aceMod = require("src.game.ace")
+local cheatDefs = require("data.cheats")
 local BURST_ORDER = { "grey", "green", "blue", "red" }
 
 local passiveDefs = require("data.passives")
@@ -66,7 +68,8 @@ end
 
 -- opt: weapon, seed, bot, save = { upgrades, relics, startLevels }, maxTime (stop early: "cut"),
 -- startAt (tests: skip the clock ahead), bossHp (tests: override the boss's health),
--- slots (weapon slots, from the back room's holsters) and pool ({ { id, level } }: the weapons a free slot takes).
+-- slots (weapon slots, from the back room's holsters) and pool ({ { id, level } }: the weapons a free slot takes),
+-- ace (Ace in the Hole: one second life).
 function sim.run(opt)
   local rng = sim.rng(opt.seed or 1)
   local wid = opt.weapon or "deck"
@@ -74,6 +77,7 @@ function sim.run(opt)
   local upgrades, relics = save.upgrades or {}, save.relics or {}
   local st = deal.newState((save.startLevels or {})[wid] or 1, wid, { slots = opt.slots or 1, pool = opt.pool or {} })
   local bot = opt.bot or defaultBot(wid, rng)
+  local aceSt = { ready = opt.ace == true }
   local S, W, p
   local powers, vacuumT = { damage = 0, speed = 0 }, 0
   local arms = {} -- one per held weapon: { W, gun }; the first weapon's gun is made where it always was
@@ -239,6 +243,9 @@ function sim.run(opt)
         v and string.format("%.1f/%d in=%s", v.progress, arenaCfg.vaults.need, tostring(v.inside)) or "-", vaultsMod.surge(vst)))
     end
     if T.result then break end
+    if p.hp <= 0 and aceMod.revive(aceSt, p) then
+      aceMod.blast(mgr.pool.live, p.x, p.y, cheatDefs.aceRadius); shots:clear(); T.aceAt = T.t
+    end
     if p.hp <= 0 then T.result = "died" break end
     if opt.maxTime and T.t >= opt.maxTime then T.result = "cut" break end
     if phase == "fight" and T.t >= balance.runLength then startBoss() end

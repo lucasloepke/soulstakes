@@ -44,5 +44,12 @@ return {
     local r = sim.run({ weapon = "deck", seed = 3, maxTime = 150, slots = 2, pool = { { id = "dice", level = 1 } } })
     T.eq(r.weapons, 2)
   end,
+  the_ace_saves_a_run_once = function()
+    local bots = require("tools.balance.bots")
+    local a = sim.run({ weapon = "deck", seed = 2, bot = bots.new("typical", "deck", sim.rng(2)) })
+    local b = sim.run({ weapon = "deck", seed = 2, ace = true, bot = bots.new("typical", "deck", sim.rng(2)) })
+    T.eq(a.result, "died"); T.eq(a.aceAt, nil)
+    T.near(b.aceAt, a.t, 1e-6); T.ok(b.t > a.t + 5, "it buys time")
+  end,
 }
 

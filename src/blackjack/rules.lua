@@ -66,6 +66,17 @@ function rules.double(hand)
   if rules.value(hand.player) > 21 then finish(hand, "lose") else resolve(hand) end
 end
 
+-- Card Swap (the back room): once a hand, trade card i of yours for the next card in the deck.
+function rules.canSwap(hand) return hand.phase == "player" and not hand.swapped end
+
+function rules.swap(hand, i)
+  if not rules.canSwap(hand) or not hand.player[i] then return end
+  hand.swapped = true
+  hand.player[i] = table.remove(hand.deck, 1)
+  local t = rules.value(hand.player)
+  if t > 21 then finish(hand, "lose") elseif t == 21 then resolve(hand) end
+end
+
 function rules.surrender(hand) if rules.canSurrender(hand) then finish(hand, "surrender") end end
 
 function rules.autoFinish(hand) rules.stand(hand) end
