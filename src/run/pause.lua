@@ -23,7 +23,7 @@ function pause.rows(run)
   local s, w = run.stats, run.weapon
   local rows = { { "Damage per hit", string.format("%.1f", w.damage) } }
   local function add(label, value) rows[#rows + 1] = { label, value } end
-  local wid = run.deal and run.deal.weaponId or "deck"
+  local wid = run.deal and run.deal.weapons[1].id or "deck"
   local unit = ({ deck = "Cards", dice = "Dice", coin = "Coins", aura = "Chips" })[wid] or "Shots"
   if w.count then add(unit .. (w.hitEvery and " orbiting" or " per throw"), tostring(w.count)) end
   if w.cooldown then add("Throw every", string.format("%.2fs", w.cooldown)) end
@@ -31,6 +31,10 @@ function pause.rows(run)
   if w.pierce then add("Pierce", tostring(w.pierce)) end
   if w.bounces then add("Bounces", tostring(w.bounces)) end
   if w.radius then add(w.hitEvery and "Ring size" or "Blast size", tostring(math.floor(w.radius + 0.5))) end
+  for i = 2, run.deal and #run.deal.weapons or 0 do -- the weapons taken into the back room's extra slots
+    local x = run.deal.weapons[i]
+    add(require("data.weapons")[x.id].name, x.evolved and "EVO" or ("Lv " .. x.level))
+  end
   add("Area", pct(s.areaMult - 1))
   add("Max HP", tostring(run.player.maxHp))
   add("Speed", tostring(math.floor(s.speed + 0.5)))

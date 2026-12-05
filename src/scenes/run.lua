@@ -46,6 +46,7 @@ local guardianDefs = require("data.lairs")
 local aim = require("src.game.aim")
 local chest = require("src.game.chest")
 local chest_screen = require("src.run.chest_screen")
+local cheats = require("src.game.cheats")
 
 local run = {}
 
@@ -53,7 +54,15 @@ local function debugFlags() return Game.debug or { god = false, timeScale = 1 } 
 
 function run:recompute()
   self.stats = run_mods.stats(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics, self.runMods, self.powers)
-  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats, self.deal.evolved)
+  -- one arm per held weapon: its stats and its runtime (made when the weapon joins the run)
+  self.arms = self.arms or {}
+  for i, w in ipairs(self.deal.weapons) do
+    local arm = self.arms[i] or { id = w.id }
+    arm.w = weapon_stats.compute(w.id, w.level, self.stats, w.evolved)
+    arm.rt = arm.rt or weaponRuntimes[w.id].new(self.rng)
+    self.arms[i] = arm
+  end
+  self.weapon = self.arms[1].w -- the weapon the run started with (the pause screen's stats)
   local p = self.player
   if p then
     local gained = self.stats.maxHp - p.maxHp
@@ -69,7 +78,13 @@ function run:enter()
   self.ended, self.paused = nil, false
   local wid = Game.save.startWeapon
   if not (weaponDefs[wid] and Game.save.unlocked[wid]) then wid = "deck" end
-  self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid)
+  -- the back room's holsters open more weapon slots; a free one can take any other unlocked weapon
+  local pool = {}
+  for _, id in ipairs(weaponDefs.order) do
+    if id ~= wid and Game.save.unlocked[id] then pool[#pool + 1] = { id = id, level = Game.save.startLevels[id] or 1 } end
+  end
+  self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid, { slots = cheats.weaponSlots(Game.save), pool = pool })
+  self.arms = nil
   self.runMods, self.powers, self.vacuumT = {}, { damage = 0, speed = 0 }, 0 -- cursed slot results, power-ups
   local layout = arena.layout(self.rng)
   self.breakables, self.breakSpawn, self.pickups, self.machines = {}, bspawn.new(), {}, layout.slots
@@ -85,7 +100,6 @@ function run:enter()
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
   self.enemies.rate = function(t) return spawner.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
-  self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
   self.owed, self.picking, self.chestScreen, self.chestAt = 0, nil, nil, nil
@@ -114,6 +128,9 @@ function run:enter()
     self.player.x, self.player.y = l.x, l.y + dy
   end
   if ds.haul then self.haul = ds.haul end
+  if ds.give and #self.deal.weapons < self.deal.slots then
+    deal.apply(self.deal, { kind = "weapon", id = ds.give, new = true, startLevel = 3 }, self); self:recompute()
+  end
   bus.music("spin") -- the wheel's jingle; the run music starts once you take the result
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
@@ -132,7 +149,7 @@ function run:finish(result)
   self.ended = result
   bus.play(result == "won" and "run_won" or "run_lost"); bus.duck(1.5)
   scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = self.t,
-    weaponLevel = self.deal.weaponLevel, bet = self.bet, gold = result == "won" and self.gold or 0,
+    weaponLevel = self.deal.weapons[1].level, bet = self.bet, gold = result == "won" and self.gold or 0,
     modifier = self.mod and self.mod.name })
 end
 
@@ -352,7 +369,7 @@ function run:updateMachines(dt)
   end
 end
 
-function run:weaponMaxed() return self.deal.weaponLevel >= weaponDefs[self.deal.weaponId].maxLevel end
+function run:weaponMaxed() return deal.allMaxed(self.deal) end
 
 function run:pullMachine(m)
   if m.spinT > 0 then return end
@@ -368,7 +385,13 @@ function run:machinePays(m)
   m.pending, m.result, m.textT = nil, r, 2.5
   if r.weapon then
     if self:weaponMaxed() then r = { short = "+50 CHIPS", curse = false }; self.haul = self.haul + 50; m.result = r -- maxed meanwhile
-    else self.deal.weaponLevel = self.deal.weaponLevel + 1; hud.slotFlash() end
+    else -- a level for one of your weapons that can still take one
+      local open = {}
+      for _, w in ipairs(self.deal.weapons) do if not deal.maxed(w) then open[#open + 1] = w end end
+      local w = open[self.rng(#open)]
+      w.level = w.level + 1
+      hud.slotFlash(loadout.slotFor(self.deal, { kind = "weapon", id = w.id }))
+    end
   else
     self.runMods[#self.runMods + 1] = r.mod
   end
@@ -542,9 +565,11 @@ function run:update(dt)
   self.guardianBannerT = math.max(0, self.guardianBannerT - dt)
   self.aimToastT = math.max(0, (self.aimToastT or 0) - dt)
   self.bullets:update(dt, p, debugFlags().god)
-  self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
-    function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
-    function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
+  for _, arm in ipairs(self.arms) do
+    arm.rt:update(dt, p, arm.w, self.enemies, function(e) self:onKill(e) end,
+      function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
+      function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
+  end
   local magnet = (self.phase == "victory" or self.vacuumT > 0) and 4000 or self.stats.magnetRadius -- the winnings fly to you
   self.chips:update(dt, p, magnet, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
   -- contact damage
@@ -674,7 +699,7 @@ function run:draw()
   love.graphics.setColor(1, 1, 1, 1)
   player.drawAim(p, self.t)
   hud.playerHealth(p)
-  self.cards:draw(sprites)
+  for _, arm in ipairs(self.arms) do arm.rt:draw(sprites) end
   self.bullets:draw(sprites)
   self.fx:draw()
   machines_view.drawText(self.machines, self.nearMachine, self.haul, self.t)

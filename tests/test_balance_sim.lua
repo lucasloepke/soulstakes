@@ -40,4 +40,9 @@ return {
     st.passives[ids[1]] = 1
     T.eq(sim.fullyBuilt(st), false)
   end,
+  a_second_slot_takes_a_second_weapon = function()
+    local r = sim.run({ weapon = "deck", seed = 3, maxTime = 150, slots = 2, pool = { { id = "dice", level = 1 } } })
+    T.eq(r.weapons, 2)
+  end,
 }
+

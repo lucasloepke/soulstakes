@@ -11,12 +11,12 @@ local loadout = {}
 local SLOT, GAP, ROW_GAP = 22, 4, 4
 loadout.SLOT = SLOT
 
-local function weaponItem(deal)
-  local wd = weapons[deal.weaponId or "deck"]
-  if deal.evolved and wd.evolution then
+local function weaponItem(w)
+  local wd = weapons[w.id]
+  if w.evolved and wd.evolution then
     return { icon = wd.evolution.icon, level = "EVO", name = wd.evolution.name, evolved = true }
   end
-  return { icon = wd.icon, level = deal.weaponLevel, name = wd.name }
+  return { icon = wd.icon, level = w.level, name = wd.name }
 end
 
 -- Slot positions (top-left corners) and what each holds. bottomY is the passive row's bottom edge.
@@ -25,9 +25,10 @@ function loadout.layout(deal, x, bottomY)
   local wy = py - ROW_GAP - SLOT
   local out = { weapons = {}, passives = {} }
   local ws = balance.weaponSlots
+  local held = deal.weapons or {}
   for i = 1, ws.max do
-    local s = { x = x + (i - 1) * (SLOT + GAP), y = wy, locked = i > ws.open }
-    if i == 1 then s.item = weaponItem(deal) end -- one weapon per run until the back room (step 7)
+    local s = { x = x + (i - 1) * (SLOT + GAP), y = wy, locked = i > (deal.slots or ws.open) } -- the back room opens more
+    if held[i] then s.item = weaponItem(held[i]) end
     out.weapons[i] = s
   end
   local order = deal.passiveOrder or {}
@@ -46,7 +47,10 @@ loadout.HUD_X, loadout.HUD_BOTTOM = 8, 352
 function loadout.slotFor(deal, card, x, bottomY)
   local L = loadout.layout(deal, x or loadout.HUD_X, bottomY or loadout.HUD_BOTTOM)
   local s
-  if card.kind == "weapon" then s = L.weapons[1]
+  if card.kind == "weapon" then
+    local held = deal.weapons or {}
+    for i, w in ipairs(held) do if w.id == card.id then s = L.weapons[i] end end
+    if not s then s = card.id and L.weapons[math.min(#held + 1, #L.weapons)] or L.weapons[1] end -- a new weapon: the next slot
   elseif card.kind == "passive" then
     local order = deal.passiveOrder or {}
     for i, id in ipairs(order) do if id == card.id then s = L.passives[i] end end

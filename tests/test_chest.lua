@@ -14,7 +14,7 @@ return {
     local s = deal.newState(weapons.deck.maxLevel - 1, "deck"); fill(s, 5)
     local r = chest.open(s, constRng(0.95))
     T.eq(r.count, 5); T.eq(#r.lines, 1); T.eq(r.fallback, 4)
-    T.eq(s.weaponLevel, weapons.deck.maxLevel); T.eq(s.passives.sleight_of_hand, 5); T.eq(s.passives.loaded_pockets, nil)
+    T.eq(s.weapons[1].level, weapons.deck.maxLevel); T.eq(s.passives.sleight_of_hand, 5); T.eq(s.passives.loaded_pockets, nil)
   end,
   chest_new_passive_only_with_free_slot = function()
     local rng = seededRng(5)
@@ -28,7 +28,7 @@ return {
   levels_rechecked_each_step = function()
     local s = deal.newState(weapons.deck.maxLevel - 2, "deck"); fill(s, 5)
     local r = chest.open(s, constRng(0.95))
-    T.eq(#r.lines, 2); T.eq(r.fallback, 3); T.eq(s.weaponLevel, weapons.deck.maxLevel)
+    T.eq(#r.lines, 2); T.eq(r.fallback, 3); T.eq(s.weapons[1].level, weapons.deck.maxLevel)
   end,
   lines_carry_title_and_level = function()
     local s = deal.newState(1, "deck")
@@ -38,12 +38,12 @@ return {
   chest_evolves_when_it_can = function()
     local st = deal.newState(8, "deck"); st.passives.sleight_of_hand = 1
     local r = chest.open(st, seededRng(3))
-    T.eq(r.evolution.to, "Stacked Deck"); T.eq(r.evolution.from, "Deck of Cards"); T.ok(st.evolved)
+    T.eq(r.evolution.to, "Stacked Deck"); T.eq(r.evolution.from, "Deck of Cards"); T.ok(st.weapons[1].evolved)
     T.eq(chest.open(st, seededRng(4)).evolution, nil) -- only once
   end,
   chest_without_partner_is_normal = function()
     local st = deal.newState(8, "deck")
-    T.eq(chest.open(st, seededRng(3)).evolution, nil); T.eq(st.evolved, false)
+    T.eq(chest.open(st, seededRng(3)).evolution, nil); T.eq(st.weapons[1].evolved, false)
   end,
   evolution_with_nothing_else_to_level = function() -- Review Focus 3
     local st = deal.newState(8, "deck"); fill(st, 5)

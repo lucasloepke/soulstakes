@@ -15,6 +15,7 @@ function devshot.parse(args)
       devshot.at = x and { x = tonumber(x), y = tonumber(y) } or { place = args[i + 1] } -- or "slot" / "vault"
     end
     if args[i] == "--haul" then devshot.haul = tonumber(args[i + 1]) end
+    if args[i] == "--give" then devshot.give = args[i + 1] end -- a second weapon in hand from the start (needs a free slot)
     if args[i] == "--mouse" then -- a cursor at this virtual-screen spot (after the keys), e.g. for mouse aim
       local x, y = args[i + 1]:match("^(%d+),(%d+)$")
       devshot.mouse = x and { x = tonumber(x), y = tonumber(y) }

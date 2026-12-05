@@ -3,7 +3,7 @@ local FIVE = { "sleight_of_hand", "weighted_felt", "lucky_streak", "comp_drinks"
 local function fill(s, level) for _, id in ipairs(FIVE) do s.passives[id] = level end end
 local function distinct(c) return c[1].id ~= c[2].id and c[2].id ~= c[3].id and c[1].id ~= c[3].id end
 return {
-  new_state_takes_start_level = function() T.eq(deal.newState(3).weaponLevel, 3); T.eq(deal.newState().weaponLevel, 1) end,
+  new_state_takes_start_level = function() T.eq(deal.newState(3).weapons[1].level, 3); T.eq(deal.newState().weapons[1].level, 1) end,
   needed_curve = function() T.eq(deal.needed(0), 20); T.eq(deal.needed(2), 34) end,
   add_chips_carries_overflow = function() local s = deal.newState(); T.eq(deal.addChips(s, 47), 2); T.eq(s.meter, 0) end,
   add_chips_partial = function() local s = deal.newState(); T.eq(deal.addChips(s, 12), 0); T.eq(s.meter, 12); T.eq(deal.addChips(s, 8), 1); T.eq(s.meter, 0) end,
@@ -13,12 +13,12 @@ return {
     for i = 1, 50 do for _, c in ipairs(deal.draw(s, seededRng(i))) do T.ok(c.kind ~= "passive" or s.passives[c.id], "a sixth passive: " .. c.id) end end
   end,
   test_deal_fallbacks_when_maxed = function()
-    local s = deal.newState(); s.weaponLevel = 8; fill(s, 5)
+    local s = deal.newState(); s.weapons[1].level = 8; fill(s, 5)
     local c = deal.draw(s, seededRng(3)); T.eq(#c, 3)
     for _, x in ipairs(c) do T.ok(x ~= nil and x.kind == "fallback") end
     T.ok(distinct(c))
   end,
-  apply_weapon_levels_up = function() local s = deal.newState(); deal.apply(s, { kind = "weapon", id = "deck" }, {}); T.eq(s.weaponLevel, 2) end,
+  apply_weapon_levels_up = function() local s = deal.newState(); deal.apply(s, { kind = "weapon", id = "deck" }, {}); T.eq(s.weapons[1].level, 2) end,
   apply_passive_new_then_level = function()
     local s = deal.newState(); local card = { kind = "passive", id = "loaded_pockets" }
     deal.apply(s, card, {}); deal.apply(s, card, {}); T.eq(s.passives.loaded_pockets, 2)
@@ -53,9 +53,9 @@ return {
   can_evolve_needs_max_and_partner = function()
     local st = deal.newState(7, "deck"); st.passives.sleight_of_hand = 1
     T.eq(deal.canEvolve(st), false)
-    st.weaponLevel = 8; T.eq(deal.canEvolve(st), true)
+    st.weapons[1].level = 8; T.eq(deal.canEvolve(st), true)
     st.passives.sleight_of_hand = nil; T.eq(deal.canEvolve(st), false)
-    st.passives.sleight_of_hand = 2; st.evolved = true; T.eq(deal.canEvolve(st), false)
+    st.passives.sleight_of_hand = 2; st.weapons[1].evolved = true; T.eq(deal.canEvolve(st), false)
   end,
   passives_remember_the_order_taken = function()
     local st = deal.newState(1, "deck")
@@ -63,4 +63,52 @@ return {
     deal.apply(st, { kind = "passive", id = "soft_shoes" })
     T.eq(#st.passiveOrder, 2); T.eq(st.passiveOrder[1], "soft_shoes"); T.eq(st.passiveOrder[2], "house_edge")
   end,
+  -- extra weapon slots (step 7a)
+  one_slot_never_offers_another_weapon = function()
+    local st = deal.newState(1, "deck", { slots = 1, pool = { { id = "dice", level = 1 } } })
+    for _, c in ipairs(deal.candidates(st)) do T.ok(not c.new, "offered " .. c.id) end
+  end,
+  a_free_slot_offers_your_other_weapons_as_new = function()
+    local st = deal.newState(1, "deck", { slots = 2, pool = { { id = "dice", level = 3 }, { id = "coin", level = 1 } } })
+    local new = {}
+    for _, c in ipairs(deal.candidates(st)) do if c.new then new[c.id] = c end end
+    T.ok(new.dice and new.coin); T.eq(new.dice.level, "NEW"); T.eq(new.dice.kind, "weapon")
+  end,
+  taking_a_new_weapon_fills_the_slot_at_its_start_level = function()
+    local st = deal.newState(1, "deck", { slots = 2, pool = { { id = "dice", level = 3 }, { id = "coin", level = 1 } } })
+    local card; for _, c in ipairs(deal.candidates(st)) do if c.id == "dice" then card = c end end
+    deal.apply(st, card, {})
+    T.eq(#st.weapons, 2); T.eq(st.weapons[2].id, "dice"); T.eq(st.weapons[2].level, 3)
+    for _, c in ipairs(deal.candidates(st)) do T.ok(not c.new, "slots full, yet offered " .. c.id) end
+  end,
+  each_weapon_levels_on_its_own = function()
+    local st = deal.newState(2, "deck", { slots = 2, pool = { { id = "dice", level = 1 } } })
+    deal.apply(st, { kind = "weapon", id = "dice", new = true, startLevel = 1 }, {})
+    deal.apply(st, { kind = "weapon", id = "dice" }, {})
+    T.eq(st.weapons[1].level, 2); T.eq(st.weapons[2].level, 2)
+    local ids = {}; for _, c in ipairs(deal.candidates(st)) do if c.kind == "weapon" then ids[#ids + 1] = c.id end end
+    T.eq(#ids, 2)
+  end,
+  a_draw_holds_one_weapon_card_at_least = function()
+    for seed = 1, 100 do
+      local st = deal.newState(1, "deck", { slots = 3, pool = { { id = "dice", level = 1 }, { id = "coin", level = 1 } } })
+      local n = 0; for _, c in ipairs(deal.draw(st, seededRng(seed))) do if c.kind == "weapon" then n = n + 1 end end
+      T.ok(n >= 1)
+    end
+  end,
+  either_weapon_can_evolve = function()
+    local st = deal.newState(8, "deck", { slots = 2 })
+    st.weapons[2] = { id = "coin", level = 8, evolved = false }
+    st.passives.lucky_streak = 1 -- the coin's partner
+    T.eq(deal.canEvolve(st), true); T.eq(deal.evolvable(st).id, "coin")
+  end,
+  a_passive_shows_the_icon_of_the_weapon_it_evolves = function()
+    local st = deal.newState(1, "deck", { slots = 2 })
+    st.weapons[2] = { id = "dice", level = 1, evolved = false }
+    for _, c in ipairs(deal.candidates(st)) do
+      if c.id == "weighted_felt" then T.eq(c.partner, "icon_dice") end
+      if c.id == "sleight_of_hand" then T.eq(c.partner, "icon_deck") end
+    end
+  end,
 }
+
