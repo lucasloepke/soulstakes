@@ -104,13 +104,14 @@ function backroom:buy()
     local x, y = pos(n)
     self.fx:burst(x, y, 30, { speedMin = 40, speedMax = 180, life = 0.7, drag = 2.5, colors = { "y", "o", "w" }, size = 2 }, love.math.random)
     self.flashNode = { id = n.id, t = 0.4 }
-    self:say(pick(lines.bought))
+    local branch = lines.boughtBranch[defs.byId[n.id].branch]
+    self:say(pick(branch and love.math.random() < 0.5 and branch or lines.bought))
     local keep = n.id
     self.nodes = backroom.visible(Game.save) -- what it opens shows up
     for i, m in ipairs(self.nodes) do if m.id == keep then self.sel = i end end
   else
     bus.play("ui_disabled")
-    self:say(pick(({ chips = lines.broke, locked = lines.locked, max = lines.maxed, stub = lines.stub })[why]))
+    self:say(pick(({ chips = lines.broke, locked = lines.locked, max = lines.maxed })[why] or lines.broke))
   end
 end
 
