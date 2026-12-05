@@ -3,6 +3,7 @@
 -- Payment is up front: a cheat is bought the moment you confirm it, if you have the chips.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
+local transition = require("src.ui.transition")
 local sprites = require("src.gfx.sprites")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
@@ -55,7 +56,7 @@ end
 local function pos(n) return backroom.HUB.x + n.x, backroom.HUB.y + n.y end
 
 function backroom:enter()
-  bus.music("casino")
+  bus.music("backroom") -- not the lounge tune: something you shouldn't be hearing
   self.t, self.grace = 0, grace.new(0.3)
   self.talk = bubble.queue()
   self.fx = particles.new(120)
@@ -77,8 +78,7 @@ function backroom:enter()
 end
 
 function backroom:leaveRoom()
-  bus.play("ui_back")
-  scene.switch("casino", { fromBackRoom = true, bought = self.bought })
+  transition.go("casino", { fromBackRoom = true, bought = self.bought }, { sfx = "backroom_out", hush = true })
 end
 
 function backroom:say(text)

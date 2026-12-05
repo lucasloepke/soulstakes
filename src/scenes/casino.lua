@@ -1,6 +1,7 @@
 -- The casino floor: pick a table. The devil watches from the high-roller window.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
+local transition = require("src.ui.transition")
 local sprites = require("src.gfx.sprites")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
@@ -80,7 +81,10 @@ function casino:select(i)
   self.facing = new[1] < old[1] and -1 or 1
 end
 
-function casino:enterTable() bus.play("ui_press"); scene.switch(self.stopList[self.sel].scene) end
+function casino:enterTable()
+  local to = self.stopList[self.sel].scene
+  transition.go(to, nil, to == "backroom" and { sfx = "backroom_in", hush = true } or { sfx = "door_in" })
+end
 
 -- The door is open (drawn ajar, the fixer in it) once the reveal has creaked it open.
 function casino:doorOpen()

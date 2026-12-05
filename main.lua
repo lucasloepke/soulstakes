@@ -1,6 +1,7 @@
 io.stdout:setvbuf("no")
 local viewport = require("src.core.viewport")
 local scene = require("src.core.scene")
+local transition = require("src.ui.transition")
 local input = require("src.core.input")
 local route = require("src.core.route")
 local devshot = require("src.devshot")
@@ -53,8 +54,9 @@ function love.update(dt)
   dt = math.min(dt, 1 / 20)
   devshot.update(dt)
   audio.update(dt)
+  transition.update(dt)
   local a = input.stickAction()
-  if a then scene.dispatch("action", a) end
+  if a and not transition.busy() then scene.dispatch("action", a) end
   chip_counter.update(dt)
   scene.dispatch("update", juice.update(dt)) -- 0 during a freeze-frame; input still works
 end
@@ -65,6 +67,7 @@ function love.draw()
   love.graphics.clear(0.055, 0.027, 0.035, 1)
   love.graphics.setColor(1, 1, 1, 1)
   scene.dispatch("draw")
+  transition.draw(viewport.W, viewport.H)
   debugTools.draw()
   love.graphics.setCanvas()
   love.graphics.clear(0, 0, 0, 1)
@@ -87,10 +90,12 @@ function love.keypressed(key)
     return
   end
   if debugTools.keypressed(key) then return end
+  if transition.busy() then return end -- going through a door
   route.key(key, input.menuAction("key", key))
 end
 
 function love.gamepadpressed(j, button)
+  if transition.busy() then return end
   route.pad(j, button, input.menuAction("pad", button))
 end
 
@@ -100,6 +105,7 @@ function love.mousemoved(x, y)
 end
 
 function love.mousepressed(x, y, b)
+  if transition.busy() then return end
   local vx, vy = viewport.toVirtual(view, x, y)
   scene.dispatch("mousepressed", vx, vy, b)
 end

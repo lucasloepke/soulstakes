@@ -1,6 +1,7 @@
 -- The blackjack table: bet chips to make a weapon start runs at a higher level.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
+local transition = require("src.ui.transition")
 local cfg = require("data.blackjack")
 local rules = require("src.blackjack.rules")
 local bj = require("src.blackjack.table")
@@ -70,7 +71,7 @@ function blackjack:buildMenu()
     items = {
       { label = "Deal", onConfirm = function() self:deal() end, enabled = function() return (bj.canWager(Game.save, weapon())) end,
         hint = why == "cap" and "Max level" or ("Need " .. bj.stake(Game.save) .. " chips") },
-      { label = "Back", onConfirm = function() scene.switch(EXIT) end },
+      { label = "Back", onConfirm = function() transition.go(EXIT, nil, { sfx = "door_out" }) end },
     }
     if blackjack.nextWeapon(Game.save, weapon()) then
       table.insert(items, 2, { label = "Switch weapon", onConfirm = function()
@@ -153,7 +154,7 @@ end
 function blackjack:action(a)
   if a == "back" and self.swapPick then self.swapPick = nil; bus.play("ui_back") return end
   if a == "back" then
-    if not self.hand or self.hand.phase == "settled" then bus.play("ui_back"); scene.switch(EXIT)
+    if not self.hand or self.hand.phase == "settled" then transition.go(EXIT, nil, { sfx = "door_out" })
     else bus.play("ui_disabled") end -- can't leave mid-hand
     return
   end

@@ -81,7 +81,46 @@ local spinLead = table.concat({
   "D5 - G5 - B5 - G5 - D5 - - - F5 - E5 -", "C5 - E5 - G5 - C6 - - - . . . . . .",
 }, " ")
 
+-- backroom: the fixer's room. D minor, slow and sneaky: a plucked bass, a music-box arp on the off-beats, a
+-- wavering lead with its own faint echo three steps behind, and a clock ticking. Dm - Dm6 - Bb - A, Dm - Dm(b9)
+-- - Gm - A7.
+local function rotate(pattern, n) -- moves the last n steps to the front (for the echo)
+  local t = {}
+  for tok in pattern:gmatch("%S+") do t[#t + 1] = tok end
+  local out = {}
+  for i = 1, #t do out[i] = t[(i - 1 - n) % #t + 1] end
+  return table.concat(out, " ")
+end
+local backBass = table.concat({
+  "D2 - . . A2 - . . D2 - . . A2 - . .", "D2 - . . B2 - . . D2 - . . B2 - . .",
+  "Bb1 - . . F2 - . . Bb1 - . . F2 - . .", "A1 - . . E2 - . . A1 - . . C#2 - . .",
+  "D2 - . . A2 - . . D2 - . . A2 - . .", "D2 - . . Eb2 - . . D2 - . . Eb2 - . .",
+  "G1 - . . D2 - . . G1 - . . Bb1 - . .", "A1 - . . E2 - . . A1 - . G#1 - A1 - .",
+}, " ")
+local backArp = table.concat({
+  ". . F4 . . . A4 . . . F4 . . . D5 .", ". . F4 . . . B4 . . . F4 . . . D5 .",
+  ". . F4 . . . Bb4 . . . F4 . . . D5 .", ". . E4 . . . A4 . . . E4 . . . C#5 .",
+  ". . F4 . . . A4 . . . F4 . . . D5 .", ". . F4 . . . A4 . . . F4 . . . Eb5 .",
+  ". . G4 . . . Bb4 . . . G4 . . . D5 .", ". . E4 . . . G4 . . . E4 . . . C#5 .",
+}, " ")
+local backLead = table.concat({
+  ". . . . . . . . A4 - - - Bb4 - A4 -", "F4 - - - - - - - . . . . D4 - E4 -",
+  "F4 - - - D5 - - - C5 - - - Bb4 - - -", "A4 - - - - - - - C#5 - - - - - . .",
+  ". . . . . . . . D5 - - - E5 - F5 -", "Eb5 - - - - - - - D5 - - - C5 - - -",
+  "Bb4 - - - G4 - - - Bb4 - - - D5 - - -", "C#5 - - - - - - - E4 - - - A4 - - -",
+}, " ")
+
 return {
+  backroom = { bpm = 72, steps = 128, channels = {
+    bass = { wave = "triangle", vol = 0.56, attack = 0.004, decay = 0.25, sustain = 0.25, release = 0.12, gate = 0.9, pattern = backBass },
+    arp  = { wave = "square", duty = 0.125, vol = 0.045, attack = 0.002, decay = 0.2, sustain = 0.05, release = 0.15, gate = 0.5, pattern = backArp },
+    lead = { wave = "square", duty = 0.5, vol = 0.09, attack = 0.08, decay = 0.2, sustain = 0.7, release = 0.25,
+             vibrato = { rate = 4.5, depth = 0.014 }, gate = 0.95, pattern = backLead },
+    echo = { wave = "triangle", vol = 0.11, attack = 0.08, decay = 0.2, sustain = 0.6, release = 0.3,
+             vibrato = { rate = 4.5, depth = 0.014 }, gate = 0.9, pattern = rotate(backLead, 3) },
+    tick = { wave = "noise", vol = 0.035, pattern = rep("o . . . . . . . o . . . . . . .", 8),
+             hits = { o = { freq = 12000, dur = 0.012, attack = 0.001, decay = 0.012, sustain = 0, release = 0.004 } } },
+  } },
   spin = { bpm = 152, steps = 64, channels = {
     bass = { wave = "triangle", vol = 0.40, attack = 0.003, decay = 0.08, sustain = 0.5, release = 0.04, gate = 0.7, pattern = spinBass },
     arp  = { wave = "square", duty = 0.125, vol = 0.06, attack = 0.001, decay = 0.04, sustain = 0.2, release = 0.03, gate = 0.5, pattern = spinArp },

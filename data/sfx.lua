@@ -28,6 +28,17 @@ return {
   ace_revive = { vol = 0.42, max = 1, layers = { note("A4", 0, 0.06, "square", 0.5), note("E5", 0.06, 0.06, "square", 0.5), note("A5", 0.12, 0.06, "square", 0.5),
                  note("E6", 0.18, 0.3, "square", 0.5), blip("noise", 3000, 0.3, { attack = 0.01 }) } },
   bj_swap    = { vol = 0.28, max = 1, layers = { blip("noise", 6000, 0.06), blip("square", 600, 0.08, { slide = 3000, duty = 0.25, at = 0.04 }) } },
+  -- doors: going through one (src/ui/transition.lua). Three quick steps down going in, up coming out; the back
+  -- room's door creaks and steps in a minor key.
+  door_in      = { vol = 0.30, max = 1, layers = { note("E5", 0, 0.045, "square", 0.5), note("B4", 0.065, 0.045, "square", 0.5),
+                   note("E4", 0.13, 0.09, "square", 0.5), blip("noise", 260, 0.12, { at = 0.13 }) } },
+  door_out     = { vol = 0.30, max = 1, layers = { note("E4", 0, 0.045, "square", 0.5), note("B4", 0.065, 0.045, "square", 0.5),
+                   note("E5", 0.13, 0.09, "square", 0.5), blip("noise", 260, 0.08) } },
+  backroom_in  = { vol = 0.32, max = 1, layers = { blip("saw", 150, 0.22, { slide = 70, attack = 0.03, decay = 0.2, sustain = 0.3 }),
+                   note("D5", 0.10, 0.05, "square", 0.5), note("A4", 0.17, 0.05, "square", 0.5), note("D4", 0.24, 0.12, "square", 0.5),
+                   blip("noise", 220, 0.14, { at = 0.24 }) } },
+  backroom_out = { vol = 0.32, max = 1, layers = { blip("saw", 190, 0.2, { slide = -60, attack = 0.03, decay = 0.2, sustain = 0.3 }),
+                   note("D4", 0.08, 0.05, "square", 0.5), note("A4", 0.15, 0.05, "square", 0.5), note("D5", 0.22, 0.1, "square", 0.5) } },
   -- UI
   ui_hover    = { vol = 0.12, max = 3, layers = { blip("square", 1000, 0.015, { duty = 0.5 }) } },
   ui_press    = { vol = 0.28, max = 3, layers = { blip("square", 700, 0.05, { slide = -2500 }), blip("noise", 5000, 0.015) } },
