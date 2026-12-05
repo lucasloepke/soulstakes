@@ -43,4 +43,13 @@ return {
     local e = mgr:spawn("skeleton", 0, 0, 1)
     T.near(e.hp, spawner.kindStats("skeleton").hp * 2.2)
   end,
+  a_summon_rings_the_boss_within_max_alive = function()
+    local mgr = require("src.run.enemies").newManager(seededRng(1), spawner.forCircle(require("src.game.circles").get(3)))
+    local n = mgr:summon("ghoul", 6, 100, 50, 40, 1)
+    T.eq(n, 6); T.eq(#mgr.pool.live, 6)
+    for _, e in ipairs(mgr.pool.live) do T.near(math.sqrt((e.x - 100) ^ 2 + (e.y - 50) ^ 2), 40, 1e-6) end
+    local max = require("data.enemies").spawn.maxAlive
+    for _ = 1, max - 8 do mgr:spawn("ghoul", 0, 0, 1) end
+    T.eq(mgr:summon("ghoul", 6, 0, 0, 40, 1), 2); T.eq(#mgr.pool.live, max)
+  end,
 }

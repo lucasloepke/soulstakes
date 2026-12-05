@@ -26,7 +26,7 @@ local bet_offer = require("src.run.bet_offer")
 local boss_patterns = require("src.game.boss_patterns")
 local spawner = require("src.game.spawner")
 local wedges = require("data.roulette")
-local bossDef = require("data.boss")
+local bossDef = require("data.boss").pit_boss
 local arena = require("src.game.arena")
 local arenaCfg = require("data.arena")
 local arena_view = require("src.run.arena_view")
@@ -570,8 +570,10 @@ function run:update(dt)
   local b = self.boss
   if b and not b._dead then
     local shot = false
-    local ev = boss_patterns.update(self.bossPat, bossDef, dt, b.x, b.y, p.x, p.y, b.hp / b.maxHp, function(x, y, vx, vy, dmg)
-      self.bullets:fire(x, y, vx, vy, dmg); shot = true
+    local ev = boss_patterns.update(self.bossPat, bossDef, dt, b.x, b.y, p.x, p.y, b.hp / b.maxHp, function(x, y, vx, vy, dmg, opts)
+      self.bullets:fire(x, y, vx, vy, dmg, opts); shot = true
+    end, function(kind, n, bx, by) -- the Whale spits up the swarm
+      if self.enemies:summon(kind, n, bx, by, b.radius + 18, self.enemies.sp.hpMult(self.t)) > 0 then bus.play("boss_roar", { pitch = 1.5, volume = 0.6 }) end
     end)
     self.bossShotT = self.bossShotT - dt
     if shot and self.bossShotT <= 0 then bus.play("boss_shot"); self.bossShotT = 0.3 end -- the spiral fires ~7x a second

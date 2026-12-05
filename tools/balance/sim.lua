@@ -24,7 +24,7 @@ local balance = require("data.balance")
 local edefs = require("data.enemies")
 local arenaCfg = require("data.arena")
 local weaponsData = require("data.weapons")
-local bossDef = require("data.boss")
+local bossDef = require("data.boss").pit_boss
 local enemies = require("src.run.enemies")
 local arena = require("src.game.arena")
 local spawner = require("src.game.spawner")
@@ -223,7 +223,8 @@ function sim.run(opt)
     end)
     if boss and not boss._dead then
       boss_patterns.update(bossPat, bossDef, dt, boss.x, boss.y, p.x, p.y, boss.hp / boss.maxHp,
-        function(x, y, vx, vy, dmg) shots:fire(x, y, vx, vy, dmg) end)
+        function(x, y, vx, vy, dmg, o) shots:fire(x, y, vx, vy, dmg, o) end,
+        function(kind, n, bx, by) mgr:summon(kind, n, bx, by, boss.radius + 18, mgr.sp.hpMult(T.t)) end)
     end
     shots:update(dt, p, false)
     for _, a in ipairs(arms) do a.gun:update(dt, p, a.W, mgr, onKill, nil, nil) end

@@ -70,6 +70,18 @@ function Manager:spawn(kind, x, y, hpMult)
   return e
 end
 
+-- A boss calls up `n` of a kind in a ring `r` around (x, y), never past maxAlive. Returns how many came.
+function Manager:summon(kind, n, x, y, r, hpMult)
+  local made = 0
+  for i = 1, n do
+    if #self.pool.live >= defs.spawn.maxAlive then break end
+    local a = (i - 1) * 2 * math.pi / n
+    self:spawn(kind, x + math.cos(a) * r, y + math.sin(a) * r, hpMult)
+    made = made + 1
+  end
+  return made
+end
+
 -- onShoot(e) is called when a shooter within range is ready to fire.
 function Manager:update(dt, t, player, onShoot)
   -- spawning
