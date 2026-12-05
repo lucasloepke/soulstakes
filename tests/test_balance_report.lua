@@ -53,4 +53,32 @@ return {
     T.eq(row(report.evaluate(results(d)), "B9").pass, true)
     T.eq(require("tools.balance.benchmarks").balls(300), 5)
   end,
+  the_report_names_the_circle_benchmarks = function()
+    local function descent(wonBy2, wonBy3) return { circles = { { wonBy = 2 }, wonBy2 ~= false and { wonBy = wonBy2 } or nil,
+      wonBy3 ~= false and { wonBy = wonBy3 } or nil } } end
+    local res = results(runs(20, 5, 12))
+    res.holstered = runs(10, 9, 10)
+    res.descent, res.noSlot3 = {}, {}
+    for i = 1, 20 do
+      local c3 = false -- only circle 2's winners arrive in circle 3; 10 of those 14 win it by attempt 3
+      if i <= 14 then c3 = i <= 10 and 3 or nil end
+      res.descent[i] = descent(i <= 14 and 4 or nil, c3) -- circle 2: 70% by 5; circle 3: 71% by 5
+      res.noSlot3[i] = descent(i <= 8 and 5 or nil, false)                    -- 40% by 5
+    end
+    local rows = report.evaluate(res)
+    for _, id in ipairs({ "B10", "B11", "B12", "B13" }) do
+      local r = row(rows, id); T.ok(r, id .. " exists"); T.eq(type(r.shown), "string")
+      T.eq(r.pass, true, id .. ": " .. r.shown)
+    end
+    T.ok(row(rows, "B10").shown:find("90%%"), row(rows, "B10").shown)
+    for i = 1, 6 do res.descent[i].circles[2].wonBy = 1 end -- 30% win circle 2 at once: too easy
+    T.eq(row(report.evaluate(res), "B11").pass, false)
+    for i = 1, 6 do res.descent[i].circles[2].wonBy = 4 end
+    for i = 1, 12 do res.noSlot3[i].circles[2] = { wonBy = 5 } end -- 60%: slot 3 barely matters
+    T.eq(row(report.evaluate(res), "B13").pass, false)
+    res.holstered = runs(10, 0, 0)
+    T.eq(row(report.evaluate(res), "B10").pass, true, "B10 is only measured")
+    res.descent = {}
+    T.eq(row(report.evaluate(res), "B11").shown, "no data")
+  end,
 }

@@ -4,7 +4,8 @@ return {
   three_circles_in_order = function()
     T.eq(circles.count(), 3)
     T.eq(circles.get(1).boss, "pit_boss"); T.eq(circles.get(2).boss, "lady_luck"); T.eq(circles.get(3).boss, "whale")
-    T.eq(circles.get(1).scale.hp, 1); T.eq(circles.get(2).scale.hp, 2.2); T.eq(circles.get(3).scale.hp, 4)
+    T.eq(circles.get(1).scale.hp, 1); T.eq(circles.get(2).scale.hp, 1.45); T.eq(circles.get(3).scale.hp, 1.2)
+    T.ok(circles.get(2).mixShift == 1 and circles.get(3).mixShift == 2, "deeper circles bring the harder tiers sooner")
     T.eq(circles.get(9).n, 3); T.eq(circles.get(0).n, 1)
   end,
   a_fresh_save_has_circle_one = function()
@@ -75,5 +76,13 @@ return {
     T.eq(circles.current(s), 2, "the circle pick starts on the deepest open circle")
     circles.choose(s, 1); circles.recordWin(s, 1)
     T.eq(circles.current(s), 1, "a later win doesn't move a remembered choice")
+  end,
+  a_save_that_has_played_skips_the_new_players_intro = function()
+    local old = save.defaults(); old.stats.runs = 7
+    circles.migrate(old)
+    T.eq(old.story.seen, true, "no opening story for a player who has played"); T.eq(old.circle.seen[1], true)
+    T.eq(old.circle.seen[2], false)
+    local fresh = save.defaults(); circles.migrate(fresh)
+    T.eq(fresh.story.seen, false); T.eq(fresh.circle.seen[1], false)
   end,
 }

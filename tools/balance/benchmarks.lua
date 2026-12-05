@@ -1,4 +1,6 @@
--- The balancing benchmarks (B1-B6; B7 is the blackjack cap unit test). See the balancing spec's table.
+-- The balancing benchmarks (B1-B6, B8, B9; B7 is the blackjack cap unit test), and the circles' (B10-B13, step 8).
+-- R.holstered: circle 1 runs with three slots; R.descent / R.noSlot3: campaigns carried through the circles, with
+-- and without slot 3 (tools/balance/campaign.lua's descent).
 -- Each check(results) -> pass, shown. An empty sample is a FAIL shown as "no data".
 local B = {}
 local plinko = require("data.plinko")
@@ -100,6 +102,39 @@ B.list = {
     local n = B.balls(m)
     return n <= 15, string.format("haul %d = %d balls", m, n)
   end },
+  { id = "B10", name = "Holstered (3 slots, typical), circle 1: measured", check = function(R)
+    local h = R.holstered or {}
+    if #h == 0 then return true, "no data" end
+    return true, "wins " .. pct(rate(h, won)) .. ", reaches " .. pct(rate(h, function(T) return T.reachedBoss end))
+  end },
+  { id = "B11", name = "Typical descent, circle 2: won by attempt 5 in 55-85%, by 2 <= 25%", check = function(R)
+    return B.circlePacing(R.descent, 2)
+  end },
+  { id = "B12", name = "Typical descent, circle 3: won by attempt 5 in 55-85%, by 2 <= 25%", check = function(R)
+    return B.circlePacing(R.descent, 3)
+  end },
+  { id = "B13", name = "Without slot 3, circle 2 won by attempt 5 >= 15 points less", check = function(R)
+    local with, without = B.arrived(R.descent, 2), B.arrived(R.noSlot3, 2)
+    if #with == 0 or #without == 0 then return false, "no data" end
+    local a, b = rate(with, function(c) return c.wonBy and c.wonBy <= 5 end), rate(without, function(c) return c.wonBy and c.wonBy <= 5 end)
+    return a - b >= 0.15 - 1e-9, "with " .. pct(a) .. ", without " .. pct(b)
+  end },
 }
+
+-- The circle-n records of the campaigns that reached circle n.
+function B.arrived(list, n)
+  local out = {}
+  for _, d in ipairs(list or {}) do if d.circles and d.circles[n] then out[#out + 1] = d.circles[n] end end
+  return out
+end
+
+-- A circle's boss beatable after 3 to 5 runs: most arrivals win it by attempt 5, few by attempt 2.
+function B.circlePacing(list, n)
+  local c = B.arrived(list, n)
+  if #c == 0 then return false, "no data" end
+  local w5 = rate(c, function(x) return x.wonBy and x.wonBy <= 5 end)
+  local w2 = rate(c, function(x) return x.wonBy and x.wonBy <= 2 end)
+  return within(w5, 0.55, 0.85) and w2 <= 0.25 + 1e-9, string.format("%d arrived: by 2 %s, by 5 %s", #c, pct(w2), pct(w5))
+end
 
 return B

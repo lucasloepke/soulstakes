@@ -56,7 +56,7 @@ return {
     name = "Roulette Aura", icon = "icon_aura", symbol = "wheel",
     desc = "Chips spin around you; each hit doubles, knocks back, or slows.",
     short = "Chips orbit you",
-    base = { count = 3, damage = 13, radius = 44, spin = 3.0, hitEvery = 0.6, size = 1 },
+    base = { count = 3, damage = 13, radius = 88, spin = 3.0, hitEvery = 0.5, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.2 }, [5] = { count = 1 },
       [6] = { damageMult = 0.25 }, [7] = { count = 1 }, [8] = { count = 1, radiusMult = 0.2 },

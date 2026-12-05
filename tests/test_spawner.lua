@@ -14,10 +14,12 @@ return {
     T.eq(sp.kindStats("imp").hp, spawner.kindStats("imp").hp)
   end,
   deeper_circles_scale_the_swarm = function()
-    local c2 = spawner.forCircle(require("src.game.circles").get(2))
+    local def = require("src.game.circles").get(2)
+    local c2, k = spawner.forCircle(def), def.scale
     local base = spawner.kindStats("skeleton")
-    T.near(c2.kindStats("skeleton").hp, base.hp * 2.2); T.near(c2.kindStats("skeleton").speed, base.speed * 1.1)
-    T.near(c2.kindStats("skeleton").radius, base.radius * 1.1); T.near(c2.kindStats("skeleton").damage, base.damage * 1.3)
+    T.ok(k.hp > 1 and k.speed > 1 and k.size > 1 and k.damage > 1, "circle 2 raises every stat")
+    T.near(c2.kindStats("skeleton").hp, base.hp * k.hp); T.near(c2.kindStats("skeleton").speed, base.speed * k.speed)
+    T.near(c2.kindStats("skeleton").radius, base.radius * k.size); T.near(c2.kindStats("skeleton").damage, base.damage * k.damage)
     T.eq(c2.kindStats("lady_luck").hp, spawner.kindStats("lady_luck").hp) -- bosses carry their own numbers
   end,
   each_circle_spawns_only_its_kinds = function()
@@ -41,7 +43,7 @@ return {
   the_manager_uses_its_circles_spawner = function()
     local mgr = require("src.run.enemies").newManager(seededRng(1), spawner.forCircle(require("src.game.circles").get(2)))
     local e = mgr:spawn("skeleton", 0, 0, 1)
-    T.near(e.hp, spawner.kindStats("skeleton").hp * 2.2)
+    T.near(e.hp, spawner.kindStats("skeleton").hp * require("src.game.circles").get(2).scale.hp)
   end,
   a_summon_rings_the_boss_within_max_alive = function()
     local mgr = require("src.run.enemies").newManager(seededRng(1), spawner.forCircle(require("src.game.circles").get(3)))

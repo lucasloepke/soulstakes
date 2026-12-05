@@ -67,8 +67,10 @@ function circles.afterIntro(save)
   return "panels", { list = require("data.story"), next = "menu", onDone = function() save.story.seen = true end }
 end
 
--- Saves from before the circles: a Pit Boss already beaten counts as circle 1 won.
+-- Saves from before the circles: a Pit Boss already beaten counts as circle 1 won, and a player who has played
+-- has been to the Pit already: no opening story or circle 1 panel meant for a new save.
 function circles.migrate(save)
+  if (save.stats.runs or 0) > 0 then save.story.seen, save.circle.seen[1] = true, true end
   local kills = save.stats.bossKills or 0
   if kills > 0 and (save.circle.wins[1] or 0) == 0 then
     save.circle.wins[1] = kills

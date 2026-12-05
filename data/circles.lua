@@ -22,7 +22,7 @@ return {
   },
   {
     id = "velvet", n = 2, name = "THE VELVET ROOM", sin = "LUST", boss = "lady_luck",
-    scale = { hp = 2.2, speed = 1.1, size = 1.1, damage = 1.3 }, mixShift = 1, extraMix = DEEP_MIX,
+    scale = { hp = 1.45, speed = 1.05, size = 1.1, damage = 1.15 }, mixShift = 1, extraMix = DEEP_MIX,
     kinds = { "cherub", "hellhound", "banshee", "skeleton", "wraith", "demon" },
     look = { floor = { 0.95, 0.66, 0.92 }, edge = { 1.0, 0.5, 1.15 },
              sprites = { pillar = { "velvet_post", "heart_mirror" } },
@@ -35,7 +35,7 @@ return {
   },
   {
     id = "buffet", n = 3, name = "THE BUFFET", sin = "GLUTTONY", boss = "whale",
-    scale = { hp = 4, speed = 1.2, size = 1.2, damage = 1.6 }, mixShift = 2, extraMix = DEEP_MIX,
+    scale = { hp = 1.2, speed = 1.1, size = 1.2, damage = 1.3 }, mixShift = 2, extraMix = DEEP_MIX,
     kinds = { "ghoul", "hellhound", "banshee", "skeleton", "demon", "glutton" },
     look = { floor = { 0.78, 0.95, 0.55 }, edge = { 0.45, 1.25, 0.4 },
              sprites = { pillar = "banquet_table" },

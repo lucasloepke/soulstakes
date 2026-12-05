@@ -425,3 +425,55 @@ Slots, share of spins that pay a weapon while some are still locked (past the fi
 no cheats 43%, Held Reel 58%, Held Reel + Nudge (nudging every miss) 67%. Extra Reel adds 500 chips a spin.
 
 Report after 7b (no cheats in the sim): unchanged; B6 still fails on the Aura alone.
+
+### The circles (step 8, 2026-12-05)
+
+The sim plays any circle (`sim.run({ circle })`), and a **descent** (`campaign.descent`) carries one save through
+the circles as a typical player would: dice and coin already won at the slots, holsters bought the moment they're
+affordable, blackjack then plinko between attempts, boss relics paid on first wins, at most 10 attempts a circle.
+The report runs 30 descents with slot 3 and 30 without (circle 2 only).
+
+**Circle numbers.** The spec's starting values (circle 2 HP ×2.2, speed ×1.1, damage ×1.3, mix a minute later)
+killed every typical arrival in 1–2.5 minutes: 0 of 11 won circle 2 in 10 attempts. The mix shift is the big
+lever; health and damage trim around it.
+
+| | HP | Speed | Size | Damage | Mix | Typical arrivals won by attempt 2 / 5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Circle 2 | ×1.45 | ×1.05 | ×1.1 | ×1.15 | a minute later | 23% / 67% (B11 passes) |
+| Circle 3 | ×1.2 | ×1.1 | ×1.2 | ×1.3 | two minutes later | 27% / 62% (B12 misses by-2 by two points) |
+
+Circle 3's arrivals are bimodal: the strong ones win at once and the weak ones never do, so harder numbers move
+both ends together. HP ×1.25–1.3 measured 34% / 61% on the same seeds: within noise of the current numbers.
+Circle 3's swarm HP multiplier sits below circle 2's; the two-minute shift and the deep mix rows carry it.
+
+**Slot 3 doesn't pay (B13 fails).** On the same arrival saves, circle 2 attempt 1 with 1, 2 and 3 slots:
+
+| Circle 2 numbers | 1 slot | 2 slots | 3 slots |
+| --- | --- | --- | --- |
+| HP ×1.3, no shift | 17/30 | 20/30 | 20/30 |
+| HP ×1.1, shifted | 7/30 | 15/30 | 14/30 |
+| HP ×2.0, no shift | 10/30 | 8/30 | 13/30 |
+| HP ×2.5, no shift | 1/30 | 7/30 | 2/30 |
+
+Slot 2 matters once the mix shifts; slot 3 doesn't, at any health level tried. The third weapon joins at Lv 1 and
+costs a pick, and typical deaths come from the crowd and bullets, not too little damage. Saving 15,000 chips for the
+Hidden Holster also cost the plinko upgrades: campaigns that saved for it lost circle 2 more often than ones that
+spent on plinko (9–10 of 15 by attempt 5, against 16 of 16). In the full report's descents the median player holds
+2 slots in circles 2 and 3. Making slot 3 matter (a cheaper holster, extra weapons joining at the others' level, or
+circles that gate on damage) is a back-room balance decision, left open.
+
+**Holstered, circle 1 (B10, measured).** A typical player from a fresh save with three slots and dice and coin:
+wins 20%, reaches the boss 25%. The strong bot with three slots won 5 of 6.
+
+**Second Ball and income per circle.** Winning hauls from the descents (the Wallet included once held), and the
+plinko balls each buys from a fresh board: circle 1 5,837 (14 balls), circle 2 11,161 (16), circle 3 15,705 (17).
+Plinko prices grow, so a deeper haul buys only a few more balls; Second Ball (18,000 chips) doubles each one. A
+circle 3 player who owns it gets roughly 34 balls' worth from a win, about 2.4 times a circle 1 win. Worth watching
+if circle 3 farming outpaces the back room.
+
+**The Aura's crowd (B6 passes).** Ring radius 44 → 88 and a hit every 0.5 s instead of 0.6 (40 seeds: median peak
+256 → 150, wins 15 → 12, reaches the boss 23 → 12; it wins every boss fight it reaches). In the full report: peak
+152, wins 25% (Deck 40%, B3 passes).
+
+Full report after step 8: B1–B6, B8–B11 pass; B12 misses by-2 by two points (27%); B13 fails (slot 3, above).
+Circle 1's numbers are unchanged from step 7b.
