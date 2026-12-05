@@ -17,11 +17,21 @@ end
 
 -- Decals, placed once by a fixed seed (the same arena every run).
 local decals
+-- The circle's dressing (data/circles.lua look): a floor tint, an edge (lava) tint, landmark sprite swaps (a
+-- name, or a list taken in turn), and its own decal kinds. Circle 1's look changes nothing.
+local look = { floor = { 1, 1, 1 }, edge = { 1, 1, 1 }, sprites = {} }
+function view.setLook(l)
+  local newDecals = (l and l.decals) ~= (look and look.decals)
+  look = l or { floor = { 1, 1, 1 }, edge = { 1, 1, 1 }, sprites = {} }
+  if newDecals then decals = nil end
+end
+local function tint(c, k) love.graphics.setColor(c[1] * (k or 1), c[2] * (k or 1), c[3] * (k or 1), 1) end
+
 local function buildDecals()
   decals = {}
   local s = 12345
   local function rnd() s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 end
-  local kinds = cfg.decals.kinds
+  local kinds = look.decals or cfg.decals.kinds
   while #decals < cfg.decals.count do
     local x, y = -W + 24 + rnd() * (2 * W - 48), -H + 24 + rnd() * (2 * H - 48)
     local ok = (x - cfg.start.x) ^ 2 + (y - cfg.start.y) ^ 2 > 90 * 90
@@ -39,7 +49,7 @@ end
 
 function view.drawFloor(camX, camY)
   if not decals then buildDecals() end
-  love.graphics.setColor(1, 1, 1, 1)
+  tint(look.floor)
   local ix0 = math.max(0, math.floor((camX + W) / T))
   local iy0 = math.max(0, math.floor((camY + H) / T))
   local ix1 = math.min(NX - 1, math.floor((camX + 640 + W) / T))
@@ -50,6 +60,7 @@ function view.drawFloor(camX, camY)
       love.graphics.draw(sprites.get(FLOOR_NAMES[v]), -W + ix * T, -H + iy * T)
     end
   end
+  love.graphics.setColor(1, 1, 1, 1)
   for _, d in ipairs(decals) do
     if visible(d.x, d.y, camX, camY, 16) then sprites.draw(d.kind, d.x, d.y, { sx = d.flip }) end
   end
@@ -59,9 +70,17 @@ local TALL = { pillar = "arena_pillar", candelabra = "arena_candelabra" }
 
 -- Landmarks. Tall ones are drawn in two passes around the entities so the player can pass behind them:
 -- pass "back" draws those whose base is above (py), pass "front" the rest.
+-- A landmark's sprite in this circle: the look's swap for its kind (a list is taken in turn), else its own.
+local function landmarkImg(lm, i)
+  local swap = look.sprites[lm.kind]
+  if type(swap) == "table" then return swap[(i - 1) % #swap + 1] end
+  return swap or TALL[lm.kind]
+end
+view.landmarkImg = landmarkImg
+
 function view.drawLandmarks(camX, camY, t, py, pass)
   love.graphics.setColor(1, 1, 1, 1)
-  for _, lm in ipairs(cfg.landmarks) do
+  for i, lm in ipairs(cfg.landmarks) do
     if visible(lm.x, lm.y, camX, camY, 100) then
       if lm.kind == "ruin" then
         if pass == "back" then
@@ -70,9 +89,9 @@ function view.drawLandmarks(camX, camY, t, py, pass)
           sprites.draw("arena_ruin", lm.x, lm.y)
         end
       elseif (pass == "back") == (lm.y <= py) then
-        local img = TALL[lm.kind]
+        local img = landmarkImg(lm, i)
         local h = sprites.get(img):getHeight()
-        love.graphics.setColor(0, 0, 0, 0.4); love.graphics.ellipse("fill", lm.x, lm.y, lm.kind == "pillar" and 13 or 6, 4)
+        love.graphics.setColor(0, 0, 0, 0.4); love.graphics.ellipse("fill", lm.x, lm.y, lm.kind == "pillar" and math.max(10, sprites.get(img):getWidth() / 2 - 1) or 6, 4)
         love.graphics.setColor(1, 1, 1, 1)
         sprites.draw(img, lm.x, lm.y - h / 2 + 2)
       end
@@ -118,7 +137,7 @@ function view.drawEdge(camX, camY, t)
         local key = qx * 1000 + qy
         quads[key] = quads[key] or love.graphics.newQuad(qx, qy, T, T, LS, LS)
         local p = 0.85 + 0.15 * math.sin(t * 1.6 + x * 0.013 + y * 0.021)
-        love.graphics.setColor(p, p * 0.92, p * 0.85, 1)
+        love.graphics.setColor(p * look.edge[1], p * 0.92 * look.edge[2], p * 0.85 * look.edge[3], 1)
         love.graphics.draw(lava, quads[key], x, y)
       end
     end
@@ -127,7 +146,7 @@ function view.drawEdge(camX, camY, t)
   local g = edgeGlow()
   local pulse = 0.22 + 0.05 * math.sin(t * 1.3)
   love.graphics.setBlendMode("add")
-  love.graphics.setColor(0.9, 0.35, 0.1, pulse)
+  love.graphics.setColor(0.9 * look.edge[1], 0.35 * look.edge[2], 0.1 * look.edge[3], pulse)
   love.graphics.draw(g, -W, -H, 0, 2 * W, 1)                         -- top: fades downward
   love.graphics.draw(g, W, H, math.pi, 2 * W, 1)                     -- bottom
   love.graphics.draw(g, -W, H, -math.pi / 2, 2 * H, 1)               -- left

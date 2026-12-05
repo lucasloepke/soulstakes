@@ -21,6 +21,8 @@ function devshot.parse(args)
       devshot.mouse = x and { x = tonumber(x), y = tonumber(y) }
     end
     if args[i] == "--aim" then devshot.aim = args[i + 1] end -- this run's aim style (not saved)
+    if args[i] == "--circle" then devshot.circle = tonumber(args[i + 1]) end -- this run's circle (not saved)
+    if args[i] == "--start" then devshot.start = tonumber(args[i + 1]) end   -- the fight starts at this second
     if args[i] == "--stress" then devshot.stress = tonumber(args[i + 1]) end
     if args[i] == "--keys" then for k in args[i + 1]:gmatch("[^,]+") do keys[#keys + 1] = k end end
   end

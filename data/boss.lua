@@ -13,7 +13,7 @@ return {
     drop = { red = 6, blue = 10 }, -- chip burst on death, plus one gold chip
   },
   lady_luck = {
-    kind = "lady_luck", name = "LADY LUCK",
+    kind = "lady_luck", name = "LADY LUCK", roar = { pitch = 1.45 },
     gapRing = { every = 2.4, count = 28, gaps = 2, gapWidth = 3, spin = 0.35, speed = 115, damage = 18 },
     fan     = { every = 1.5, count = 5, spread = 60, speed = 175, damage = 15, look = "heart" },
     spiral  = { every = 0.16, arms = 2, turn = 1.9, speed = 105, damage = 13, twin = true },
@@ -21,7 +21,7 @@ return {
     drop = { red = 9, blue = 14 },
   },
   whale = {
-    kind = "whale", name = "THE WHALE",
+    kind = "whale", name = "THE WHALE", roar = { pitch = 0.6 },
     burst  = { every = 2.8, count = 3, spread = 50, speed = 85, damage = 26, size = 2,
                split = { after = 0.9, n = 8, speed = 130, damage = 14 } },
     ring   = { every = 3.0, count = 12, speed = 80, damage = 20 },

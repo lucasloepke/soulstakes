@@ -100,9 +100,10 @@ function run:enter()
   self.player.armor, self.player.regen = self.stats.armor, self.stats.regen
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
   -- the circle this night is in: its swarm, its boss, its music (data/circles.lua)
-  self.circle = circles.get(circles.current(Game.save))
+  self.circle = circles.get(require("src.devshot").circle or circles.current(Game.save))
   self.sp = spawner.forCircle(self.circle)
   self.bossDef = bossDefs[self.circle.boss]
+  arena_view.setLook(self.circle.look)
   self.enemies = enemies.newManager(self.rng, self.sp)
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
@@ -435,6 +436,7 @@ function run:startFight()
   self:recompute()
   self.player.hp = self.player.maxHp
   self.phase = "fight"
+  self.t = require("src.devshot").start or self.t -- dev screenshots: jump ahead (to the boss)
   bus.music(nil) -- the jingle fades out; the run music comes in after a breath
   self.musicT = 1.6
 end
@@ -467,7 +469,7 @@ function run:startBoss()
   self.boss, self.bossPat = e, boss_patterns.new()
   self.bossPat.ringT, self.bossPat.fanT = 2.2, 3.0 -- a moment to see him before the first volley
   self.phase, self.bannerT = "boss", 2.2
-  bus.play("boss_roar"); juice.shake(5, 0.6)
+  bus.play("boss_roar", self.bossDef.roar); juice.shake(5, 0.6) -- each boss's own sting
 end
 
 function run:bossDown(e)

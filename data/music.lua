@@ -67,6 +67,46 @@ local loungeLead = table.concat({
   "D6 - - - - - C6 - B5 - A5 - G5 - - -",
 }, " ")
 
+
+-- Moves every note name in a pattern by `semi` semitones (sharps only, as the patterns are written).
+local NAMES = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }
+local INDEX = {}; for i, n in ipairs(NAMES) do INDEX[n] = i - 1 end
+local function transpose(pattern, semi)
+  return (pattern:gsub("([A-G]#?)(%d)", function(n, o)
+    local v = INDEX[n] + tonumber(o) * 12 + semi
+    return NAMES[v % 12 + 1] .. math.floor(v / 12)
+  end))
+end
+
+-- run2 (the Velvet Room): the run's drive moved to D minor, under a slinking, sultry lead.
+local velvetLead = table.concat({
+  "E5 - - - - - D#5 - E5 - - - C5 - - -",
+  "A4 - - - - - - - . . E5 - F5 - E5 -",
+  "C5 - - - - - B4 - C5 - - - A4 - - -",
+  "F4 - - - - - - - . . A4 - C5 - D5 -",
+  "D5 - - - - - C#5 - D5 - - - A4 - - -",
+  "F4 - - - - - - - . . D5 - E5 - F5 -",
+  "E5 - - - - - D5 - B4 - - - G#4 - - -",
+  "E4 - - - - - - - . . . . . . . .",
+}, " ")
+-- run3 (the Buffet): E minor, slower and heavier: a stomping bass, a low groaning lead.
+local buffetBass = table.concat({
+  rep("A1 - . A1 - . A2 . A1 - . A1 - . G1 .", 2),
+  rep("F1 - . F1 - . F2 . F1 - . F1 - . E1 .", 2),
+  rep("D1 - . D1 - . D2 . D1 - . D1 - . C2 .", 2),
+  rep("E1 - . E1 - . E2 . E1 - . E1 - . D2 .", 2),
+}, " ")
+local buffetLead = table.concat({
+  "A3 - - - - - - - C4 - - - B3 - A3 -",
+  "E3 - - - - - - - . . . . . . . .",
+  "F3 - - - A3 - - - C4 - - - A3 - - -",
+  "G#3 - - - - - - - . . . . . . . .",
+  "D4 - - - C4 - - - A3 - - - F3 - - -",
+  "E3 - - - - - - - . . . . A3 - C4 -",
+  "B3 - - - - - A3 - G#3 - - - E3 - - -",
+  "E3 - - - - - - - . . . . . . . .",
+}, " ")
+
 -- spin: the roulette wheel at the start of a run, a bright carnival loop in C (4 bars) until you take the result
 local spinBass = table.concat({
   "C3 . . . G2 . . . C3 . . . G2 . . .", "F2 . . . C3 . . . F2 . . . C3 . . .",
@@ -156,5 +196,27 @@ return {
               hits = { x = { freq = 4000, dur = 0.08, attack = 0.001, decay = 0.08, sustain = 0, release = 0.02 } } },
     hat = { wave = "noise", vol = 0.08, pattern = ". . o . . . o . . . o . . . o .",
             hits = { o = { freq = 9000, dur = 0.025, attack = 0.001, decay = 0.025, sustain = 0, release = 0.005 } } },
+  } },
+  run2 = { bpm = 132, steps = 128, channels = {
+    bass = { wave = "triangle", vol = 0.45, attack = 0.002, decay = 0.05, sustain = 0.7, release = 0.03, gate = 0.8, pattern = transpose(runBass, 5) },
+    arp  = { wave = "square", duty = 0.125, vol = 0.06, attack = 0.001, decay = 0.05, sustain = 0.2, release = 0.05, gate = 0.5, pattern = transpose(runArp, 5) },
+    lead = { wave = "square", duty = 0.25, vol = 0.11, attack = 0.03, decay = 0.1, sustain = 0.7, release = 0.12,
+             vibrato = { rate = 4, depth = 0.012 }, pattern = transpose(velvetLead, 5) },
+    kick = { wave = "triangle", vol = 0.42, pattern = "x . . . . . x . x . . . . . . .",
+             hits = { x = { freq = 140, slide = -1400, dur = 0.07, attack = 0.001, decay = 0.06, sustain = 0, release = 0.01 } } },
+    snare = { wave = "noise", vol = 0.2, pattern = ". . . . x . . . . . . . x . . .",
+              hits = { x = { freq = 4000, dur = 0.08, attack = 0.001, decay = 0.08, sustain = 0, release = 0.02 } } },
+    hat = { wave = "noise", vol = 0.07, pattern = ". . o . . o o . . . o . . o o .",
+            hits = { o = { freq = 9000, dur = 0.025, attack = 0.001, decay = 0.025, sustain = 0, release = 0.005 } } },
+  } },
+  run3 = { bpm = 116, steps = 128, channels = {
+    bass = { wave = "square", duty = 0.5, vol = 0.32, attack = 0.002, decay = 0.08, sustain = 0.7, release = 0.04, gate = 0.9, pattern = transpose(buffetBass, 7) },
+    arp  = { wave = "square", duty = 0.25, vol = 0.05, attack = 0.001, decay = 0.05, sustain = 0.2, release = 0.03, gate = 0.5, pattern = transpose(runArp, 7 - 12) },
+    lead = { wave = "triangle", vol = 0.2, attack = 0.04, decay = 0.1, sustain = 0.8, release = 0.15,
+             vibrato = { rate = 3, depth = 0.015 }, pattern = transpose(buffetLead, 7) },
+    kick = { wave = "triangle", vol = 0.5, pattern = "x . . x . . x . x . . x . . . .",
+             hits = { x = { freq = 120, slide = -1200, dur = 0.09, attack = 0.001, decay = 0.08, sustain = 0, release = 0.01 } } },
+    snare = { wave = "noise", vol = 0.24, pattern = ". . . . x . . . . . . . x . . x",
+              hits = { x = { freq = 3000, dur = 0.1, attack = 0.001, decay = 0.1, sustain = 0, release = 0.02 } } },
   } },
 }
