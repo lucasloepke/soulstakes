@@ -23,7 +23,7 @@ local NODE = 26                                   -- a node's frame
 local FIXER = { x = 104, y = 196 }                -- his feet, behind the desk
 local STUB_ICON = { plinko = "ball", slots = "sym_seven", roulette = "icon_wheel" }
 local BRANCH_LABEL = { you = { "YOU", 26, 18 }, blackjack = { "BLACKJACK", -70, -40 }, plinko = { "PLINKO", -64, -60 },
-  slots = { "SLOTS", 40, -74 }, roulette = { "ROULETTE", 66, 38 } }
+  slots = { "SLOTS", 98, -46 }, roulette = { "ROULETTE", 66, 38 } }
 
 local function pick(list) return list[love.math.random(#list)] end
 

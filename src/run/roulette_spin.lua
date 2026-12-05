@@ -103,10 +103,10 @@ function spin.draw(s)
     if s.choice then -- Re-spin: take this one, or spin again once
       love.graphics.setFont(Game.fonts.normal)
       for k, label in ipairs({ "TAKE IT", "SPIN AGAIN" }) do
-        local x = k == 1 and 220 or 340
+        local cx = CX + (k == 1 and -60 or 60) -- centred under the wheel
         local on = s.choice == k
         colors.set(on and "y" or "G", on and 1 or 0.6)
-        love.graphics.printf((on and "> " or "") .. label, x - 60, 316, 160, "center")
+        love.graphics.printf((on and "> " or "") .. label, cx - 80, 316, 160, "center")
       end
     elseif s.landT >= READY_AFTER then
       colors.set("G", 0.6 + 0.4 * math.sin(s.landT * 5))

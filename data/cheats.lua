@@ -23,9 +23,9 @@ local nodes = {
     desc = "The ball drifts toward the spot you aimed at.", costs = { 1500 } },
   { id = "bumper_pegs", branch = "plinko", name = "Bumper Pegs", icon = "cheat_bumper_pegs", x = -48, y = -88,
     desc = "Two extra pegs low on the board kick balls out toward the gold buckets.", costs = { 4000 }, requires = "magnet" },
-  { id = "gold_buckets", branch = "plinko", name = "Gold Buckets", icon = "cheat_gold_buckets", x = -4, y = -106,
+  { id = "gold_buckets", branch = "plinko", name = "Gold Buckets", icon = "cheat_gold_buckets", x = -4, y = -92,
     desc = "Two more buckets turn gold and pay double.", costs = { 9000 }, requires = "bumper_pegs" },
-  { id = "second_ball", branch = "plinko", name = "Second Ball", icon = "cheat_second_ball", x = 40, y = -106,
+  { id = "second_ball", branch = "plinko", name = "Second Ball", icon = "cheat_second_ball", x = 40, y = -92,
     desc = "Every ball you buy drops a free second one.", costs = { 18000 }, requires = "gold_buckets" },
   -- slots: up and to the right
   { id = "held_reel", branch = "slots", name = "Held Reel", icon = "cheat_held_reel", x = 52, y = -40,

@@ -45,4 +45,10 @@ return {
       T.ok(x - 14 >= 200 and x + 14 <= 640 and y - 14 >= 24 and y + 30 <= 290, n.id .. " on screen")
     end
   end,
+  no_node_covers_the_title = function()
+    for _, n in ipairs(defs.nodes) do -- "THE BACK ROOM" spans about x 325-535, down to y 40
+      local x, y = backroom.HUB.x + n.x, backroom.HUB.y + n.y
+      T.ok(x + 14 < 325 or x - 14 > 535 or y - 14 >= 42, n.id .. " clear of the title")
+    end
+  end,
 }
