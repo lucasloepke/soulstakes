@@ -11,17 +11,33 @@ local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
 local juice = require("src.ui.juice")
+local cheats = require("src.game.cheats")
 
 local plinko = {}
 local BX, BY = 96, 46          -- board origin on screen
 local DROPPER_SPEED = 120
+
+local function amountText(amount) return amount < 1 and (math.floor(amount * 100 + 0.5) .. "%") or ("+" .. amount) end
+-- The bucket's label with what it actually pays (Gold Buckets double some).
+local function payLabel(bucket, amount)
+  if amount == bucket.amount then return bucket.label end
+  return (bucket.label:gsub("^%+[%d%.]+", "+" .. (amount < 1 and math.floor(amount * 100 + 0.5) or amount), 1))
+end
+
+-- A ball landed in bucket i: pay what the board says it's worth.
+local function pay(b, i)
+  local bucket, amount = cfg.buckets[i], board.payout(b, i)
+  board.award(Game.save, bucket, amount)
+  return bucket, amount
+end
 
 function plinko:enter()
   bus.music("casino")
   self.t = 0
   self.grace = grace.new(0.3) -- the click/press that opened the table must not buy a ball
   self.dragging = false
-  self.board = board.new(cfg, BX, BY)
+  self.rig = cheats.rig(Game.save, "plinko")
+  self.board = board.new(cfg, BX, BY, self.rig)
   self.minX, self.maxX = cfg.dropMin, cfg.dropMax
   self.dropX = self.board.width / 2
   self.popups, self.flash, self.priceShake = {}, {}, 0
@@ -36,11 +52,11 @@ end
 
 function plinko:drop()
   self.dragging = false -- a keyboard drop ends any drag, so the release can't buy a second ball
-  local ok = board.tryBuy(Game.save, cfg)
+  local ok, xs = board.buyDrop(Game.save, cfg, self.rig, self.dropX)
   if not ok then self.priceShake = 0.4; bus.play("ui_disabled") return end
   bus.play("chip_grey", { pitch = 0.8 })
   Game.saveNow()
-  board.dropBall(self.board, self.dropX + (love.math.random() - 0.5) * 2 * cfg.dropJitter)
+  for _, x in ipairs(xs) do board.dropBall(self.board, x + (love.math.random() - 0.5) * 2 * cfg.dropJitter) end
 end
 
 function plinko:update(dt)
@@ -65,13 +81,13 @@ function plinko:update(dt)
       bus.play("plinko_peg", { pitch = 0.9 + love.math.random() * 0.3 })
     end
   end)) do
-    local bucket = cfg.buckets[hit.bucketIndex]
-    board.award(Game.save, bucket)
+    local bucket, amount = pay(self.board, hit.bucketIndex)
     Game.saveNow()
     local cx = (hit.bucketIndex - 0.5) * cfg.pegSpacing
-    self.popups[#self.popups + 1] = { x = cx, y = self.board.bottom, t = 0, text = bucket.label, big = hit.bucketIndex == 1 or hit.bucketIndex == #cfg.buckets }
+    local label = payLabel(bucket, amount)
+    self.popups[#self.popups + 1] = { x = cx, y = self.board.bottom, t = 0, text = label, big = board.gold(self.board, hit.bucketIndex) }
     self.flash[hit.bucketIndex] = 0.4
-    self.lastWin = bucket.label
+    self.lastWin = label
     if self.popups[#self.popups].big then juice.freeze(0.08); juice.shake(3, 0.2); bus.play("plinko_jackpot"); bus.duck(1)
     else bus.play("plinko_bucket", { pitch = 0.95 + love.math.random() * 0.1 }) end
   end
@@ -86,7 +102,7 @@ end
 
 -- Leaving the table (or quitting the game) still pays out every ball in flight.
 function plinko:leave()
-  for _, hit in ipairs(board.settle(self.board, love.math.random)) do board.award(Game.save, cfg.buckets[hit.bucketIndex]) end
+  for _, hit in ipairs(board.settle(self.board, love.math.random)) do pay(self.board, hit.bucketIndex) end
   Game.saveNow()
 end
 plinko.quit = plinko.leave
@@ -138,21 +154,32 @@ function plinko:draw()
   colors.set("d"); love.graphics.rectangle("fill", self.minX - 6, -14, self.maxX - self.minX + 12, 4)
   love.graphics.setColor(1, 1, 1, 1)
   sprites.draw("ball", self.dropX, -12 + math.sin(self.t * 4))
+  if self.rig.second then sprites.draw("ball", self.dropX + 9, -11 + math.sin(self.t * 4 + 1), { alpha = 0.6 }) end
+  if self.rig.magnet then -- the magnet rides the dropper; its aim line reaches further down the board
+    sprites.draw("cheat_magnet", self.dropX - 11, -12, { sx = 0.6 })
+    colors.set("R", 0.35); love.graphics.line(self.dropX + 0.5, -4, self.dropX + 0.5, 0.7 * b.bottom)
+  end
   colors.set("o", 0.5); love.graphics.line(self.dropX + 0.5, -4, self.dropX + 0.5, 20)
   love.graphics.setColor(1, 1, 1, 1)
-  for _, p in ipairs(b.pegs) do sprites.draw("peg", p.x, p.y) end
+  for _, p in ipairs(b.pegs) do
+    if p.bumper then
+      colors.set("o"); love.graphics.circle("fill", p.x, p.y, 4.5)
+      colors.set("y"); love.graphics.circle("fill", p.x, p.y, 3.5)
+      colors.set("w"); love.graphics.rectangle("fill", p.x - 1, p.y - 2, 1, 1)
+      love.graphics.setColor(1, 1, 1, 1)
+    else sprites.draw("peg", p.x, p.y) end
+  end
   -- buckets
   local s = cfg.pegSpacing
   love.graphics.setFont(Game.fonts.small)
   for i, bucket in ipairs(cfg.buckets) do
     local x = (i - 1) * s
-    local edge = i == 1 or i == #cfg.buckets
-    colors.set(self.flash[i] and "w" or (edge and "y" or "r"), self.flash[i] and 0.9 or 0.8)
+    local gold = board.gold(b, i)
+    colors.set(self.flash[i] and "w" or (gold and "y" or "r"), self.flash[i] and 0.9 or 0.8)
     love.graphics.rectangle("fill", x + 1, b.bottom, s - 2, 30)
     colors.set("k")
     love.graphics.printf(bucket.short, x, b.bottom + 6, s, "center")
-    local amt = bucket.amount < 1 and (math.floor(bucket.amount * 100 + 0.5) .. "%") or ("+" .. bucket.amount)
-    love.graphics.printf(amt, x, b.bottom + 17, s, "center")
+    love.graphics.printf(amountText(board.payout(b, i)), x, b.bottom + 17, s, "center")
   end
   love.graphics.setColor(1, 1, 1, 1)
   for _, ball in ipairs(b.balls) do sprites.draw("ball", ball.x, ball.y) end
@@ -172,7 +199,9 @@ function plinko:draw()
   love.graphics.printf("Next ball: " .. price .. " chips", 400 + px, 90, 190, "center")
   love.graphics.setFont(Game.fonts.small)
   colors.set("G")
-  love.graphics.printf("Every bucket pays a permanent upgrade.\nGold edge buckets pay double.\n\nLEFT/RIGHT or drag on the board to aim\nENTER or release to drop", 400, 116, 190, "center")
+  local rules = "Every bucket pays a permanent upgrade.\n" .. (self.rig.gold and "Gold buckets pay double." or "Gold edge buckets pay double.")
+  if self.rig.second then rules = rules .. "\nEvery ball drops a second one free." end
+  love.graphics.printf(rules .. "\n\nLEFT/RIGHT or drag on the board to aim\nENTER or release to drop", 400, 116, 190, "center")
   if self.lastWin then colors.set("y"); love.graphics.printf("Last win: " .. self.lastWin, 400, 200, 190, "center") end
   love.graphics.setColor(1, 1, 1, 1)
   self.list:draw()

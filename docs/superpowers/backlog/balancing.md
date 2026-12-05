@@ -394,3 +394,34 @@ Open: an eager player with slot 3 wins nearly every run of the current difficult
 holstered save once the rest of the tree (7b) is in, and maybe stronger late runs for players with slots.
 
 Report after 7a (no cheats): unchanged from the second look above; single-weapon runs keep their rng order.
+
+### Cheat values (step 7b, 2026-12-05)
+
+Monte Carlo on the real board and wheel (a scratch script, not committed). Plinko in upgrade units per ball,
+where 1 unit is what a normal bucket pays; 2,000 balls spread across the dropper, and the best single aim:
+
+| Plinko cheats held | Spread aim | Best aim |
+| --- | --- | --- |
+| none | 1.01 | 1.04 |
+| Magnet | 1.00 | 1.01 |
+| + Bumper Pegs | 1.00 | 1.04 |
+| + Gold Buckets | 1.04 | 1.14 |
+| + Second Ball | ×2 per purchase | ×2 per purchase |
+
+Magnet and Bumper Pegs don't add value: every bucket pays about one unit of its own stat. What they buy is
+choice: the magnet lands the ball nearer the bucket you aimed at, so you pick which stat grows. Gold Buckets add
+about 10% at the best aim. Second Ball is the only big one, a doubling at 18,000 chips; worth watching once
+players reach it.
+
+| Weighted Wheel level | Blessing | Curse |
+| --- | --- | --- |
+| 0 | 58% | 17% |
+| 1 | 64% | 14% |
+| 2 | 69% | 13% |
+| 3 | 71% | 11% |
+| 3 + Rip the Curses | 81% | 0% |
+
+Slots, share of spins that pay a weapon while some are still locked (past the first spin, 2,400 spins each):
+no cheats 43%, Held Reel 58%, Held Reel + Nudge (nudging every miss) 67%. Extra Reel adds 500 chips a spin.
+
+Report after 7b (no cheats in the sim): unchanged; B6 still fails on the Aura alone.

@@ -10,6 +10,7 @@ local grace = require("src.ui.grace")
 local high_roller = require("src.fx.high_roller")
 local customers = require("src.fx.customers")
 local cheats = require("src.game.cheats")
+local devil_mood = require("src.game.devil_mood")
 local bubble = require("src.ui.bubble")
 local dialogue = require("src.ui.dialogue")
 local lines = require("data.dialogue")
@@ -127,9 +128,20 @@ function casino:updateTalk(dt)
     self.devilBarkT = self.devilBarkT - dt
     if self.devilBarkT <= 0 then
       self.devilBarkT = nil
-      local l = pick(lines.devilBought)
+      local barks = devil_mood.barks(devil_mood.of(cheats.total(Game.save)))
+      if #barks > 0 then
+        local l = pick(barks)
+        bubble.push(self.devilTalk, l.text, { who = l.who })
+        self.devil.mode, self.devil.lookT = "look", 0 -- he turns to glare at you
+      end
+    end
+  elseif devil_mood.mutters(devil_mood.of(cheats.total(Game.save))) and not self.reveal
+    and not bubble.busy(self.devilTalk) and not bubble.busy(self.fixerTalk) then
+    self.mutterT = (self.mutterT or 25 + love.math.random() * 15) - dt -- once he's annoyed: now and then
+    if self.mutterT <= 0 then
+      self.mutterT = 25 + love.math.random() * 15
+      local l = pick(lines.devilMutter)
       bubble.push(self.devilTalk, l.text, { who = l.who })
-      self.devil.mode, self.devil.lookT = "look", 0 -- he turns to glare at you
     end
   end
   local who = bubble.updateQueue(self.fixerTalk, dt); if who then voice(who) end

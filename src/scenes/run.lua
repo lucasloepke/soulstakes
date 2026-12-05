@@ -113,7 +113,12 @@ function run:enter()
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.musicT = nil
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
-  self.spin = roulette_spin.new(require("src.game.roulette").wheel(wedges, Game.save.wedges), self.rng, debugFlags().wedge or require("src.devshot").wedge)
+  do -- the run-start wheel, rigged by the back room's roulette cheats
+    local roulette, rig = require("src.game.roulette"), cheats.rig(Game.save, "roulette")
+    local wheel = roulette.wheel(wedges, Game.save.wedges, rig)
+    self.spin = roulette_spin.new(wheel, self.rng, debugFlags().wedge or require("src.devshot").wedge,
+      { weights = roulette.weights(wheel, rig.weight), respin = rig.respin })
+  end
   do -- the first breakables, already out of view
     local camX, camY = arena.camera(self.player.x, self.player.y)
     bspawn.fill(self.breakables, self.player.x, self.player.y, camX, camY, self.rng, self:breakableAvoid())
