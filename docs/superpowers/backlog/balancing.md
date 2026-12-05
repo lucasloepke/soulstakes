@@ -372,3 +372,25 @@ The playtest said the boss "does no damage". The bots can't show it: the strong 
 The player is drawn at **1.15×** instead of 1.25×. The hitbox stays at 7: a 6.5 hitbox reshuffled which seeds survive (strong Deck 50%, typical by attempt 3 50%) without fixing anything the playtest raised.
 
 Report after both: strong Deck wins 40%, reaches 40%, maxes 2:05; typical campaigns win by attempt 3 63%; B1–B5, B8 and B9 pass; B6 fails on the Aura alone (261), as before.
+
+### Weapon slots (step 7a, 2026-12-05)
+
+The back room's holsters add weapon slots 2 and 3; the sim carries several weapons (`opt.slots`, `opt.pool`,
+`opt.ace`). Measured on the strong Deck, other weapons in the pool at Lv 1, 60 seeds unless noted:
+
+| Rule | Slots 1 | Slots 2 | Slots 3 |
+| --- | --- | --- | --- |
+| Each weapon levels on its own (as first built) | 40% | 5–25% | 0–12% |
+| Same, a bot that takes a new weapon only once the Deck is maxed and it joins at the Deck's level | — | 58% | 67% |
+| **Weapons level together (shipped)**, the strong bot | 40% | 53% | 67% |
+| Same, a bot that takes a new weapon the moment it's offered | — | 78% | 88% |
+
+With levels on their own, a second weapon split the level cards: the Deck reached Lv 6 instead of 8 and the
+bot took 2 passives instead of 5. Even an unlevelled Lv 1 die cost the Deck its pacing (25% wins). Levelling
+together removes that trap: one weapon card raises every held weapon. The Sleeve Holster went from 750 to
+2,500 chips since slot 2 is a big step. Ace in the Hole alone doesn't change the strong Deck's win rate (40%).
+
+Open: an eager player with slot 3 wins nearly every run of the current difficulty. Worth a benchmark for a
+holstered save once the rest of the tree (7b) is in, and maybe stronger late runs for players with slots.
+
+Report after 7a (no cheats): unchanged from the second look above; single-weapon runs keep their rng order.

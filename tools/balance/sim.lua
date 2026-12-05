@@ -43,12 +43,15 @@ local bspawn = require("src.game.breakable_spawn")
 local breakablesMod = require("src.run.breakables")
 local pickupsMod = require("src.run.pickups")
 
+local aceMod = require("src.game.ace")
+local cheatDefs = require("data.cheats")
 local BURST_ORDER = { "grey", "green", "blue", "red" }
 
 local passiveDefs = require("data.passives")
--- Every slot full and maxed: the weapon at max level and balance.passiveSlots passives at their max.
+-- Every slot full and maxed: each weapon slot holding a max-level weapon and balance.passiveSlots passives at
+-- their max.
 function sim.fullyBuilt(st)
-  if st.weaponLevel < weaponsData[st.weaponId].maxLevel then return false end
+  if #st.weapons < st.slots or not deal.allMaxed(st) then return false end
   local n = 0
   for id, lvl in pairs(st.passives) do
     if lvl < passiveDefs[id].maxLevel then return false end
@@ -64,19 +67,28 @@ local function defaultBot(weaponId, rng)
 end
 
 -- opt: weapon, seed, bot, save = { upgrades, relics, startLevels }, maxTime (stop early: "cut"),
--- startAt (tests: skip the clock ahead), bossHp (tests: override the boss's health).
+-- startAt (tests: skip the clock ahead), bossHp (tests: override the boss's health),
+-- slots (weapon slots, from the back room's holsters) and pool ({ { id, level } }: the weapons a free slot takes),
+-- ace (Ace in the Hole: one second life).
 function sim.run(opt)
   local rng = sim.rng(opt.seed or 1)
   local wid = opt.weapon or "deck"
   local save = opt.save or {}
   local upgrades, relics = save.upgrades or {}, save.relics or {}
-  local st = deal.newState((save.startLevels or {})[wid] or 1, wid)
+  local st = deal.newState((save.startLevels or {})[wid] or 1, wid, { slots = opt.slots or 1, pool = opt.pool or {} })
   local bot = opt.bot or defaultBot(wid, rng)
+  local aceSt = { ready = opt.ace == true }
   local S, W, p
   local powers, vacuumT = { damage = 0, speed = 0 }, 0
+  local arms = {} -- one per held weapon: { W, gun }; the first weapon's gun is made where it always was
   local function recompute()
     S = run_mods.stats(upgrades, st.passives, nil, relics, nil, powers)
-    W = weapon_stats.compute(wid, st.weaponLevel, S, st.evolved)
+    for i, w in ipairs(st.weapons) do
+      arms[i] = arms[i] or {}
+      arms[i].W = weapon_stats.compute(w.id, w.level, S, w.evolved)
+      if i > 1 and not arms[i].gun then arms[i].gun = runtimes[w.id].new(rng) end
+    end
+    W = arms[1].W
     if p then
       local gained = S.maxHp - p.maxHp
       p.maxHp, p.speed, p.armor, p.regen = S.maxHp, S.speed, S.armor, S.regen
@@ -96,7 +108,7 @@ function sim.run(opt)
   local vst = vaultsMod.new(rng)
   local vaultBorn = {}
   mgr.rate = function(t) return spawner.rate(t) * vaultsMod.surge(vst) end
-  local gun = runtimes[wid].new(rng)
+  arms[1].gun = runtimes[wid].new(rng)
   local floor = chips.newManager(rng)
   local shots = bullets.new()
   local owed, chestsLeft, phase = 0, { sim.CHESTS[1], sim.CHESTS[2] }, "fight"
@@ -159,7 +171,7 @@ function sim.run(opt)
       else T.picks = T.picks + 1 end
       deal.apply(st, c)
       recompute()
-      if not T.maxedAt and st.weaponLevel >= weaponsData[wid].maxLevel then T.maxedAt = T.t end
+      if not T.maxedAt and deal.maxed(st.weapons[1]) then T.maxedAt = T.t end
       if not T.builtAt and sim.fullyBuilt(st) then T.builtAt = T.t end
     end
     if phase == "fight" and chestsLeft[1] and T.t >= chestsLeft[1] then
@@ -214,7 +226,7 @@ function sim.run(opt)
         function(x, y, vx, vy, dmg) shots:fire(x, y, vx, vy, dmg) end)
     end
     shots:update(dt, p, false)
-    gun:update(dt, p, W, mgr, onKill, nil, nil)
+    for _, a in ipairs(arms) do a.gun:update(dt, p, a.W, mgr, onKill, nil, nil) end
     floor:update(dt, p, vacuumT > 0 and 4000 or S.magnetRadius, balance.magnet.pullSpeed, collect) -- (the vacuum, as the run)
     local cand = mgr:query(p.x, p.y, p.radius + 8)
     for i = 1, #cand do
@@ -227,16 +239,19 @@ function sim.run(opt)
     if phase == "fight" then T.peakAlive = math.max(T.peakAlive, #mgr.pool.live) end
     if opt.trace and T.t >= (T.nextTrace or 0) then
       T.nextTrace = (T.nextTrace or 0) + opt.trace
-      print(string.format("%5.0f alive %3d hp %5.1f lvl %d picks %d vault %s surge %.1f", T.t, #mgr.pool.live, p.hp, st.weaponLevel, T.picks,
+      print(string.format("%5.0f alive %3d hp %5.1f lvl %d picks %d vault %s surge %.1f", T.t, #mgr.pool.live, p.hp, st.weapons[1].level, T.picks,
         v and string.format("%.1f/%d in=%s", v.progress, arenaCfg.vaults.need, tostring(v.inside)) or "-", vaultsMod.surge(vst)))
     end
     if T.result then break end
+    if p.hp <= 0 and aceMod.revive(aceSt, p) then
+      aceMod.blast(mgr.pool.live, p.x, p.y, cheatDefs.aceRadius); shots:clear(); T.aceAt = T.t
+    end
     if p.hp <= 0 then T.result = "died" break end
     if opt.maxTime and T.t >= opt.maxTime then T.result = "cut" break end
     if phase == "fight" and T.t >= balance.runLength then startBoss() end
     if phase == "boss" and T.t - T.bossTime >= sim.BOSS_LIMIT then T.result = "timeout" end
   end
-  T.level, T.evolved, T.passives = st.weaponLevel, st.evolved, #st.passiveOrder
+  T.level, T.evolved, T.passives, T.weapons = st.weapons[1].level, st.weapons[1].evolved, #st.passiveOrder, #st.weapons
   T.bossHpLeft = boss and math.max(0, boss.hp) or nil
   return T
 end

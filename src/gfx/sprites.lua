@@ -49,6 +49,8 @@ function sprites.faced(name, facing)
   return name, facing
 end
 
+function sprites.has(name) return sprites.images[name] ~= nil end
+
 function sprites.get(name) return assert(sprites.images[name], "unknown sprite " .. tostring(name)) end
 
 -- Draws centered at (x, y). opts: r (rotation), sx, sy (scale; negative sx flips), flash, alpha.

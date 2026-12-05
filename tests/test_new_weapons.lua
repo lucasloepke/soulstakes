@@ -37,9 +37,9 @@ return {
     local found
     for i = 1, 20 do for _, c in ipairs(deal.draw(s, seededRng(i))) do if c.kind == "weapon" then found = c end end end
     T.eq(found.id, "coin"); T.eq(found.title, weapons.coin.name)
-    deal.apply(s, found, {}); T.eq(s.weaponLevel, 2)
+    deal.apply(s, found, {}); T.eq(s.weapons[1].level, 2)
   end,
-  deal_defaults_to_deck = function() T.eq(deal.newState().weaponId, "deck") end,
+  deal_defaults_to_deck = function() T.eq(deal.newState().weapons[1].id, "deck") end,
 
   dice_roll_is_one_to_six = function()
     T.eq(dice.roll(constRng(0)), 1); T.eq(dice.roll(constRng(0.999)), 6)
@@ -85,4 +85,11 @@ return {
     local aim = require("src.game.aim")
     T.near(aim.ring(0, 1, 12), 0, 1e-9); T.near(aim.ring(0, 4, 12), math.pi / 2, 1e-9)
   end,
+  every_weapon_has_a_short_line_for_its_new_card = function()
+    for _, id in ipairs(require("data.weapons").order) do
+      local w = require("data.weapons")[id]
+      T.ok(type(w.short) == "string" and #w.short <= 22, id)
+    end
+  end,
 }
+

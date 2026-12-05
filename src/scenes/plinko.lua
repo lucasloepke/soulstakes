@@ -1,6 +1,7 @@
 -- The plinko table: aim the dropper, pay per ball, every bucket pays a permanent stat.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
+local transition = require("src.ui.transition")
 local cfg = require("data.plinko")
 local board = require("src.plinko.board")
 local sprites = require("src.gfx.sprites")
@@ -28,7 +29,7 @@ function plinko:enter()
   self.list = menu_list.new({
     { label = "Drop Ball", onConfirm = function() self:drop() end,
       enabled = function() return Game.save.chips >= board.nextPrice(Game.save, cfg) end, hint = "Not enough chips" },
-    { label = "Back", onConfirm = function() scene.switch("casino") end },
+    { label = "Back", onConfirm = function() transition.go("casino", nil, { sfx = "door_out" }) end },
   }, { x = 420, y = 236, width = 150 })
   self.list.selected = 1 -- stay on Drop Ball even when broke; pressing it then shakes the price
 end
@@ -91,7 +92,7 @@ end
 plinko.quit = plinko.leave
 
 function plinko:action(a)
-  if a == "back" then bus.play("ui_back"); scene.switch("casino") return end
+  if a == "back" then transition.go("casino", nil, { sfx = "door_out" }) return end
   if a == "left" or a == "right" then return end -- dropper is moved in update()
   if a == "confirm" and not self.grace:ready() then return end
   if a == "confirm" and self.list.selected == 1 and Game.save.chips < board.nextPrice(Game.save, cfg) then

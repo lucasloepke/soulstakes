@@ -57,7 +57,9 @@ function debug.draw()
     local lines = { "FPS " .. love.timer.getFPS() }
     if scene.currentName() == "run" and cur.enemies then
       lines[#lines + 1] = "enemies " .. #cur.enemies.pool.live
-      if cur.cards.pool then lines[#lines + 1] = "shots " .. #cur.cards.pool.live end
+      for _, arm in ipairs(cur.arms or {}) do
+        if arm.rt.pool then lines[#lines + 1] = arm.id .. " shots " .. #arm.rt.pool.live end
+      end
       if cur.chips then lines[#lines + 1] = "chips " .. #cur.chips.pool.live end
       if cur.bullets then lines[#lines + 1] = "bullets " .. #cur.bullets.pool.live end
     end

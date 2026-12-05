@@ -6,7 +6,8 @@ local wedges = require("data.roulette")
 local relics = require("data.relics")
 local cfg = require("data.slots")
 
-local function fresh() local s = save.defaults(); s.goldChips = 10; return s end
+-- A save that has spun before (the very first spin always pays a weapon; see first_spin_*).
+local function fresh() local s = save.defaults(); s.goldChips = 10; s.slots.spins = 1; return s end
 local function lockedCount(s) local n = 0; for _, v in pairs(s.unlocked) do if not v then n = n + 1 end end; return n end
 
 return {
@@ -17,7 +18,7 @@ return {
     s.goldChips = 1; T.eq(slots.canSpin(s), true)
   end,
   spin_costs_one_gold_chip = function()
-    local s = fresh(); slots.spin(s, constRng(0.99)); T.eq(s.goldChips, 9); T.eq(s.slots.spins, 1)
+    local s = fresh(); slots.spin(s, constRng(0.99)); T.eq(s.goldChips, 9); T.eq(s.slots.spins, 2)
   end,
   low_roll_unlocks_a_weapon_with_three_of_its_symbol = function()
     local s = fresh()
@@ -93,5 +94,17 @@ return {
       end
     end
     T.ok(seen > 0)
+  end,
+  first_spin_always_pays_a_weapon = function()
+    for seed = 1, 40 do
+      local s = save.defaults(); s.goldChips = 1
+      local r = slots.spin(s, seededRng(seed))
+      T.eq(r.kind, "weapon"); T.eq(s.unlocked[r.id], true)
+    end
+  end,
+  first_spin_with_every_weapon_owned_pays_as_usual = function()
+    local s = save.defaults(); s.goldChips = 1
+    for id in pairs(s.unlocked) do s.unlocked[id] = true end
+    T.eq(slots.spin(s, constRng(0.99)).kind ~= "weapon", true)
   end,
 }

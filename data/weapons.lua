@@ -8,6 +8,7 @@ return {
   deck = {
     name = "Deck of Cards", icon = "icon_deck", symbol = "card",
     desc = "Throws a fan of cards at the nearest enemy.",
+    short = "Fans of cards",
     base = { count = 1, damage = 10, cooldown = 0.8, speed = 220, spread = 30, lifetime = 1.2, pierce = 0, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { count = 1 }, [5] = { cooldownMult = -0.15 },
@@ -23,6 +24,7 @@ return {
   dice = {
     name = "Dice Bombs", icon = "icon_dice", symbol = "die",
     desc = "Lobs dice that explode for 1 to 6 times their damage.",
+    short = "Exploding dice",
     base = { count = 1, damage = 6, cooldown = 1.25, radius = 30, flight = 0.45, range = 200, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.25 }, [5] = { cooldownMult = -0.15 },
@@ -38,6 +40,7 @@ return {
   coin = {
     name = "Lucky Coin", icon = "icon_coin", symbol = "coin",
     desc = "A coin that ricochets between enemies; 1 in 4 hits flip for double damage.",
+    short = "A ricocheting coin",
     base = { count = 1, damage = 7, cooldown = 1.25, speed = 260, bounces = 2, bounceRange = 110, flip = 0.25, lifetime = 1.5, size = 1 },
     path = {
       [2] = { bounces = 1 }, [3] = { damageMult = 0.25 }, [4] = { count = 1 }, [5] = { cooldownMult = -0.15 },
@@ -52,6 +55,7 @@ return {
   aura = {
     name = "Roulette Aura", icon = "icon_aura", symbol = "wheel",
     desc = "Chips spin around you; each hit doubles, knocks back, or slows.",
+    short = "Chips orbit you",
     base = { count = 3, damage = 13, radius = 44, spin = 3.0, hitEvery = 0.6, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.2 }, [5] = { count = 1 },

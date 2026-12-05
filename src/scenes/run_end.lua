@@ -1,7 +1,7 @@
 -- Run summary: banks the haul exactly once on entry, then offers what to do next.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
-local balance = require("data.balance")
+local cheats = require("src.game.cheats")
 local economy = require("src.game.economy")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
@@ -14,7 +14,7 @@ local run_end = {}
 function run_end:enter(p)
   self.t, self.p = 0, p
   self.grace = grace.new(0.5) -- keys held from the run (Esc, Enter) must not skip the summary
-  self.kept = economy.bank(p.haul or 0, p.won, balance.deathKeep, p.bet)
+  self.kept = economy.bank(p.haul or 0, p.won, cheats.deathKeep(Game.save), p.bet) -- Lined Pockets raise the share
   local s = Game.save
   s.chips = s.chips + self.kept
   s.goldChips = s.goldChips + (p.gold or 0)
@@ -55,7 +55,7 @@ function run_end:draw()
   if p.modifier then table.insert(rows, 1, { "Roulette", p.modifier }) end
   if p.bet then rows[#rows + 1] = { "Bet", p.won and "Won  x2" or "Lost" } end
   local note = ""
-  if not p.won and not p.bet then note = string.format("  (%d%% on death)", math.floor(balance.deathKeep * 100 + 0.5)) end
+  if not p.won and not p.bet then note = string.format("  (%d%% on death)", math.floor(cheats.deathKeep(Game.save) * 100 + 0.5)) end
   rows[#rows + 1] = { "Kept", self.kept .. note }
   if (p.gold or 0) > 0 then rows[#rows + 1] = { "Gold chips", "+" .. p.gold } end
   for i, r in ipairs(rows) do

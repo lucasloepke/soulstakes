@@ -1,6 +1,7 @@
 -- The casino floor: pick a table. The devil watches from the high-roller window.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
+local transition = require("src.ui.transition")
 local sprites = require("src.gfx.sprites")
 local menu_list = require("src.ui.menu_list")
 local chip_counter = require("src.ui.chip_counter")
@@ -8,6 +9,10 @@ local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
 local high_roller = require("src.fx.high_roller")
 local customers = require("src.fx.customers")
+local cheats = require("src.game.cheats")
+local bubble = require("src.ui.bubble")
+local dialogue = require("src.ui.dialogue")
+local lines = require("data.dialogue")
 
 local casino = {}
 
@@ -20,15 +25,42 @@ casino.hotspots = {
     desc = "Bet chips to make a weapon start runs at a higher level.", stand = { 451, 272 }, cx = 451, sprite = "casino_blackjack" },
 }
 
+-- The back room's door, in the back wall right of the sconces (step 7a). Always there; a stop once the room
+-- is open (after the first slots spin).
+casino.door = { id = "backroom", x = 568, y = 86, w = 36, h = 64, scene = "backroom", title = "THE BACK ROOM",
+  desc = "The fixer sells cheats. Cash up front.", stand = { 586, 196 }, cx = 586, door = true }
+
+-- Where the gambler can go: the tables, then the door once it's open.
+function casino.stops(save)
+  local out = {}
+  for i, h in ipairs(casino.hotspots) do out[i] = h end
+  if cheats.backRoomOpen(save) then out[#out + 1] = casino.door end
+  return out
+end
+
 local WALL_BOTTOM = 150
 local TWEEN = 0.25
+local REVEAL = { creak = 0.5, lean = 1.0, talk = 1.5, done = 2.0 } -- the door's first opening, in seconds
 
-function casino:enter()
+local function pick(list) return list[love.math.random(#list)] end
+
+function casino:enter(params)
+  params = params or {}
   bus.music("casino")
   self.t = 0
   self.grace = grace.new(0.2)
-  self.sel = self.sel or 1
-  local s = casino.hotspots[self.sel].stand
+  self.stopList = casino.stops(Game.save)
+  if params.fromBackRoom then self.sel = #self.stopList end
+  self.sel = math.min(self.sel or 1, #self.stopList)
+  self.fixerTalk, self.devilTalk = bubble.queue(), bubble.queue()
+  self.psstT = 4 + love.math.random() * 4
+  self.reveal = nil
+  if cheats.backRoomOpen(Game.save) and not Game.save.backRoom.revealed then
+    self.reveal = { t = 0 } -- the door creaks open and the fixer leans out, once
+    Game.save.backRoom.revealed = true; Game.saveNow()
+  end
+  self.devilBarkT = params.bought and 0.7 or nil -- you bought a cheat: he noticed
+  local s = self.stopList[self.sel].stand
   self.gx, self.gy = s[1], s[2]
   self.from, self.tweenT = { self.gx, self.gy }, TWEEN
   self.facing = 1
@@ -41,15 +73,68 @@ end
 
 function casino:select(i)
   if i == self.sel then return end
-  local old = casino.hotspots[self.sel].stand
+  local old = self.stopList[self.sel].stand
   self.sel = i
-  local new = casino.hotspots[i].stand
+  local new = self.stopList[i].stand
   self.from, self.tweenT = { self.gx, self.gy }, 0
   bus.play("ui_hover")
   self.facing = new[1] < old[1] and -1 or 1
 end
 
-function casino:enterTable() bus.play("ui_press"); scene.switch(casino.hotspots[self.sel].scene) end
+function casino:enterTable()
+  local to = self.stopList[self.sel].scene
+  transition.go(to, nil, to == "backroom" and { sfx = "backroom_in", hush = true } or { sfx = "door_in" })
+end
+
+-- The door is open (drawn ajar, the fixer in it) once the reveal has creaked it open.
+function casino:doorOpen()
+  if not cheats.backRoomOpen(Game.save) then return false end
+  return not self.reveal or self.reveal.t >= REVEAL.creak
+end
+
+-- How far the fixer has leaned out of the doorway, 0..1.
+function casino:fixerLean()
+  if not self:doorOpen() then return 0 end
+  if not self.reveal then return 1 end
+  return math.max(0, math.min(1, (self.reveal.t - REVEAL.lean) / 0.35))
+end
+
+local function voice(who)
+  local name, pitch = dialogue.voice(who, love.math.random)
+  bus.play(name, { pitch = pitch })
+end
+
+function casino:updateTalk(dt)
+  local r = self.reveal
+  if r then
+    local before = r.t
+    r.t = r.t + dt
+    if before < REVEAL.creak and r.t >= REVEAL.creak then bus.play("door_creak") end
+    if before < REVEAL.talk and r.t >= REVEAL.talk then
+      for _, l in ipairs(lines.reveal) do bubble.push(self.fixerTalk, l, { who = "fixer" }) end
+    end
+    if r.t >= REVEAL.done and not bubble.busy(self.fixerTalk) then self.reveal = nil end
+  elseif cheats.backRoomOpen(Game.save) and not bubble.busy(self.fixerTalk) then
+    -- now and then: he calls you over (until you've met him), or tells you you can afford something
+    self.psstT = self.psstT - dt
+    if self.psstT <= 0 then
+      local met = Game.save.backRoom.met
+      if not met or cheats.anyAffordable(Game.save) then bubble.push(self.fixerTalk, pick(lines.psst), { who = "fixer" }) end
+      self.psstT = met and 20 + love.math.random() * 15 or 9 + love.math.random() * 5
+    end
+  end
+  if self.devilBarkT then
+    self.devilBarkT = self.devilBarkT - dt
+    if self.devilBarkT <= 0 then
+      self.devilBarkT = nil
+      local l = pick(lines.devilBought)
+      bubble.push(self.devilTalk, l.text, { who = l.who })
+      self.devil.mode, self.devil.lookT = "look", 0 -- he turns to glare at you
+    end
+  end
+  local who = bubble.updateQueue(self.fixerTalk, dt); if who then voice(who) end
+  who = bubble.updateQueue(self.devilTalk, dt); if who then voice(who) end
+end
 
 function casino:update(dt)
   self.t = self.t + dt
@@ -57,17 +142,18 @@ function casino:update(dt)
   self.back:update(dt)
   high_roller.update(self.devil, dt)
   customers.update(self.crowd, dt)
+  self:updateTalk(dt)
   if self.tweenT < TWEEN then
     self.tweenT = math.min(TWEEN, self.tweenT + dt)
     local k = 1 - (1 - self.tweenT / TWEEN) ^ 3 -- ease out
-    local to = casino.hotspots[self.sel].stand
+    local to = self.stopList[self.sel].stand
     self.gx = self.from[1] + (to[1] - self.from[1]) * k
     self.gy = self.from[2] + (to[2] - self.from[2]) * k
   end
 end
 
 function casino:action(a)
-  local n = #casino.hotspots
+  local n = #self.stopList
   if a == "back" then bus.play("ui_back"); scene.switch("menu")
   elseif a == "left" or a == "up" then self:select((self.sel - 2) % n + 1)
   elseif a == "right" or a == "down" then self:select(self.sel % n + 1)
@@ -77,13 +163,13 @@ end
 local function hit(h, x, y) return x >= h.x and x <= h.x + h.w and y >= h.y and y <= h.y + h.h end
 
 function casino:mousemoved(x, y)
-  for i, h in ipairs(casino.hotspots) do if hit(h, x, y) then self:select(i) end end
+  for i, h in ipairs(self.stopList) do if hit(h, x, y) then self:select(i) end end
   self.back.selected = self.back:indexAt(x, y) and 1 or 0
 end
 
 function casino:mousepressed(x, y, b)
   if b ~= 1 or not self.grace:ready() then return end
-  for i, h in ipairs(casino.hotspots) do if hit(h, x, y) then self:select(i); self:enterTable() return end end
+  for i, h in ipairs(self.stopList) do if hit(h, x, y) then self:select(i); self:enterTable() return end end
   self.back:click(x, y)
 end
 
@@ -197,6 +283,32 @@ local function rope()
   for _, x in ipairs(POSTS) do art("casino_post", x, y0 - 3) end
 end
 
+-- The back room's door, shut or ajar with the fixer leaning out of it; its frame glows when selected.
+function casino:drawDoor(t)
+  local d = casino.door
+  local open = self:doorOpen()
+  art(open and "casino_door_open" or "casino_door", d.x, d.y)
+  local lean = self:fixerLean()
+  if lean > 0 then
+    love.graphics.setScissor(d.x + 4, d.y + 5, d.w - 8, d.h - 5) -- he's inside the frame
+    local hop = math.floor(math.sin(t * 1.3) * 0.6 + 0.5)            -- shifting his weight
+    sprites.draw("fixer", d.cx + 2 + math.floor((1 - lean) * 18), d.y + d.h - 28 + hop, { sx = 2 })
+    love.graphics.setScissor()
+  end
+  if open then
+    local sel = self.stopList[self.sel] == d
+    love.graphics.setFont(Game.fonts.small)
+    if sel then
+      colors.set("y", 0.55 + 0.45 * math.sin(t * 6)); love.graphics.setLineWidth(2)
+      love.graphics.rectangle("line", d.x - 3, d.y - 3, d.w + 6, d.h + 3, 3, 3)
+      love.graphics.setLineWidth(1)
+    end
+    colors.set("k"); love.graphics.printf("BACK ROOM", d.cx - 40, d.y - 13, 80, "center")
+    colors.set(sel and "y" or "G"); love.graphics.printf("BACK ROOM", d.cx - 40, d.y - 14, 80, "center")
+    love.graphics.setColor(1, 1, 1, 1)
+  end
+end
+
 function casino:draw()
   local t = self.t
   -- carpet, wallpaper and wainscot
@@ -210,6 +322,7 @@ function casino:draw()
   highRollers(t, self.devil)
   sconce(120, 44, t, 1); sconce(200, 44, t, 2.4); sconce(440, 44, t, 3.1); sconce(520, 44, t, 4.7)
   rope()
+  self:drawDoor(t)
   -- tables, gambler sorted by depth
   local items = {}
   for i, h in ipairs(casino.hotspots) do items[#items + 1] = { y = h.y + h.h, i = i } end
@@ -244,8 +357,12 @@ function casino:draw()
       love.graphics.setColor(1, 1, 1, 1)
     end
   end
+  -- who's talking
+  local d = casino.door
+  bubble.drawQueue(self.fixerTalk, d.cx - 4, d.y + d.h - 58)
+  bubble.drawQueue(self.devilTalk, FRAME.x + FRAME.w / 2 + math.floor(self.devil.x + 0.5), FRAME.y + 26)
   -- info panel
-  local h = casino.hotspots[self.sel]
+  local h = self.stopList[self.sel]
   colors.set("k", 0.75); love.graphics.rectangle("fill", 120, 318, 400, 36)
   colors.set("y"); love.graphics.rectangle("line", 120.5, 318.5, 399, 35)
   love.graphics.setFont(Game.fonts.normal)

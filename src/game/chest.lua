@@ -22,9 +22,10 @@ end
 function chest.open(state, rng)
   local count = chest.roll(rng)
   local out = { count = count, lines = {}, fallback = 0 }
-  if deal.canEvolve(state) then
-    local wd = weapons[state.weaponId]
-    state.evolved = true
+  local w = deal.evolvable(state)
+  if w then
+    local wd = weapons[w.id]
+    w.evolved = true
     out.evolution = { from = wd.name, to = wd.evolution.name, icon = wd.evolution.icon }
   end
   for _ = 1, count do

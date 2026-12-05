@@ -14,6 +14,8 @@ function save.defaults()
     wedges = {},                        -- extra roulette wedge id -> true once the slots pay it
     slots = { spins = 0, sinceWeapon = 0 },
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
+    cheats = {},                        -- the back room's cheat tree: node id -> level bought
+    backRoom = { revealed = false, met = false }, -- the door has opened on the floor; the fixer's introduction
     settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false, aim = "movement" },
   }
 end

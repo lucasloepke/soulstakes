@@ -2,6 +2,7 @@
 -- The result is decided (and saved) the moment the lever is pulled; the reels then spin to show it.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
+local transition = require("src.ui.transition")
 local slotsLogic = require("src.game.slots")
 local sprites = require("src.gfx.sprites")
 local menu_list = require("src.ui.menu_list")
@@ -32,7 +33,7 @@ function slotsScene:buildMenu()
     { label = "Spin", onConfirm = function() self:pull() end,
       enabled = function() return not self.spin and slotsLogic.canSpin(Game.save) end,
       hint = not slotsLogic.canSpin(Game.save) and "Need a gold chip" or nil },
-    { label = "Back", onConfirm = function() scene.switch("casino") end },
+    { label = "Back", onConfirm = function() transition.go("casino", nil, { sfx = "door_out" }) end },
   }, { x = 240, y = 294, width = 160 })
 end
 
@@ -77,7 +78,7 @@ function slotsScene:update(dt)
 end
 
 function slotsScene:action(a)
-  if a == "back" and not self.spin then bus.play("ui_back"); scene.switch("casino") return end
+  if a == "back" and not self.spin then transition.go("casino", nil, { sfx = "door_out" }) return end
   if self.grace:ready() then self.list:action(a) end
 end
 function slotsScene:mousemoved(x, y) self.list:hover(x, y) end

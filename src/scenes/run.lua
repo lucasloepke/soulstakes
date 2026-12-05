@@ -46,6 +46,9 @@ local guardianDefs = require("data.lairs")
 local aim = require("src.game.aim")
 local chest = require("src.game.chest")
 local chest_screen = require("src.run.chest_screen")
+local cheats = require("src.game.cheats")
+local ace = require("src.game.ace")
+local cheatDefs = require("data.cheats")
 
 local run = {}
 
@@ -53,7 +56,15 @@ local function debugFlags() return Game.debug or { god = false, timeScale = 1 } 
 
 function run:recompute()
   self.stats = run_mods.stats(Game.save.upgrades, self.deal.passives, self.mod, Game.save.relics, self.runMods, self.powers)
-  self.weapon = weapon_stats.compute(self.deal.weaponId, self.deal.weaponLevel, self.stats, self.deal.evolved)
+  -- one arm per held weapon: its stats and its runtime (made when the weapon joins the run)
+  self.arms = self.arms or {}
+  for i, w in ipairs(self.deal.weapons) do
+    local arm = self.arms[i] or { id = w.id }
+    arm.w = weapon_stats.compute(w.id, w.level, self.stats, w.evolved)
+    arm.rt = arm.rt or weaponRuntimes[w.id].new(self.rng)
+    self.arms[i] = arm
+  end
+  self.weapon = self.arms[1].w -- the weapon the run started with (the pause screen's stats)
   local p = self.player
   if p then
     local gained = self.stats.maxHp - p.maxHp
@@ -69,7 +80,13 @@ function run:enter()
   self.ended, self.paused = nil, false
   local wid = Game.save.startWeapon
   if not (weaponDefs[wid] and Game.save.unlocked[wid]) then wid = "deck" end
-  self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid)
+  -- the back room's holsters open more weapon slots; a free one can take any other unlocked weapon
+  local pool = {}
+  for _, id in ipairs(weaponDefs.order) do
+    if id ~= wid and Game.save.unlocked[id] then pool[#pool + 1] = { id = id, level = Game.save.startLevels[id] or 1 } end
+  end
+  self.deal = deal.newState(Game.save.startLevels[wid] or 1, wid, { slots = cheats.weaponSlots(Game.save), pool = pool })
+  self.arms = nil
   self.runMods, self.powers, self.vacuumT = {}, { damage = 0, speed = 0 }, 0 -- cursed slot results, power-ups
   local layout = arena.layout(self.rng)
   self.breakables, self.breakSpawn, self.pickups, self.machines = {}, bspawn.new(), {}, layout.slots
@@ -85,7 +102,6 @@ function run:enter()
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
   self.enemies.rate = function(t) return spawner.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
-  self.cards = weaponRuntimes[wid].new(self.rng) -- the run's weapon (cards, dice, coins or the aura)
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
   self.owed, self.picking, self.chestScreen, self.chestAt = 0, nil, nil, nil
@@ -93,6 +109,7 @@ function run:enter()
   self.hitSoundT = 0
   self.levelup, self.fx, self.rings = levelup.new(), particles.new(400), {}
   self.flashT, self.levelTextT = 0, 0
+  self.ace, self.aceT = ace.new(Game.save), 0 -- Ace in the Hole: one second life a run
   self.phase, self.mod, self.bet, self.gold = "spin", nil, false, 0
   self.musicT = nil
   self.boss, self.bossPat, self.bannerT, self.victoryT, self.bossShotT = nil, nil, 0, nil, 0
@@ -114,6 +131,9 @@ function run:enter()
     self.player.x, self.player.y = l.x, l.y + dy
   end
   if ds.haul then self.haul = ds.haul end
+  if ds.give and #self.deal.weapons < self.deal.slots then
+    deal.apply(self.deal, { kind = "weapon", id = ds.give, new = true, startLevel = 3 }, self); self:recompute()
+  end
   bus.music("spin") -- the wheel's jingle; the run music starts once you take the result
   require("src.ui.chip_counter").reset("haul", 0)
   require("src.ui.chip_counter").setSilent("haul", true)
@@ -132,11 +152,22 @@ function run:finish(result)
   self.ended = result
   bus.play(result == "won" and "run_won" or "run_lost"); bus.duck(1.5)
   scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = self.t,
-    weaponLevel = self.deal.weaponLevel, bet = self.bet, gold = result == "won" and self.gold or 0,
+    weaponLevel = self.deal.weapons[1].level, bet = self.bet, gold = result == "won" and self.gold or 0,
     modifier = self.mod and self.mod.name })
 end
 
 -- Closing the window mid-run counts as abandoning it (keeps the death share, records the run).
+-- Ace in the Hole: you're back at half HP, the crowd is thrown off you and the air is cleared of bullets.
+function run:aceFired()
+  local p = self.player
+  ace.blast(self.enemies.pool.live, p.x, p.y, cheatDefs.aceRadius)
+  self.bullets:clear()
+  bus.play("ace_revive"); bus.duck(1.2); juice.freeze(0.12); juice.shake(6, 0.5)
+  self.flashT, self.aceT = 0.12, 1.8
+  self.rings[#self.rings + 1] = { x = p.x, y = p.y, t = 0 }
+  self.fx:burst(p.x, p.y, 50, { speedMin = 80, speedMax = 280, life = 0.8, drag = 2.5, colors = { "y", "w", "o" }, size = 2 }, self.rng)
+end
+
 function run:quit() if not self.ended then self:finish("died") end end
 
 function run:onKill(e)
@@ -352,7 +383,7 @@ function run:updateMachines(dt)
   end
 end
 
-function run:weaponMaxed() return self.deal.weaponLevel >= weaponDefs[self.deal.weaponId].maxLevel end
+function run:weaponMaxed() return deal.allMaxed(self.deal) end
 
 function run:pullMachine(m)
   if m.spinT > 0 then return end
@@ -368,7 +399,10 @@ function run:machinePays(m)
   m.pending, m.result, m.textT = nil, r, 2.5
   if r.weapon then
     if self:weaponMaxed() then r = { short = "+50 CHIPS", curse = false }; self.haul = self.haul + 50; m.result = r -- maxed meanwhile
-    else self.deal.weaponLevel = self.deal.weaponLevel + 1; hud.slotFlash() end
+    else -- a level, for every weapon that can still take one
+      local w = deal.levelAll(self.deal)
+      hud.slotFlash(loadout.slotFor(self.deal, { kind = "weapon", id = w.id }))
+    end
   else
     self.runMods[#self.runMods + 1] = r.mod
   end
@@ -453,6 +487,7 @@ function run:updateFx(dt)
   end
   self.flashT = math.max(0, self.flashT - dt)
   self.levelTextT = math.max(0, self.levelTextT - dt)
+  self.aceT = math.max(0, self.aceT - dt)
 end
 
 function run:levelUpEvent(e)
@@ -542,9 +577,11 @@ function run:update(dt)
   self.guardianBannerT = math.max(0, self.guardianBannerT - dt)
   self.aimToastT = math.max(0, (self.aimToastT or 0) - dt)
   self.bullets:update(dt, p, debugFlags().god)
-  self.cards:update(dt, p, self.weapon, self.enemies, function(e) self:onKill(e) end,
-    function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
-    function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
+  for _, arm in ipairs(self.arms) do
+    arm.rt:update(dt, p, arm.w, self.enemies, function(e) self:onKill(e) end,
+      function() if self.hitSoundT <= 0 then self.hitSoundT = 0.05; bus.play("enemy_hit", { pitch = 0.9 + self.rng() * 0.3 }) end end,
+      function() bus.play("card_throw", { pitch = 0.95 + self.rng() * 0.1 }) end)
+  end
   local magnet = (self.phase == "victory" or self.vacuumT > 0) and 4000 or self.stats.magnetRadius -- the winnings fly to you
   self.chips:update(dt, p, magnet, balance.magnet.pullSpeed, function(v, xp, c) self:onCollect(v, xp, c) end)
   -- contact damage
@@ -556,6 +593,7 @@ function run:update(dt)
       if dx * dx + dy * dy <= r * r then player.hurt(p, e.stats.damage, debugFlags().god) end
     end
   end
+  if p.hp <= 0 and ace.revive(self.ace, p) then self:aceFired() end
   if p.hp <= 0 then self:finish("died") return end
   if self.phase == "fight" and self.t >= self.length then self:openOffer() return end
   if self.victoryT then
@@ -674,7 +712,7 @@ function run:draw()
   love.graphics.setColor(1, 1, 1, 1)
   player.drawAim(p, self.t)
   hud.playerHealth(p)
-  self.cards:draw(sprites)
+  for _, arm in ipairs(self.arms) do arm.rt:draw(sprites) end
   self.bullets:draw(sprites)
   self.fx:draw()
   machines_view.drawText(self.machines, self.nearMachine, self.haul, self.t)
@@ -703,6 +741,13 @@ function run:draw()
   if self.picking then card_pick.draw(self.picking) end
   if self.chestScreen then chest_screen.draw(self.chestScreen) end
   if self.levelTextT > 0 then require("src.run.level_text").draw(self.levelTextT) end
+  if self.aceT > 0 then -- the second life's banner
+    local a = math.min(1, self.aceT / 0.4)
+    love.graphics.setFont(Game.fonts.big)
+    colors.set("k", a); love.graphics.printf("ACE IN THE HOLE", 1, 121, 640, "center")
+    colors.set("y", a); love.graphics.printf("ACE IN THE HOLE", 0, 120, 640, "center")
+    love.graphics.setColor(1, 1, 1, 1)
+  end
   if (self.aimToastT or 0) > 0 and not self.paused then -- "AIM  MOUSE" over the player after R
     local a = math.min(1, self.aimToastT / 0.3)
     local style = require("src.devshot").aim or Game.save.settings.aim

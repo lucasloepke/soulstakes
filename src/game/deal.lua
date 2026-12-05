@@ -4,10 +4,28 @@ local weapons = require("data.weapons")
 local passiveDefs = require("data.passives")
 local deal = {}
 
--- weaponId: the run's one weapon (default the deck); weaponLevel: the level it starts at.
-function deal.newState(weaponLevel, weaponId)
-  return { meter = 0, picks = 0, owed = 0, weaponLevel = weaponLevel or 1, weaponId = weaponId or "deck", passives = {},
-    passiveOrder = {}, evolved = false }
+-- weaponId: the weapon the run starts with (default the deck); weaponLevel: the level it starts at.
+-- opts.slots: weapon slots (1 until the back room's holsters); opts.pool: the other unlocked weapons a free
+-- slot can take, { { id, level = its start level } }.
+-- state.weapons: { { id, level, evolved } } in the order taken; the first is the one the run started with.
+function deal.newState(weaponLevel, weaponId, opts)
+  opts = opts or {}
+  return { meter = 0, picks = 0, owed = 0, passives = {}, passiveOrder = {},
+    weapons = { { id = weaponId or "deck", level = weaponLevel or 1, evolved = false } },
+    slots = opts.slots or 1, pool = opts.pool or {} }
+end
+
+-- The held weapon with this id, or nil.
+function deal.weapon(state, id)
+  for _, w in ipairs(state.weapons) do if w.id == id then return w end end
+end
+
+function deal.maxed(w) return w.level >= weapons[w.id].maxLevel end
+
+-- Every held weapon is at its max level.
+function deal.allMaxed(state)
+  for _, w in ipairs(state.weapons) do if not deal.maxed(w) then return false end end
+  return true
 end
 
 function deal.needed(picks) return balance.luck.base + balance.luck.perLevel * picks end
@@ -28,20 +46,33 @@ local function passiveCount(state) local n = 0; for _ in pairs(state.passives) d
 
 function deal.candidates(state)
   local list = {}
-  local wd = weapons[state.weaponId]
-  if state.weaponLevel < wd.maxLevel then
-    local nextL = state.weaponLevel + 1
-    list[#list + 1] = { kind = "weapon", id = state.weaponId, title = wd.name, icon = wd.icon,
-      level = "Lv " .. state.weaponLevel .. " > " .. nextL, desc = wd.pathText[nextL] }
+  local partners = {} -- passive id -> the icon of the held weapon it evolves
+  for _, w in ipairs(state.weapons) do -- one level card: it raises every weapon you hold (see deal.levelAll)
+    local wd = weapons[w.id]
+    if w.level < wd.maxLevel and not list[1] then
+      local nextL = w.level + 1
+      list[1] = { kind = "weapon", id = w.id, title = wd.name, icon = wd.icon,
+        level = "Lv " .. w.level .. " > " .. nextL, desc = wd.pathText[nextL] }
+      if #state.weapons > 1 then list[1].title, list[1].desc = "Every Weapon", "+1 level to every weapon" end
+    end
+    if wd.evolution then partners[wd.evolution.passive] = partners[wd.evolution.passive] or wd.icon end
+  end
+  if #state.weapons < state.slots then -- a free slot: your other weapons, new
+    for _, p in ipairs(state.pool) do
+      if not deal.weapon(state, p.id) then
+        local wd = weapons[p.id]
+        list[#list + 1] = { kind = "weapon", new = true, id = p.id, title = wd.name, icon = wd.icon, level = "NEW",
+          desc = wd.short .. (p.level > 1 and (", Lv " .. p.level) or ""), startLevel = p.level }
+      end
+    end
   end
   local ids = {}
   for id in pairs(passiveDefs) do ids[#ids + 1] = id end
   table.sort(ids)
   local slotFree = passiveCount(state) < balance.passiveSlots
-  local partnerId = wd.evolution and wd.evolution.passive
   for _, id in ipairs(ids) do
     local def, lvl = passiveDefs[id], state.passives[id]
-    local partner = id == partnerId and wd.icon or nil -- this passive evolves the run's weapon
+    local partner = partners[id] -- this passive evolves one of the run's weapons
     if lvl and lvl < def.maxLevel then
       list[#list + 1] = { kind = "passive", id = id, title = def.name, icon = def.icon, level = "Lv " .. lvl .. " > " .. (lvl + 1), desc = def.desc, partner = partner }
     elseif not lvl and slotFree then
@@ -60,13 +91,19 @@ local function fallbacks()
   }
 end
 
--- Three cards: the weapon card always, while the weapon can level, at a random spot; the rest random passives;
--- fallbacks only when fewer than three can be offered.
+-- Three cards: the weapon level always, while one can level, at a random spot; the rest random: passives and
+-- new weapons; fallbacks only when fewer than three can be offered. A free slot with every held weapon maxed
+-- promises a new weapon.
 function deal.draw(state, rng)
-  local list, weapon = {}, nil
+  local list, levels, news, weapon = {}, {}, {}, nil
   for _, c in ipairs(deal.candidates(state)) do
-    if c.kind == "weapon" then weapon = c else list[#list + 1] = c end
+    if c.kind ~= "weapon" then list[#list + 1] = c elseif c.new then news[#news + 1] = c else levels[#levels + 1] = c end
   end
+  local promised = #levels > 0 and levels or news
+  if #promised == 1 then weapon = table.remove(promised, 1)
+  elseif #promised > 1 then weapon = table.remove(promised, rng(#promised)) end
+  for _, c in ipairs(levels) do list[#list + 1] = c end
+  for _, c in ipairs(news) do list[#list + 1] = c end
   for i = #list, 2, -1 do local j = rng(i); list[i], list[j] = list[j], list[i] end
   local out = {}
   for i = 1, math.min(weapon and 2 or 3, #list) do out[i] = list[i] end
@@ -78,9 +115,20 @@ function deal.draw(state, rng)
   return out
 end
 
+-- A level for every held weapon that isn't maxed: weapons level together, so a second one never splits the
+-- levels the first would have had. Returns the first weapon raised, or nil.
+function deal.levelAll(state)
+  local first
+  for _, w in ipairs(state.weapons) do
+    if not deal.maxed(w) then w.level = w.level + 1; first = first or w end
+  end
+  return first
+end
+
 function deal.apply(state, card, run)
   if card.kind == "weapon" then
-    state.weaponLevel = math.min(weapons[state.weaponId].maxLevel, state.weaponLevel + 1)
+    if card.new then state.weapons[#state.weapons + 1] = { id = card.id, level = card.startLevel or 1, evolved = false }
+    else deal.levelAll(state) end
   elseif card.kind == "passive" then
     if not state.passives[card.id] then
       state.passiveOrder = state.passiveOrder or {}
@@ -92,12 +140,16 @@ function deal.apply(state, card, run)
   end
 end
 
--- The run's weapon can evolve at the next chest: maxed, its partner passive owned, not evolved yet.
-function deal.canEvolve(state)
-  local wd = weapons[state.weaponId]
-  local partner = wd.evolution and wd.evolution.passive
-  return not state.evolved and state.weaponLevel >= wd.maxLevel and partner ~= nil and (state.passives[partner] or 0) >= 1
+-- The first held weapon that can evolve at the next chest: maxed, its partner passive owned, not evolved yet.
+function deal.evolvable(state)
+  for _, w in ipairs(state.weapons) do
+    local wd = weapons[w.id]
+    local partner = wd.evolution and wd.evolution.passive
+    if not w.evolved and w.level >= wd.maxLevel and partner ~= nil and (state.passives[partner] or 0) >= 1 then return w end
+  end
 end
+
+function deal.canEvolve(state) return deal.evolvable(state) ~= nil end
 
 -- One free level-up (a chest): a random candidate, applied. nil when nothing can level.
 function deal.levelUp(state, rng)
