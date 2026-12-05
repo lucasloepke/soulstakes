@@ -10,6 +10,15 @@ local backdrop = require("src.ui.backdrop")
 local colors = require("src.ui.colors")
 local statsCalc = require("src.game.stats")
 
+local circles = require("src.game.circles")
+
+-- Wins per open circle, deepest last: "4 / 1" (a circle not yet open isn't listed).
+local function circleWins(s)
+  local out = {}
+  for n = 1, circles.open(s) do out[#out + 1] = tostring(s.circle.wins[n] or 0) end
+  return table.concat(out, " / ")
+end
+
 local stats = {}
 
 local function pct(v) return string.format("+%d%%", math.floor(v * 100 + 0.5)) end
@@ -40,10 +49,14 @@ function stats:draw()
   love.graphics.setFont(Game.fonts.normal)
   local left = {
     { "Runs", s.stats.runs }, { "Wins", s.stats.wins }, { "Best haul", s.stats.bestHaul }, { "Plinko balls", s.ballsBought }, { "Blackjack wins", s.blackjack.wins },
-    { "Bosses beaten", s.stats.bossKills }, { "Gold chips", s.goldChips }, { "Weapons won", unlockedCount(s) .. " / " .. #weaponDefs.order },
+    { "Circle wins", circleWins(s) }, { "Gold chips", s.goldChips }, { "Weapons won", unlockedCount(s) .. " / " .. #weaponDefs.order },
   }
   local held = {}
   for _, r in ipairs(relicDefs) do if (s.relics[r.id] or 0) > 0 then held[#held + 1] = r end end
+  for n = 1, circles.count() do -- boss relics: one each, no count
+    local r = circles.get(n).relic
+    if circles.has(s, r.id) then held[#held + 1] = { icon = r.icon, boss = true } end
+  end
   local right = {
     { "Damage", pct(total("damage")) }, { "Fire rate", pct(total("fireRate")) }, { "Area", pct(total("area")) },
     { "Max HP", tostring(eff.maxHp) }, { "Speed", pct(total("speed")) }, { "Magnet", pct(total("magnet")) }, { "Chip drops", pct(total("chipDrops")) },
@@ -62,9 +75,9 @@ function stats:draw()
   colors.set("R"); love.graphics.print("RELICS", 110, 262)
   if #held == 0 then colors.set("g"); love.graphics.print("None yet. Win them at the slots.", 170, 262) end
   for i, r in ipairs(held) do
-    local x = 170 + (i - 1) * 62
+    local x = 170 + (i - 1) * (#held > 7 and 50 or 62) -- 6 slot relics and 3 boss relics still fit
     love.graphics.setColor(1, 1, 1, 1); sprites.draw(r.icon, x + 8, 268)
-    colors.set("w"); love.graphics.print("x" .. s.relics[r.id], x + 20, 262)
+    if not r.boss then colors.set("w"); love.graphics.print("x" .. s.relics[r.id], x + 20, 262) end
   end
   love.graphics.setColor(1, 1, 1, 1)
   self.list:draw()

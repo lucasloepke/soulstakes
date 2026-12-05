@@ -55,4 +55,9 @@ return {
     for _, c in ipairs(deal.draw(st, seededRng(2))) do T.ok(c.kind ~= "weapon") end
     T.eq(chest.open(st, seededRng(2)).evolution.to, "Double Eagle")
   end,
+  the_keyring_adds_a_level = function()
+    local a, b = deal.newState(), deal.newState()
+    local plain, keyed = chest.open(a, seededRng(12)), chest.open(b, seededRng(12), 1)
+    T.eq(keyed.count, plain.count + 1)
+  end,
 }

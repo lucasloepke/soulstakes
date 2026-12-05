@@ -94,7 +94,9 @@ end
 -- Three cards: the weapon level always, while one can level, at a random spot; the rest random: passives and
 -- new weapons; fallbacks only when fewer than three can be offered. A free slot with every held weapon maxed
 -- promises a new weapon.
-function deal.draw(state, rng)
+-- n: how many cards (4 with Lady Luck's Favor); 3 when omitted.
+function deal.draw(state, rng, n)
+  n = n or 3
   local list, levels, news, weapon = {}, {}, {}, nil
   for _, c in ipairs(deal.candidates(state)) do
     if c.kind ~= "weapon" then list[#list + 1] = c elseif c.new then news[#news + 1] = c else levels[#levels + 1] = c end
@@ -106,10 +108,10 @@ function deal.draw(state, rng)
   for _, c in ipairs(news) do list[#list + 1] = c end
   for i = #list, 2, -1 do local j = rng(i); list[i], list[j] = list[j], list[i] end
   local out = {}
-  for i = 1, math.min(weapon and 2 or 3, #list) do out[i] = list[i] end
+  for i = 1, math.min(weapon and n - 1 or n, #list) do out[i] = list[i] end
   if weapon then table.insert(out, rng(#out + 1), weapon) end
   for _, f in ipairs(fallbacks()) do
-    if #out >= 3 then break end
+    if #out >= n then break end
     out[#out + 1] = f
   end
   return out

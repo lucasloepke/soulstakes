@@ -124,5 +124,22 @@ return {
       if c.id == "sleight_of_hand" then T.eq(c.partner, "icon_deck") end
     end
   end,
+  four_cards_with_favor = function()
+    local function ids(c) local seen = {}; for _, x in ipairs(c) do if seen[x.id] then return false end; seen[x.id] = true end; return true end
+    for i = 1, 30 do
+      local s = deal.newState(); local c = deal.draw(s, seededRng(i), 4)
+      T.eq(#c, 4); T.ok(ids(c), "distinct")
+      local w = 0; for _, x in ipairs(c) do if x.kind == "weapon" then w = w + 1 end end
+      T.eq(w, 1, "the weapon card and three others")
+    end
+    T.eq(#deal.draw(deal.newState(), seededRng(1)), 3, "three without the relic")
+  end,
+  few_cards_left_still_fill_from_fallbacks_to_four = function()
+    local s = deal.newState(); s.weapons[1].level = 8; fill(s, 5); s.passives.house_edge = 4
+    local c = deal.draw(s, seededRng(2), 4)
+    T.eq(#c, 4)
+    local seen = {}; for _, x in ipairs(c) do T.ok(not seen[x.id], "no duplicate " .. x.id); seen[x.id] = true end
+    local none = deal.newState(); none.weapons[1].level = 8; fill(none, 5)
+    T.ok(#deal.draw(none, seededRng(2), 4) <= 4)
+  end,
 }
-

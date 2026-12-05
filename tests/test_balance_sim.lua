@@ -51,5 +51,13 @@ return {
     T.eq(a.result, "died"); T.eq(a.aceAt, nil)
     T.near(b.aceAt, a.t, 1e-6); T.ok(b.t > a.t + 5, "it buys time")
   end,
+  circle_one_unchanged = function()
+    local a, b = sim.run({ weapon = "deck", seed = 4, maxTime = 120 }), sim.run({ weapon = "deck", seed = 4, maxTime = 120, circle = 1 })
+    T.eq(a.kills, b.kills); T.eq(a.haul, b.haul); T.eq(a.result, b.result)
+  end,
+  circle_two_is_harder = function()
+    local one = sim.run({ weapon = "deck", seed = 6, maxTime = 150 })
+    local two = sim.run({ weapon = "deck", seed = 6, maxTime = 150, circle = 2 })
+    T.ok(two.kills < one.kills or two.t < one.t or two.result == "died", string.format("kills %d vs %d, t %.0f vs %.0f", two.kills, one.kills, two.t, one.t))
+  end,
 }
-

@@ -26,7 +26,8 @@ local bet_offer = require("src.run.bet_offer")
 local boss_patterns = require("src.game.boss_patterns")
 local spawner = require("src.game.spawner")
 local wedges = require("data.roulette")
-local bossDef = require("data.boss").pit_boss
+local bossDefs = require("data.boss")
+local circles = require("src.game.circles")
 local arena = require("src.game.arena")
 local arenaCfg = require("data.arena")
 local arena_view = require("src.run.arena_view")
@@ -98,10 +99,14 @@ function run:enter()
   self.player = player.new(self.stats)
   self.player.armor, self.player.regen = self.stats.armor, self.stats.regen
   self.player.x, self.player.y = arenaCfg.start.x, arenaCfg.start.y
-  self.enemies = enemies.newManager(self.rng)
+  -- the circle this night is in: its swarm, its boss, its music (data/circles.lua)
+  self.circle = circles.get(circles.current(Game.save))
+  self.sp = spawner.forCircle(self.circle)
+  self.bossDef = bossDefs[self.circle.boss]
+  self.enemies = enemies.newManager(self.rng, self.sp)
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
-  self.enemies.rate = function(t) return spawner.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
+  self.enemies.rate = function(t) return self.sp.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
   self.chips = chips.newManager(self.rng)
   self.bullets = bullets.new()
   self.owed, self.picking, self.chestScreen, self.chestAt = 0, nil, nil, nil
@@ -157,7 +162,7 @@ function run:finish(result)
   self.ended = result
   bus.play(result == "won" and "run_won" or "run_lost"); bus.duck(1.5)
   scene.switch("run_end", { won = result == "won", haul = self.haul, kills = self.kills, time = self.t,
-    weaponLevel = self.deal.weapons[1].level, bet = self.bet, gold = result == "won" and self.gold or 0,
+    circle = self.circle.n, weaponLevel = self.deal.weapons[1].level, bet = self.bet, gold = result == "won" and self.gold or 0,
     modifier = self.mod and self.mod.name })
 end
 
@@ -200,7 +205,7 @@ end
 
 function run:openDeal()
   self.owed = self.owed - 1
-  self.picking = card_pick.new(deal.draw(self.deal, self.rng), function(card)
+  self.picking = card_pick.new(deal.draw(self.deal, self.rng, circles.dealSize(Game.save)), function(card)
     deal.apply(self.deal, card, self)
     local sx, sy = loadout.slotFor(self.deal, card)
     if sx then hud.slotFlash(sx, sy) end
@@ -340,7 +345,7 @@ end
 function run:openChest(l)
   local c = l.chestTaken
   self.chestAt = { x = c.x, y = c.y }
-  self.chestScreen = chest_screen.new(chest.open(self.deal, self.rng))
+  self.chestScreen = chest_screen.new(chest.open(self.deal, self.rng, circles.chestBonus(Game.save)))
   bus.play("slot_pull"); juice.shake(2, 0.2)
 end
 
@@ -453,11 +458,11 @@ function run:startBoss()
     self.fx:burst(e.x, e.y, 4, { speedMin = 20, speedMax = 70, life = 0.5, drag = 3, colors = { "p", "g" }, size = 2 }, self.rng)
   end)
   self.bullets:clear()
-  self.enemies.rate = function() return bossDef.trickle * vaults.surge(self.vaults) end
-  self.enemies.pick = function(_, rng) return spawner.trickleKind(rng) end
+  self.enemies.rate = function() return self.bossDef.trickle * vaults.surge(self.vaults) end
+  self.enemies.pick = function(_, rng) return self.sp.trickleKind(rng) end
   local bx, by = arena.clamp(p.x, p.y - 150, 40)
   if by > p.y - 60 then by = p.y + 150 end -- against the top wall he walks in from below
-  local e = self.enemies:spawn(bossDef.kind, bx, by, 1)
+  local e = self.enemies:spawn(self.bossDef.kind, bx, by, 1)
   e.maxHp = e.hp
   self.boss, self.bossPat = e, boss_patterns.new()
   self.bossPat.ringT, self.bossPat.fanT = 2.2, 3.0 -- a moment to see him before the first volley
@@ -478,7 +483,7 @@ function run:bossDown(e)
   end)
   self.bullets:clear()
   self.enemies.rate = function() return 0 end
-  for color, n in pairs(bossDef.drop) do self.chips:drop(e.x, e.y, color, n) end
+  for color, n in pairs(self.bossDef.drop) do self.chips:drop(e.x, e.y, color, n) end
   self.chips:drop(e.x, e.y, "gold", 1)
   self.flashT = 0.12
 end
@@ -515,7 +520,7 @@ function run:update(dt)
   self:updateFx(dt)
   if self.musicT then
     self.musicT = self.musicT - dt
-    if self.musicT <= 0 then self.musicT = nil; bus.music("run") end
+    if self.musicT <= 0 then self.musicT = nil; bus.music(self.circle.music) end
   end
   if self.phase == "spin" then
     roulette_spin.update(self.spin, dt)
@@ -570,7 +575,7 @@ function run:update(dt)
   local b = self.boss
   if b and not b._dead then
     local shot = false
-    local ev = boss_patterns.update(self.bossPat, bossDef, dt, b.x, b.y, p.x, p.y, b.hp / b.maxHp, function(x, y, vx, vy, dmg, opts)
+    local ev = boss_patterns.update(self.bossPat, self.bossDef, dt, b.x, b.y, p.x, p.y, b.hp / b.maxHp, function(x, y, vx, vy, dmg, opts)
       self.bullets:fire(x, y, vx, vy, dmg, opts); shot = true
     end, function(kind, n, bx, by) -- the Whale spits up the swarm
       if self.enemies:summon(kind, n, bx, by, b.radius + 18, self.enemies.sp.hpMult(self.t)) > 0 then bus.play("boss_roar", { pitch = 1.5, volume = 0.6 }) end
@@ -741,7 +746,7 @@ function run:draw()
   local guardian = self:shownGuardian()
   self.barUp = guardian ~= nil or (self.boss ~= nil and not self.boss._dead)
   hud.draw(self)
-  if self.boss and not self.boss._dead then hud.bossBar(self.boss, bossDef.name, self.bannerT) end
+  if self.boss and not self.boss._dead then hud.bossBar(self.boss, self.bossDef.name, self.bannerT) end
   if guardian then hud.bossBar(guardian, guardianDefs[guardian.lair.i].name, self.guardianBannerT, "P") end
   if self.spin then roulette_spin.draw(self.spin) end
   if self.offer then self.offer:draw() end
