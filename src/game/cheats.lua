@@ -56,6 +56,26 @@ function cheats.weaponSlots(save)
   return math.min(balance.weaponSlots.max, 1 + cheats.level(save, "sleeve_holster") + cheats.level(save, "hidden_holster"))
 end
 
+-- What a game needs to know about its cheats, as plain values (each game's pure module takes this table).
+function cheats.rig(save, game)
+  local has = function(id) return cheats.has(save, id) end
+  if game == "plinko" then
+    return { magnet = has("magnet"), bumpers = has("bumper_pegs"), gold = has("gold_buckets"), second = has("second_ball") }
+  elseif game == "slots" then
+    return { pity = has("held_reel") and 2 or 3, nudge = has("nudge"), extra = has("extra_reel") }
+  elseif game == "roulette" then
+    return { weight = cheats.level(save, "weighted_wheel"), respin = has("respin"), noCurses = has("rip_curses") }
+  end
+  error("no rig for " .. tostring(game))
+end
+
+-- Every cheat level bought, all branches (the devil's mood follows it).
+function cheats.total(save)
+  local n = 0
+  for _, lvl in pairs(save.cheats or {}) do n = n + lvl end
+  return n
+end
+
 function cheats.deathKeep(save) return balance.deathKeep + defs.deathKeepPerLevel * cheats.level(save, "lined_pockets") end
 
 return cheats
