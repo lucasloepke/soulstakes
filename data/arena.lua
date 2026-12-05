@@ -29,7 +29,7 @@ return {
   -- within `near`; new ones appear `ringMin`..`ringMax` away and only off screen; ones past `despawn` go,
   -- also only off screen. pad: how far outside the view counts as off screen (sprite size and shake).
   breakables = {
-    target = 8, near = 640, ringMin = 380, ringMax = 640, despawn = 900, every = 0.5, pad = 24,
+    target = 5, near = 640, ringMin = 380, ringMax = 640, despawn = 900, every = 0.5, pad = 24,
     gap = 90, wallMargin = 40, landmarkGap = 24,
     kinds = { crate = 5, urn = 3, coffin = 2 }, -- weights
     radius = { crate = 9, urn = 7, coffin = 9 },
@@ -40,7 +40,8 @@ return {
     chips = { { color = "green", min = 2, max = 4 }, { color = "blue", min = 0, max = 1 } },
     potionHeal = 0.3,      -- of max HP
     vacuumTime = 1.5,      -- seconds every chip on the floor flies to you
-    powerTime = 15, powerDamage = 2, powerSpeed = 1.5,
+    powerTime = 15, powerDamage = 2,  -- the damage power-up
+    speedTime = 7, powerSpeed = 1.35, -- haste
     pickupRadius = 10,
   },
   -- Vaults: stand in the ring to open it for a chip burst; the swarm surges while one is up.
@@ -48,7 +49,7 @@ return {
     first = 60, jitter = 6, lastBy = 170,  -- seconds into the run
     distMin = 250, distMax = 500, radius = 44, wallGap = 24,
     need = 8, life = 40, surge = 1.6,
-    burst = { red = 3, blue = 10, green = 16 },
+    burst = { blue = 3, green = 8 },
   },
   -- Cursed slot machines: pay from this run's haul for a run-long buff, or a curse.
   cursed = {

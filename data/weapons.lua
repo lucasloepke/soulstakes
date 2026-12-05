@@ -23,7 +23,7 @@ return {
   dice = {
     name = "Dice Bombs", icon = "icon_dice", symbol = "die",
     desc = "Lobs dice that explode for 1 to 6 times their damage.",
-    base = { count = 1, damage = 4.5, cooldown = 1.6, radius = 30, flight = 0.45, range = 200, size = 1 },
+    base = { count = 1, damage = 6, cooldown = 1.25, radius = 30, flight = 0.45, range = 200, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.25 }, [5] = { cooldownMult = -0.15 },
       [6] = { count = 1 }, [7] = { damageMult = 0.25 }, [8] = { count = 1, radiusMult = 0.25 },
@@ -38,7 +38,7 @@ return {
   coin = {
     name = "Lucky Coin", icon = "icon_coin", symbol = "coin",
     desc = "A coin that ricochets between enemies; 1 in 4 hits flip for double damage.",
-    base = { count = 1, damage = 8, cooldown = 1.1, speed = 260, bounces = 2, bounceRange = 110, flip = 0.25, lifetime = 1.5, size = 1 },
+    base = { count = 1, damage = 7, cooldown = 1.25, speed = 260, bounces = 2, bounceRange = 110, flip = 0.25, lifetime = 1.5, size = 1 },
     path = {
       [2] = { bounces = 1 }, [3] = { damageMult = 0.25 }, [4] = { count = 1 }, [5] = { cooldownMult = -0.15 },
       [6] = { bounces = 2 }, [7] = { damageMult = 0.3 }, [8] = { count = 1, bounces = 1 },
@@ -52,7 +52,7 @@ return {
   aura = {
     name = "Roulette Aura", icon = "icon_aura", symbol = "wheel",
     desc = "Chips spin around you; each hit doubles, knocks back, or slows.",
-    base = { count = 3, damage = 11, radius = 44, spin = 3.0, hitEvery = 0.6, size = 1 },
+    base = { count = 3, damage = 13, radius = 44, spin = 3.0, hitEvery = 0.6, size = 1 },
     path = {
       [2] = { count = 1 }, [3] = { damageMult = 0.25 }, [4] = { radiusMult = 0.2 }, [5] = { count = 1 },
       [6] = { damageMult = 0.25 }, [7] = { count = 1 }, [8] = { count = 1, radiusMult = 0.2 },

@@ -150,7 +150,7 @@ end
 function Manager:draw(sprites)
   self.pool:each(function(e)
     local bob = math.sin(e.age * 8) * 0.6
-    sprites.draw(e.stats.sprite, e.x, e.y + bob, { sx = e.facing or 1, flash = e.flash > 0 })
+    sprites.draw(e.stats.sprite, e.x, e.y + bob, { sx = (e.facing or 1) * (e.stats.scale or 1), flash = e.flash > 0 })
   end)
 end
 

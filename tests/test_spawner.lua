@@ -1,7 +1,7 @@
 local spawner = require("src.game.spawner")
 return {
   rate_minute0 = function() T.eq(spawner.rate(30), 1.0) end,
-  rate_minute4 = function() T.near(spawner.rate(250), 4.2, 1e-9) end,
+  rate_minute4 = function() T.near(spawner.rate(250), 4.8, 1e-9) end,
   hp_mult = function() T.near(spawner.hpMult(130), 1.3, 1e-9) end,
   position_on_ring = function()
     local r = seededRng(5)

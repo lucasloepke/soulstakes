@@ -4,9 +4,9 @@ local function fill(s, level) for _, id in ipairs(FIVE) do s.passives[id] = leve
 local function distinct(c) return c[1].id ~= c[2].id and c[2].id ~= c[3].id and c[1].id ~= c[3].id end
 return {
   new_state_takes_start_level = function() T.eq(deal.newState(3).weaponLevel, 3); T.eq(deal.newState().weaponLevel, 1) end,
-  needed_curve = function() T.eq(deal.needed(0), 5); T.eq(deal.needed(2), 13) end,
-  add_chips_carries_overflow = function() local s = deal.newState(); T.eq(deal.addChips(s, 14), 2); T.eq(s.meter, 0) end,
-  add_chips_partial = function() local s = deal.newState(); T.eq(deal.addChips(s, 3), 0); T.eq(s.meter, 3); T.eq(deal.addChips(s, 2), 1); T.eq(s.meter, 0) end,
+  needed_curve = function() T.eq(deal.needed(0), 20); T.eq(deal.needed(2), 34) end,
+  add_chips_carries_overflow = function() local s = deal.newState(); T.eq(deal.addChips(s, 47), 2); T.eq(s.meter, 0) end,
+  add_chips_partial = function() local s = deal.newState(); T.eq(deal.addChips(s, 12), 0); T.eq(s.meter, 12); T.eq(deal.addChips(s, 8), 1); T.eq(s.meter, 0) end,
   draw_three_distinct = function() local s = deal.newState(); for i = 1, 30 do local c = deal.draw(s, seededRng(i)); T.eq(#c, 3); T.ok(distinct(c)) end end,
   passive_slot_limit = function()
     local s = deal.newState(); fill(s, 1)

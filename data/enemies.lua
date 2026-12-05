@@ -1,15 +1,16 @@
 return {
   tiers = {
-    grey  = { hp = 10,  speed = 40, damage = 10, radius = 6,  chip = "grey" },
-    green = { hp = 30,  speed = 55, damage = 15, radius = 8,  chip = "green" },
-    blue  = { hp = 100, speed = 50, damage = 20, radius = 10, chip = "blue" },
-    red   = { hp = 300, speed = 35, damage = 25, radius = 13, chip = "red",
+    -- scale: how big the swarm's sprites draw (radius grows with it)
+    grey  = { hp = 10,  speed = 40, damage = 10, radius = 7.5,  scale = 1.25, chip = "grey" },
+    green = { hp = 30,  speed = 55, damage = 15, radius = 10,   scale = 1.25, chip = "green" },
+    blue  = { hp = 100, speed = 50, damage = 20, radius = 12.5, scale = 1.25, chip = "blue" },
+    red   = { hp = 300, speed = 35, damage = 25, radius = 16,   scale = 1.25, chip = "red",
               shoot = { every = 2.5, speed = 120, damage = 15 } },
     -- never spawned by the swarm (not in `mix`); the run places it at 5:00. Patterns: data/boss.lua
     boss  = { hp = 2500, speed = 28, damage = 30, radius = 26, chip = "red" },
     -- lair guardians (step 6b): woken in their lair, never spawned by the swarm. Patterns: data/lairs.lua
-    croupier  = { hp = 600,  speed = 30, damage = 20, radius = 18, chip = "red" },
-    collector = { hp = 1400, speed = 32, damage = 25, radius = 20, chip = "red" },
+    croupier  = { hp = 1500, speed = 30, damage = 20, radius = 18, chip = "red" },
+    collector = { hp = 3500, speed = 32, damage = 25, radius = 20, chip = "red" },
   },
   -- weight: how often a kind is picked within its tier (default 1). Most enemies charge straight;
   -- the swaying kinds are an occasional variant.
@@ -34,7 +35,7 @@ return {
     [4] = { grey = 35, green = 30, blue = 25, red = 10 },
   },
   scaling = { hpPerMinute = 0.15 },
-  spawn = { base = 1.0, perMinute = 0.8, maxAlive = 400, ringMin = 340, ringMax = 380 },
+  spawn = { base = 1.0, perMinute = 0.95, maxAlive = 400, ringMin = 340, ringMax = 380 },
   chips = {
     grey  = { value = 1,   xp = 1 },
     green = { value = 5,   xp = 3 },

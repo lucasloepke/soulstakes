@@ -18,10 +18,10 @@ function player.update(p, dt)
   p.iframes = math.max(0, p.iframes - dt)
 end
 
--- Returns true if damage was taken. Armor (Bouncer's Vest) takes its share off every hit, never below 1.
+-- Returns true if damage was taken. Armor (Bouncer's Vest) is the share taken off every hit, never below 1.
 function player.hurt(p, dmg, god)
   if p.iframes > 0 or god then return false end
-  dmg = math.max(1, dmg - (p.armor or 0))
+  dmg = math.max(1, dmg * (1 - (p.armor or 0)))
   p.hp = math.max(0, p.hp - dmg)
   p.iframes = balance.player.iframes
   require("src.audio.bus").play("player_hurt")
@@ -33,10 +33,10 @@ function player.regen(p, dt)
   if (p.regen or 0) > 0 then p.hp = math.min(p.maxHp, p.hp + p.regen * dt) end
 end
 
--- assets/sprites/player.png is 32x32 art (facing right): 1.5x in a run, 2x in the casino and menu
+-- assets/sprites/player.png is 32x32 art (facing right): 1.15x in a run, 2x in the casino and menu
 -- (SHOW_SCALE). FEET and TOP are where its soles and hat sit relative to the sprite's centre at 1x;
 -- player.feet(scale) and player.top(scale) give them in screen pixels at a scale.
-player.SCALE, player.SHOW_SCALE = 1.5, 2
+player.SCALE, player.SHOW_SCALE = 1.15, 2
 player.FEET, player.TOP = 15, -16
 function player.feet(scale) return math.floor(player.FEET * (scale or player.SCALE) + 0.5) end
 function player.top(scale) return math.floor(player.TOP * (scale or player.SCALE) + 0.5) end

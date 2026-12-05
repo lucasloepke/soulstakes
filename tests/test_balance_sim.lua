@@ -23,4 +23,21 @@ return {
     T.ok(outs[1]:match("^%d+ %d+ %d+ 1$"), "a vault opened by 2:00: " .. outs[1])
     for i = 2, 4 do T.eq(outs[i], outs[1]) end
   end,
+  breakables_are_smashed_and_used = function()
+    local r = sim.run({ weapon = "deck", seed = 2, maxTime = 120 })
+    T.ok((r.smashed or 0) >= 5, "smashed " .. tostring(r.smashed))
+    T.ok((r.pickups or 0) >= 1, "picked up " .. tostring(r.pickups))
+  end,
+  a_full_build_is_weapon_and_five_maxed_passives = function()
+    local st = require("src.game.deal").newState(8, "deck")
+    T.eq(sim.fullyBuilt(st), false)
+    local defs, n = require("data.passives"), 0
+    local ids = {}; for id in pairs(defs) do ids[#ids + 1] = id end; table.sort(ids)
+    for _, id in ipairs(ids) do
+      if n < 5 then st.passives[id] = defs[id].maxLevel; st.passiveOrder[#st.passiveOrder + 1] = id; n = n + 1 end
+    end
+    T.eq(sim.fullyBuilt(st), true)
+    st.passives[ids[1]] = 1
+    T.eq(sim.fullyBuilt(st), false)
+  end,
 }

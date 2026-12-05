@@ -273,3 +273,102 @@ B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst a
 ```
 
 B1, B2, B4, B5 and B7 pass. B3 and B6 fail on the Aura alone: it can't win the boss fight (step 5), and its crowd runs high without killing it (step 6). Both belong to the Aura design follow-up, not a number.
+
+## Playtest round (2026-12-04)
+
+First playtest after the pass, fresh save, Deck: evolved at 1:38, weapon and everything else maxed by 3:49, 10k chips before the boss and 27k after beating him (won by healing on level-ups once nothing was left to level). Also: the guardians die too fast, there are too many breakables, haste lasts too long and is a bit too fast, the player is too big and the enemies a bit small, and the Pit Boss's bullets leave no gaps to slip through.
+
+### Tool: breakables and their drops in the sim
+
+The sim had left out breakables, potions, the chip vacuum and power-ups, and they were most of the gap between the report and the playtest. The sim now runs the game's own spawner, drop rolls and pickups. Both bots walk to a crate or pickup within 320 px when it's safe (a bot change: a player goes for them). Two new benchmarks come from the playtest:
+- **B8:** a strong run isn't fully built before the boss.
+- **B9:** a strong first-try win's haul buys at most 15 plinko balls from a fresh save.
+
+Same data as the pass's final report:
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     90%    95%    4:51    1:08    1:45    48    2   6506
+dice     90%    90%    3:53    1:04    1:45    89    0   4686
+coin     85%   100%    5:35    0:45    1:45    49  2.5   6573
+aura      0%    80%    5:17    1:05    1:45   204    0   3783
+typical Deck campaigns (40): won by attempt 1 57%, 2 98%, 3 100%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 90%, reaches 95%
+B2   FAIL Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 57%, by 3 100%
+B3   FAIL Weapon parity: each within 20 points of the Deck               deck 90%; dice 90%, coin 85%, aura 0%
+B4   FAIL Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:08, evolves 1:45
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 1
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 204.5
+B8   PASS Build (strong Deck): not fully built before 5:00 (median)      fully built 5:04
+B9   FAIL Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 6506 = 26 balls
+```
+
+Now it matches the playtest: the Deck maxes at 1:08, evolves at the first chest and wins 90%, and a win banks 26 balls' worth.
+
+### Playtest changes, as asked
+
+- Haste: 15 s at 1.5x → 7 s at 1.35x (its own `speedTime`; the damage power-up keeps 15 s).
+- Breakables kept near the player: 8 → 5.
+- Player: drawn at 1.25x instead of 1.5x, hit radius 8 → 7.
+- Swarm enemies: drawn at 1.25x, hit radius x1.25 (grey 6 → 7.5, green 8 → 10, blue 10 → 12.5, red 13 → 16).
+- Guardians: Croupier 600 → 1500 HP, Collector 1400 → 3500 (the sim still opens their chests on timers).
+- Pit Boss: ring 22 → 16 bullets, fan 8 bullets over 44° → 5 over 52°, so there are gaps a 7 px player fits through.
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     95%    95%    4:24    1:09    1:45    48    1   5739
+dice     90%    90%    4:52    1:08    1:45    91    0   4449
+coin    100%   100%       -    1:09    1:45    56  0.5   5078
+aura     80%    85%    4:45    1:07    1:45   182    0   3376
+typical Deck campaigns (40): won by attempt 1 83%, 2 100%, 3 100%
+
+B1   FAIL Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 95%, reaches 95%
+B2   FAIL Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 83%, by 3 100%
+B3   PASS Weapon parity: each within 20 points of the Deck               deck 95%; dice 90%, coin 100%, aura 80%
+B4   FAIL Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 1:09, evolves 1:45
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 182
+B8   PASS Build (strong Deck): not fully built before 5:00 (median)      fully built 6:51
+B9   FAIL Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 5746 = 26 balls
+```
+
+The Aura wins now: bigger enemies are easier to hit, and the fan no longer covers a player up close. Every weapon wins too often, and the Deck still maxes at 1:09: XP pacing is next.
+
+### Pacing, difficulty and the casino
+
+- XP: chips for the next pick 5 + 4n → 20 + 7n (`data/balance.lua`). The weapon card is always in the deal and gets taken first, so the base sets when the weapon maxes and the step sets when everything is built.
+- Vault burst: red 3 / blue 10 / green 16 → blue 3 / green 8. With breakables in play it no longer carries the Deck.
+- Swarm: spawn growth 0.8 → 0.95 per minute, the difficulty lever left once the boss had to stay fair to a person (below).
+- Weapons under the slower XP: Dice damage 4.5 → 6, cooldown 1.6 → 1.25 s; Coin damage 8 → 7, cooldown 1.1 → 1.25 s; Aura damage 11 → 13.
+- Casino: plinko 10 × 1.2^n → 20 × 1.4^n, with prizes about 1.25× bigger (+8 HP, +6%/+12% damage, ...); blackjack stake 25 → 50; a death keeps 75% of the haul instead of 50%. Steep prices let the first balls stay cheap while a big haul buys only a few more. Doubling the prizes would only have cancelled the prices; keeping more on death helps the player who is losing without helping the winner. 27k now buys 18 balls instead of 34, and 1.2k buys 9 instead of 17.
+
+The boss lesson: the strong bot dodges perfectly every frame, so last round the boss was made dense enough to catch a perfect dodger, and that left a person no gaps. With gaps a 7 px player fits through, the strong bot never loses to him, even with a reaction delay (tried at 0.05–0.12 s: little change). So B1's win and reach rates are now equal, and difficulty comes from the run. A person will still lose some boss fights the bot wins.
+
+```
+weapon   win   boss   death   maxed evolved  peak   fb   haul
+deck     40%    40%    3:23    2:05   never   145    0   1091
+dice     40%    40%    3:46    2:29    3:15   119    0   2033
+coin     55%    55%    3:34    2:08    3:15    92    0   3162
+aura     40%    70%    4:59    1:52    3:15   261    0   1902
+typical Deck campaigns (40): won by attempt 1 3%, 2 33%, 3 65%
+
+B1   PASS Strong Deck, attempt 1: wins 15-40%, reaches boss 40-80%       wins 40%, reaches 40%
+B2   PASS Typical Deck campaigns: attempt 1 <= 15%, won by 3 in 60-85%   attempt 1 3%, by 3 65%
+B3   PASS Weapon parity: each within 20 points of the Deck               deck 40%; dice 40%, coin 55%, aura 40%
+B4   PASS Pacing (strong Deck): maxes 1:45-2:45, evolves >= 3:00         maxes 2:05, evolves never
+B5   PASS Filler (strong, all weapons): median fallback picks <= 3       median 0
+B6   FAIL Flood (strong, each weapon): median peak alive <= 160          worst aura 261.5
+B8   PASS Build (strong Deck): not fully built before 5:00 (median)      fully built never
+B9   PASS Economy (strong Deck wins): haul buys <= 15 plinko balls       haul 4078 = 13 balls
+```
+
+B6 fails on the Aura alone, as before: its crowd runs high without killing it.
+
+### Second look: armor and size (2026-12-04)
+
+The playtest said the boss "does no damage". The bots can't show it: the strong bot took one boss hit in eight fights. The cause was Bouncer's Vest, a flat 1 off every hit per level. At level 5 that halved the spiral (10 → 5), cut the fan from 12 to 7 and the ring from 15 to 10, while a 30-damage touch only lost a sixth. A flat cut is worth most against the small, frequent hits the boss fires, so it is now a share: **6% per level, 30% at level 5**, never below 1.
+
+The player is drawn at **1.15×** instead of 1.25×. The hitbox stays at 7: a 6.5 hitbox reshuffled which seeds survive (strong Deck 50%, typical by attempt 3 50%) without fixing anything the playtest raised.
+
+Report after both: strong Deck wins 40%, reaches 40%, maxes 2:05; typical campaigns win by attempt 3 63%; B1–B5, B8 and B9 pass; B6 fails on the Aura alone (261), as before.

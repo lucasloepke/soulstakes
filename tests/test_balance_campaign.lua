@@ -23,10 +23,10 @@ return {
     local any = 0; for _, v in pairs(s.upgrades) do any = any + v end
     T.ok(any > 0)
   end,
-  a_death_banks_half = function()
+  a_death_banks_three_quarters = function()
     local s = campaign.newSave()
-    campaign.bank(s, { haul = 1000, result = "died" }); T.eq(s.chips, 500)
-    campaign.bank(s, { haul = 1000, result = "won" }); T.eq(s.chips, 1500)
+    campaign.bank(s, { haul = 1000, result = "died" }); T.eq(s.chips, 750)
+    campaign.bank(s, { haul = 1000, result = "won" }); T.eq(s.chips, 1750)
   end,
   cap_is_three = function() T.eq(require("data.blackjack").levelCap, 3) end,
   a_campaign_stops_at_its_first_win = function()

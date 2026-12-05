@@ -1,7 +1,7 @@
 -- Headless balance simulator: plays one level 1 run through the game's own modules (enemies, spawner,
--- weapons, chips, deal, chest, stats, bullets, boss patterns, vaults) with a bot at the controls.
--- Leaves out breakables, power-ups, roulette mods, cursed machines and guardian fights (the two chests open
--- on timers). See docs/superpowers/specs/2026-12-03-balancing-design.md.
+-- weapons, chips, deal, chest, stats, bullets, boss patterns, vaults, breakables and their drops: potions,
+-- the chip vacuum, power-ups) with a bot at the controls. Leaves out roulette mods, cursed machines and
+-- guardian fights (the two chests open on timers). See docs/superpowers/specs/2026-12-03-balancing-design.md.
 local sim = {}
 
 sim.CHESTS = { 105, 195 }  -- the lairs open at 1:30 and 3:00; about 15 s a guardian
@@ -38,8 +38,24 @@ local bullets = require("src.run.bullets")
 local boss_patterns = require("src.game.boss_patterns")
 local vaultsMod = require("src.game.vaults")
 local runtimes = require("src.run.weapons")
+local run_mods = require("src.game.run_mods")
+local bspawn = require("src.game.breakable_spawn")
+local breakablesMod = require("src.run.breakables")
+local pickupsMod = require("src.run.pickups")
 
 local BURST_ORDER = { "grey", "green", "blue", "red" }
+
+local passiveDefs = require("data.passives")
+-- Every slot full and maxed: the weapon at max level and balance.passiveSlots passives at their max.
+function sim.fullyBuilt(st)
+  if st.weaponLevel < weaponsData[st.weaponId].maxLevel then return false end
+  local n = 0
+  for id, lvl in pairs(st.passives) do
+    if lvl < passiveDefs[id].maxLevel then return false end
+    n = n + 1
+  end
+  return n >= balance.passiveSlots
+end
 
 local function defaultBot(weaponId, rng)
   local ok, bots = pcall(require, "tools.balance.bots")
@@ -57,8 +73,9 @@ function sim.run(opt)
   local st = deal.newState((save.startLevels or {})[wid] or 1, wid)
   local bot = opt.bot or defaultBot(wid, rng)
   local S, W, p
+  local powers, vacuumT = { damage = 0, speed = 0 }, 0
   local function recompute()
-    S = stats.compute(upgrades, st.passives, nil, relics)
+    S = run_mods.stats(upgrades, st.passives, nil, relics, nil, powers)
     W = weapon_stats.compute(wid, st.weaponLevel, S, st.evolved)
     if p then
       local gained = S.maxHp - p.maxHp
@@ -73,7 +90,7 @@ function sim.run(opt)
   p.aimStyle = "auto"
 
   local T = { t = opt.startAt or 0, kills = 0, haul = 0, picks = 0, fallbackPicks = 0, peakAlive = 0,
-    reachedBoss = false, result = nil }
+    reachedBoss = false, result = nil, smashed = 0, pickups = 0 }
   local mgr = enemies.newManager(rng)
   mgr.place = arena.spawnPoint
   local vst = vaultsMod.new(rng)
@@ -84,6 +101,25 @@ function sim.run(opt)
   local shots = bullets.new()
   local owed, chestsLeft, phase = 0, { sim.CHESTS[1], sim.CHESTS[2] }, "fight"
   local boss, bossPat
+  local crates, crateSt, onFloor = {}, bspawn.new(), {}
+  do local cx, cy = arena.camera(p.x, p.y); bspawn.fill(crates, p.x, p.y, cx, cy, rng, {}) end
+  local drops = arenaCfg.drops
+  local function smash(b) -- as run:smash
+    T.smashed = T.smashed + 1
+    local kind = breakablesMod.rollDrop(rng)
+    if kind == "chips" then
+      for _, c in ipairs(drops.chips) do
+        local n = c.min + math.floor(rng() * (c.max - c.min + 1))
+        if n > 0 then floor:drop(b.x, b.y, c.color, n) end
+      end
+    else pickupsMod.add(onFloor, kind, b.x, b.y) end
+  end
+  local function onPickup(kind) -- as run:onPickup
+    T.pickups = T.pickups + 1
+    if kind == "potion" then p.hp = math.min(p.maxHp, p.hp + p.maxHp * drops.potionHeal)
+    elseif kind == "vacuum" then vacuumT = drops.vacuumTime
+    else local which, secs = run_mods.power(kind); powers[which] = secs; recompute() end
+  end
 
   local function onKill(e)
     T.kills = T.kills + 1
@@ -110,7 +146,8 @@ function sim.run(opt)
   if T.t >= balance.runLength then startBoss() end
 
   local dt = 1 / 30
-  local world = { p = p, enemies = mgr.pool.live, bullets = shots.pool.live, chips = floor.pool.live }
+  local world = { p = p, enemies = mgr.pool.live, bullets = shots.pool.live, chips = floor.pool.live,
+    breakables = crates, pickups = onFloor }
   while not T.result do
     while owed > 0 do -- the game pauses for a pick
       owed = owed - 1
@@ -123,6 +160,7 @@ function sim.run(opt)
       deal.apply(st, c)
       recompute()
       if not T.maxedAt and st.weaponLevel >= weaponsData[wid].maxLevel then T.maxedAt = T.t end
+      if not T.builtAt and sim.fullyBuilt(st) then T.builtAt = T.t end
     end
     if phase == "fight" and chestsLeft[1] and T.t >= chestsLeft[1] then
       table.remove(chestsLeft, 1)
@@ -137,6 +175,8 @@ function sim.run(opt)
     T.t = T.t + dt
     p.iframes = math.max(0, p.iframes - dt) -- (player.update reads the keyboard)
     playerMod.regen(p, dt)
+    if run_mods.tick(powers, dt) then recompute() end
+    vacuumT = math.max(0, vacuumT - dt)
 
     for _, ev in ipairs(vaultsMod.update(vst, dt, T.t, p.x, p.y, rng, phase == "fight")) do
       if ev.kind == "spawned" then vaultBorn[ev.vault] = T.t
@@ -160,6 +200,9 @@ function sim.run(opt)
     local len = math.sqrt(dx * dx + dy * dy)
     if len > 1e-6 then p.x, p.y = p.x + dx / len * p.speed * dt, p.y + dy / len * p.speed * dt end
     p.x, p.y = arena.clampPlayer(p.x, p.y)
+    do local cx, cy = arena.camera(p.x, p.y); bspawn.update(crateSt, crates, dt, p.x, p.y, cx, cy, rng, v and { v } or {}) end
+    breakablesMod.update(crates, p.x, p.y, p.radius, smash)
+    pickupsMod.update(onFloor, dt, p.x, p.y, p.radius, onPickup)
 
     mgr:update(dt, T.t, p, function(e)
       local sh = e.stats.shoot
@@ -172,7 +215,7 @@ function sim.run(opt)
     end
     shots:update(dt, p, false)
     gun:update(dt, p, W, mgr, onKill, nil, nil)
-    floor:update(dt, p, S.magnetRadius, balance.magnet.pullSpeed, collect)
+    floor:update(dt, p, vacuumT > 0 and 4000 or S.magnetRadius, balance.magnet.pullSpeed, collect) -- (the vacuum, as the run)
     local cand = mgr:query(p.x, p.y, p.radius + 8)
     for i = 1, #cand do
       local e = cand[i]

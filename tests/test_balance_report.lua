@@ -40,4 +40,17 @@ return {
     local d = runs(20, 5, 12); for i = 1, 11 do d[i].maxedAt = nil end
     T.eq(row(report.evaluate(results(d)), "B4").pass, false)
   end,
+  b8_fails_a_run_built_before_the_boss = function()
+    local d = runs(20, 5, 12); for i = 1, 11 do d[i].builtAt = 229 end -- your run: everything maxed at 3:49
+    local r = row(report.evaluate(results(d)), "B8"); T.eq(r.pass, false, r.shown)
+    for i = 1, 11 do d[i].builtAt = nil end
+    T.eq(row(report.evaluate(results(d)), "B8").pass, true)
+  end,
+  b9_counts_plinko_balls_a_win_buys = function()
+    local d = runs(20, 5, 12); for i = 1, 5 do d[i].haul = 27000 end
+    local r = row(report.evaluate(results(d)), "B9"); T.eq(r.pass, false, r.shown)
+    for i = 1, 5 do d[i].haul = 300 end -- 20 + 28 + 39 + 54 + 76: 300 buys 5 balls
+    T.eq(row(report.evaluate(results(d)), "B9").pass, true)
+    T.eq(require("tools.balance.benchmarks").balls(300), 5)
+  end,
 }
