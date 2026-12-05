@@ -8,7 +8,8 @@ local panel = {}
 panel.__index = panel
 
 panel.ROWS = { "music", "sfx", "fullscreen", "aim", "back" }
-local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", aim = "Aim style (R)", back = "Back" }
+local LABELS = { music = "Music", sfx = "Sound effects", fullscreen = "Fullscreen", aim = "Aim style (R)", story = "Replay the story",
+  back = "Back" }
 panel.LABELS = LABELS
 local X, Y, W, H = 170, 110, 300, 30
 panel.BAR_X = X + 150 -- volume bar: 10 cells of 10 px
@@ -22,8 +23,10 @@ function panel.clickStep(x)
 end
 
 -- opts.onBack(): called on Esc or Back. opts.y: top of the first row (default 110).
+-- opts.rows / opts.actions: a screen's own rows (e.g. the main Options' "story"), each confirmed by actions[key]().
 function panel.new(opts)
-  return setmetatable({ row = 1, t = 0, onBack = opts.onBack, y = opts.y or Y }, panel)
+  return setmetatable({ row = 1, t = 0, onBack = opts.onBack, y = opts.y or Y, rows = opts.rows or panel.ROWS,
+    actions = opts.actions or {} }, panel)
 end
 
 local function applyAudio()
@@ -34,7 +37,7 @@ end
 function panel:update(dt) self.t = self.t + dt end
 
 function panel:change(dir)
-  local s, key = Game.save.settings, panel.ROWS[self.row]
+  local s, key = Game.save.settings, self.rows[self.row]
   if key == "music" or key == "sfx" then
     s[key] = panel.stepVolume(s[key], dir); applyAudio(); bus.play("ui_press")
   elseif key == "fullscreen" then
@@ -46,7 +49,7 @@ function panel:change(dir)
 end
 
 function panel:action(a)
-  local n = #panel.ROWS
+  local n = #self.rows
   if a == "aim" then -- R cycles the aim style from any row
     local s = Game.save.settings
     s.aim = aim.cycle(s.aim, 1); Game.saveNow(); bus.play("ui_press")
@@ -56,8 +59,9 @@ function panel:action(a)
   elseif a == "left" then self:change(-1)
   elseif a == "right" then self:change(1)
   elseif a == "confirm" then
-    local key = panel.ROWS[self.row]
+    local key = self.rows[self.row]
     if key == "back" then bus.play("ui_back"); self.onBack()
+    elseif self.actions[key] then bus.play("ui_press"); self.actions[key]()
     elseif key == "fullscreen" or key == "aim" then self:change(1)
     else bus.play("ui_disabled") end -- volumes change with left / right
   end
@@ -66,7 +70,7 @@ end
 function panel:rowAt(x, y)
   if x < X or x > X + W then return nil end
   local i = math.floor((y - self.y) / H) + 1
-  if i >= 1 and i <= #panel.ROWS then return i end
+  if i >= 1 and i <= #self.rows then return i end
 end
 
 function panel:mousemoved(x, y) local i = self:rowAt(x, y); if i and i ~= self.row then self.row = i; bus.play("ui_hover") end end
@@ -74,8 +78,8 @@ function panel:mousepressed(x, y, b)
   if b ~= 1 then return end
   local i = self:rowAt(x, y); if not i then return end
   self.row = i
-  local key = panel.ROWS[i]
-  if key == "back" then self:action("confirm")
+  local key = self.rows[i]
+  if key == "back" or self.actions[key] then self:action("confirm")
   elseif key == "fullscreen" or key == "aim" then self:change(1)
   else
     local dir = panel.clickStep(x)
@@ -86,7 +90,7 @@ end
 function panel:draw()
   love.graphics.setFont(Game.fonts.normal)
   local s = Game.save.settings
-  for i, key in ipairs(panel.ROWS) do
+  for i, key in ipairs(self.rows) do
     local y, sel = self.y + (i - 1) * H, i == self.row
     require("src.ui.button").draw(X, y, W, sel and "hot" or "normal")
     love.graphics.setFont(Game.fonts.normal)
@@ -104,8 +108,8 @@ function panel:draw()
     end
   end
   love.graphics.setFont(Game.fonts.small)
-  local foot = self.y + #panel.ROWS * H + 12
-  if panel.ROWS[self.row] == "aim" then -- what the selected aim style does
+  local foot = self.y + #self.rows * H + 12
+  if self.rows[self.row] == "aim" then -- what the selected aim style does
     colors.set("w"); love.graphics.printf(aim.HINTS[s.aim] or "", 0, foot, 640, "center")
     foot = foot + 14
   end

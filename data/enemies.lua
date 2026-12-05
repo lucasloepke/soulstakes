@@ -8,6 +8,9 @@ return {
               shoot = { every = 2.5, speed = 120, damage = 15 } },
     -- never spawned by the swarm (not in `mix`); the run places it at 5:00. Patterns: data/boss.lua
     boss  = { hp = 2500, speed = 28, damage = 30, radius = 26, chip = "red" },
+    -- the deeper circles' bosses (step 8); their patterns are in data/boss.lua
+    lady_luck = { hp = 5000, speed = 34, damage = 35, radius = 24, chip = "red" },
+    whale     = { hp = 8750, speed = 20, damage = 45, radius = 34, chip = "red" },
     -- lair guardians (step 6b): woken in their lair, never spawned by the swarm. Patterns: data/lairs.lua
     croupier  = { hp = 1500, speed = 30, damage = 20, radius = 18, chip = "red" },
     collector = { hp = 3500, speed = 32, damage = 25, radius = 20, chip = "red" },
@@ -22,7 +25,14 @@ return {
     skeleton  = { tier = "blue",  sprite = "skeleton", weight = 9 },
     wraith    = { tier = "blue",  sprite = "wraith", weight = 1, sway = { amp = 16, freq = 0.8 } },
     demon     = { tier = "red",   sprite = "demon" },
+    -- the deeper circles' swarm (step 8): data/circles.lua says which circle spawns which
+    cherub    = { tier = "grey",  sprite = "cherub", weight = 9, sway = { amp = 6, freq = 2.2 } },
+    banshee   = { tier = "green", sprite = "banshee", weight = 3, sway = { amp = 16, freq = 0.9 } },
+    ghoul     = { tier = "grey",  sprite = "ghoul", weight = 9 },
+    glutton   = { tier = "red",   sprite = "glutton", bulk = { hp = 1.6, size = 1.3, speed = 0.7 } },
     pit_boss  = { tier = "boss",  sprite = "pit_boss", boss = true },
+    lady_luck = { tier = "lady_luck", sprite = "lady_luck", boss = true },
+    whale     = { tier = "whale", sprite = "whale", boss = true },
     croupier  = { tier = "croupier",  sprite = "guardian_croupier", guardian = true },
     collector = { tier = "collector", sprite = "guardian_collector", guardian = true },
   },

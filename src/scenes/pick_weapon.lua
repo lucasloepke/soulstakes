@@ -1,5 +1,5 @@
 -- Before a run: choose the starting weapon from the ones you've won. Locked weapons show as "?".
--- Opened from Start Run only when more than one weapon is unlocked.
+-- Opened from Start Run only when more than one weapon is unlocked (src/game/circles.lua: the way into a run).
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local weapons = require("data.weapons")
@@ -42,7 +42,7 @@ function pick:choose()
   Game.save.startWeapon = weapons.order[self.sel]
   Game.saveNow()
   bus.play("ui_press")
-  scene.switch("run")
+  scene.switch(require("src.game.circles").afterWeapon(Game.save))
 end
 
 function pick:action(a)

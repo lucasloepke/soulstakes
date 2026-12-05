@@ -24,7 +24,8 @@ local balance = require("data.balance")
 local edefs = require("data.enemies")
 local arenaCfg = require("data.arena")
 local weaponsData = require("data.weapons")
-local bossDef = require("data.boss")
+local bossDefs = require("data.boss")
+local circles = require("src.game.circles")
 local enemies = require("src.run.enemies")
 local arena = require("src.game.arena")
 local spawner = require("src.game.spawner")
@@ -66,7 +67,7 @@ local function defaultBot(weaponId, rng)
   error("tools/balance/bots.lua is missing")
 end
 
--- opt: weapon, seed, bot, save = { upgrades, relics, startLevels }, maxTime (stop early: "cut"),
+-- opt: weapon, seed, bot, circle (1-3), save = { upgrades, relics, startLevels, bossRelics }, maxTime (stop early: "cut"),
 -- startAt (tests: skip the clock ahead), bossHp (tests: override the boss's health),
 -- slots (weapon slots, from the back room's holsters) and pool ({ { id, level } }: the weapons a free slot takes),
 -- ace (Ace in the Hole: one second life).
@@ -103,11 +104,16 @@ function sim.run(opt)
 
   local T = { t = opt.startAt or 0, kills = 0, haul = 0, picks = 0, fallbackPicks = 0, peakAlive = 0,
     reachedBoss = false, result = nil, smashed = 0, pickups = 0 }
-  local mgr = enemies.newManager(rng)
+  -- the circle (step 8): its swarm and boss; the boss relics held change deals and chests
+  local circle = circles.get(opt.circle or 1)
+  local csp, bossDef = spawner.forCircle(circle), bossDefs[circle.boss]
+  local held = save.bossRelics or {}
+  local dealN, chestBonus = held.favor and 4 or 3, held.keyring and 1 or 0
+  local mgr = enemies.newManager(rng, csp)
   mgr.place = arena.spawnPoint
   local vst = vaultsMod.new(rng)
   local vaultBorn = {}
-  mgr.rate = function(t) return spawner.rate(t) * vaultsMod.surge(vst) end
+  mgr.rate = function(t) return csp.rate(t) * vaultsMod.surge(vst) end
   arms[1].gun = runtimes[wid].new(rng)
   local floor = chips.newManager(rng)
   local shots = bullets.new()
@@ -146,7 +152,7 @@ function sim.run(opt)
     phase, T.reachedBoss, T.bossTime = "boss", true, T.t
     mgr:clear(); shots:clear()
     mgr.rate = function() return bossDef.trickle * vaultsMod.surge(vst) end
-    mgr.pick = function(_, r) return spawner.trickleKind(r) end
+    mgr.pick = function(_, r) return csp.trickleKind(r) end
     local bx, by = arena.clamp(p.x, p.y - 150, 40)
     if by > p.y - 60 then by = p.y + 150 end
     boss = mgr:spawn(bossDef.kind, bx, by, 1)
@@ -163,7 +169,7 @@ function sim.run(opt)
   while not T.result do
     while owed > 0 do -- the game pauses for a pick
       owed = owed - 1
-      local c = bot:choose(deal.draw(st, rng), p)
+      local c = bot:choose(deal.draw(st, rng, dealN), p)
       if c.kind == "fallback" then
         T.fallbackPicks = T.fallbackPicks + 1
         if c.hp then p.hp = math.min(p.maxHp, p.hp + c.hp) end
@@ -176,7 +182,7 @@ function sim.run(opt)
     end
     if phase == "fight" and chestsLeft[1] and T.t >= chestsLeft[1] then
       table.remove(chestsLeft, 1)
-      local r = chest.open(st, rng)
+      local r = chest.open(st, rng, chestBonus)
       if r.evolution then T.evolvedAt = T.t end
       for _ = 1, r.fallback * arenaCfg.chest.fallback.n do
         local c = edefs.chips[arenaCfg.chest.fallback.color]; collect(c.value, c.xp)
@@ -223,7 +229,8 @@ function sim.run(opt)
     end)
     if boss and not boss._dead then
       boss_patterns.update(bossPat, bossDef, dt, boss.x, boss.y, p.x, p.y, boss.hp / boss.maxHp,
-        function(x, y, vx, vy, dmg) shots:fire(x, y, vx, vy, dmg) end)
+        function(x, y, vx, vy, dmg, o) shots:fire(x, y, vx, vy, dmg, o) end,
+        function(kind, n, bx, by) mgr:summon(kind, n, bx, by, boss.radius + 18, mgr.sp.hpMult(T.t)) end)
     end
     shots:update(dt, p, false)
     for _, a in ipairs(arms) do a.gun:update(dt, p, a.W, mgr, onKill, nil, nil) end

@@ -50,7 +50,9 @@ function intro:update(dt)
   hellfire.update(dt)
   if self.leaveT then
     self.leaveT = self.leaveT + dt
-    if self.leaveT >= LEAVE_FADE then self.left = true; scene.switch("menu") return end
+    if self.leaveT >= LEAVE_FADE then -- the menu; a new save first hears the story
+      self.left = true; scene.switch(require("src.game.circles").afterIntro(Game and Game.save)) return
+    end
   end
   for i, e in ipairs(intro.timeline) do
     if not self.fired[i] and self.t >= e.at then

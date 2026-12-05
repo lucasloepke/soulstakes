@@ -10,7 +10,11 @@ options.stepVolume, options.clickStep, options.BAR_X = panel.stepVolume, panel.c
 
 function options:enter()
   self.t = 0
-  self.panel = panel.new({ onBack = function() scene.switch("menu") end })
+  self.panel = panel.new({
+    onBack = function() scene.switch("menu") end,
+    rows = { "music", "sfx", "fullscreen", "aim", "story", "back" },
+    actions = { story = function() scene.switch("panels", { list = require("data.story"), next = "options" }) end },
+  })
   bus.music("menu")
 end
 function options:update(dt) self.t = self.t + dt; self.panel:update(dt) end

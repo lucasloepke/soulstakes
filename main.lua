@@ -20,7 +20,8 @@ local canvas, view
 local function resize(w, h) view = viewport.compute(w, h) end
 
 -- Scenes registered at load (src/scenes/<name>.lua).
-local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack", "casino", "options", "intro", "slots", "pick_weapon", "backroom" }
+local SCENES = { "gallery", "menu", "stats", "run", "run_end", "plinko", "blackjack", "casino", "options", "intro", "slots", "pick_weapon", "backroom",
+  "pick_circle", "panels" }
 
 function love.load(args)
   devshot.parse(args or {})
@@ -45,7 +46,8 @@ function love.load(args)
     if devshot.active then print(string.format("AUDIO LOAD %.2fs", love.timer.getTime() - t0)) end
   end
   for _, name in ipairs(SCENES) do scene.register(name, require("src.scenes." .. name)) end
-  scene.switch(devshot.scene or "intro")
+  scene.switch(devshot.scene or "intro", devshot.won and
+    { won = true, circle = devshot.won, haul = devshot.haul or 6000, gold = 1, kills = 900, time = 300 } or nil)
 end
 
 function love.resize(w, h) resize(w, h) end

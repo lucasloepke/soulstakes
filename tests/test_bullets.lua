@@ -24,4 +24,21 @@ return {
     b:fire(0, -20, 0, 120, 15); for i = 1, 30 do b:update(1 / 60, p, true) end
     T.eq(p.hp, 100); T.eq(b.pool:count(), 0)
   end,
+  a_heavy_chip_splits = function()
+    local b = bullets.new(); local p = { x = 1000, y = 1000, radius = 8, hp = 100, maxHp = 100, iframes = 0 }
+    b:fire(0, 0, 10, 0, 20, { size = 2, split = { after = 0.9, n = 8, speed = 120, damage = 8 } })
+    b:update(0.5, p, false); T.eq(#b.pool.live, 1)
+    b:update(0.5, p, false); T.eq(#b.pool.live, 8)
+    for _, x in ipairs(b.pool.live) do T.eq(x.damage, 8); T.near(math.sqrt(x.vx ^ 2 + x.vy ^ 2), 120, 1e-6) end
+  end,
+  a_spinning_bullet_curves = function()
+    local b = bullets.new(); local p = { x = 1000, y = 1000, radius = 8, hp = 100, maxHp = 100, iframes = 0 }
+    b:fire(0, 0, 100, 0, 5, { spin = 1 })
+    b:update(0.5, p, false); local x = b.pool.live[1]
+    T.near(math.atan2(x.vy, x.vx), 0.5, 1e-6); T.near(math.sqrt(x.vx ^ 2 + x.vy ^ 2), 100, 1e-6)
+  end,
+  clearing_drops_unsplit_chips_too = function()
+    local b = bullets.new(); b:fire(0, 0, 10, 0, 20, { split = { after = 0.9, n = 8, speed = 120, damage = 8 } })
+    b:clear(); T.eq(#b.pool.live, 0)
+  end,
 }

@@ -16,6 +16,9 @@ function save.defaults()
     blackjack = { hands = 0, lossStreak = 0, wins = 0 },
     cheats = {},                        -- the back room's cheat tree: node id -> level bought
     backRoom = { revealed = false, met = false }, -- the door has opened on the floor; the fixer's introduction
+    circle = { open = 1, last = 1, wins = { 0, 0, 0 }, seen = { false, false, false } }, -- step 8's circles
+    bossRelics = {},                    -- boss relic id -> true (the first win in each circle)
+    story = { seen = false },           -- the opening panels have played
     settings = { music = 0.6, sfx = 0.8, muted = false, fullscreen = false, aim = "movement" },
   }
 end
@@ -49,6 +52,7 @@ function save.load(fs)
   local old = type(data) == "table" and type(data.settings) == "table" and data.settings or {}
   if old.aim == nil and old.autoAim == true then out.settings.aim = "auto" end -- the earlier on/off switch
   if not require("src.game.aim").valid(out.settings.aim) then out.settings.aim = "movement" end
+  require("src.game.circles").migrate(out) -- a Pit Boss beaten before the circles counts as circle 1 won
   return out
 end
 

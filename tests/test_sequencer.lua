@@ -31,7 +31,10 @@ return {
     for f in io.popen("ls src/scenes/*.lua"):lines() do
       for name in io.open(f):read("*a"):gmatch('bus%.music%("([%w_]+)"%)') do used[name] = f end
     end
-    T.ok(used.menu and used.casino and used.run, "expected menu, casino and run tracks to be used")
+    T.ok(used.menu and used.casino, "expected menu and casino tracks to be used")
+    for n = 1, require("src.game.circles").count() do -- the run plays its circle's track
+      local name = require("src.game.circles").get(n).music; T.ok(music[name], "circle " .. n .. " uses missing track " .. name)
+    end
     for name, f in pairs(used) do T.ok(music[name], f .. " uses missing track " .. name) end
   end,
   tracks_are_not_silent = function()
@@ -46,7 +49,7 @@ return {
     T.ok(fight:find("bus.music%(nil%)"), "the jingle fades out when you take the result")
     T.ok(not fight:find('bus.music%("run"%)'), "the run music waits a moment")
     local update = src:match("function run:update%(dt%)(.-)\nend\n")
-    T.ok(update:find('bus.music%("run"%)'), "the run music starts after the pause")
+    T.ok(update:find('bus.music%(self.circle.music%)'), "the run music (the circle's) starts after the pause")
   end,
   music_nil_fades_out = function()
     local audio = require("src.audio.audio")

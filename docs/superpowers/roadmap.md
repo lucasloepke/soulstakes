@@ -18,10 +18,10 @@ The build order, from the game design doc's steps. Each step gets a spec in `spe
 | — | Balancing pass: a headless sim and benchmark report (`luajit tools/balance/report.lua`), then vaults, weapons, boss patterns and the casino tuned to it; blackjack caps at Lv 3 | `specs/2026-12-03-balancing-design.md` |
 | 7a | The back room: the first slots spin pays a weapon and opens a door on the casino floor; the fixer and talking characters; the cheat tree's "you" branch (weapon slots 2 and 3, Lined Pockets, Ace in the Hole) and blackjack branch (Peek, Marked Deck, Card Swap) | `specs/2026-12-05-back-room-design.md` |
 | 7b | The rest of the cheat tree: plinko (Magnet, Bumper Pegs, Gold Buckets, Second Ball), slots (Held Reel, Nudge, Extra Reel) and roulette (Weighted Wheel, Re-spin, Rip the Curses); the devil's mood follows your cheating | `specs/2026-12-05-cheat-tree-rest-design.md` |
+| 8 | Circles 1 to 3 (the Pit, the Velvet Room, the Buffet), each with its own swarm, look, music and boss (the Pit Boss, Lady Luck, the Whale); boss relics (Keyring, Favor, Wallet) on a circle's first win; the circle pick, the opening story and circle intro panels; circles balanced by descents in the sim; the Aura's crowd (B6) | `specs/2026-12-05-circles-design.md` |
 
 ## Next
 
-1. **The Aura's crowd.** The Aura now wins as often as the Deck (B3 passes), but its crowd still runs high (B6
-   fails on it alone). See the tuning log in `backlog/balancing.md`.
-2. **Step 8** — see the game design doc (not written up in this repo yet).
-3. **Step 9 — Juice pass.** A full round of polish on game feel.
+1. **Step 9 — Juice pass.** A full round of polish on game feel.
+2. **Slot 3's worth.** In the sim a third weapon wins circle 2 no more often than two (B13 fails); see
+   `backlog/balancing.md`. Making the Hidden Holster matter is a back-room balance call.
