@@ -35,8 +35,8 @@ function menu:enter()
   self.grace = grace.new(0.4) -- presses meant to skip the intro (or leave a screen) must not pick an item
   self.list = menu_list.new({
     { label = "Play", onConfirm = function()
-      -- with more than one weapon won, pick which one to start with
-      scene.switch(require("src.scenes.pick_weapon").unlockedCount(Game.save) > 1 and "pick_weapon" or "run")
+      -- a circle (once two are open), a weapon (once two are won), the circle's intro panel the first time, the run
+      scene.switch(require("src.game.circles").startFlow(Game.save))
     end },
     { label = "Casino", onConfirm = function() scene.switch("casino") end },
     { label = "Statistics", onConfirm = function() scene.switch("stats") end },

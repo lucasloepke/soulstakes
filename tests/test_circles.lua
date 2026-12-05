@@ -69,4 +69,11 @@ return {
     T.eq(l.floor[1], 1); T.eq(l.floor[2], 1); T.eq(l.floor[3], 1); T.eq(next(l.sprites), nil); T.eq(l.decals, nil)
     local l2 = circles.get(2).look; T.ok(l2.floor[1] ~= 1 or l2.floor[2] ~= 1, "the velvet room is tinted")
   end,
+  opening_a_circle_makes_it_the_default = function()
+    local s = save.defaults()
+    circles.recordWin(s, 1)
+    T.eq(circles.current(s), 2, "the circle pick starts on the deepest open circle")
+    circles.choose(s, 1); circles.recordWin(s, 1)
+    T.eq(circles.current(s), 1, "a later win doesn't move a remembered choice")
+  end,
 }

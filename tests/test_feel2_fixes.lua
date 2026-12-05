@@ -4,6 +4,7 @@ return {
   menu_ignores_input_right_after_opening = function()
     local oldGame = Game
     Game = { save = save.defaults(), saveNow = function() end }
+    Game.save.circle.seen[1] = true -- straight from Play to the run (no circle panel)
     local runs = 0
     scene.register("run", { enter = function() runs = runs + 1 end })
     package.loaded["src.scenes.menu"] = nil

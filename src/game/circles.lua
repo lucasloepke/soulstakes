@@ -22,7 +22,7 @@ function circles.recordWin(save, n)
   local relic = defs[n].relic
   if not save.bossRelics[relic.id] then save.bossRelics[relic.id] = true; out.relic = relic end
   if n < #defs then
-    if circles.open(save) <= n then save.circle.open = n + 1; out.opened = n + 1 end
+    if circles.open(save) <= n then save.circle.open, save.circle.last = n + 1, n + 1; out.opened = n + 1 end
   else out.sealed = true end
   return out
 end
@@ -31,6 +31,41 @@ function circles.has(save, id) return save.bossRelics[id] == true end
 function circles.dealSize(save) return circles.has(save, "favor") and 4 or 3 end
 function circles.chestBonus(save) return circles.has(save, "keyring") and 1 or 0 end
 function circles.haulMult(save) return circles.has(save, "wallet") and 1.25 or 1 end
+
+-- The way into a run: pick a circle (once two are open), pick a weapon (once two are won), then the circle's
+-- intro panel the first time, then the run. Each step returns the scene to switch to and its params.
+local function weaponsWon(save)
+  local n = 0
+  for _, id in ipairs(require("data.weapons").order) do if save.unlocked[id] then n = n + 1 end end
+  return n
+end
+
+function circles.afterWeapon(save)
+  local n = circles.current(save)
+  if save.circle.seen[n] then return "run", {} end
+  local c = defs[n]
+  local boss = require("data.enemies").kinds[c.boss].sprite
+  return "panels", {
+    list = { { title = c.panel.title, text = c.panel.line,
+               art = { { id = "devil_small", x = -70, y = 4, s = 2 }, { id = boss, x = 50, y = 0, s = 1 } } } },
+    next = "run",
+    onDone = function() save.circle.seen[n] = true end,
+  }
+end
+function circles.afterCircle(save)
+  if weaponsWon(save) > 1 then return "pick_weapon", {} end
+  return circles.afterWeapon(save)
+end
+function circles.startFlow(save)
+  if circles.open(save) > 1 then return "pick_circle", {} end
+  return circles.afterCircle(save)
+end
+
+-- After the title: a new save hears how it lost its soul (data/story.lua), once.
+function circles.afterIntro(save)
+  if not save or save.story.seen then return "menu", {} end
+  return "panels", { list = require("data.story"), next = "menu", onDone = function() save.story.seen = true end }
+end
 
 -- Saves from before the circles: a Pit Boss already beaten counts as circle 1 won.
 function circles.migrate(save)
