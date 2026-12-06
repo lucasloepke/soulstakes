@@ -10,7 +10,8 @@ local nodes = {
     desc = "Once a run, survive a killing blow at half HP. Nearby enemies are blasted back.", costs = { 6000 },
     requires = "sleeve_holster" },
   { id = "hidden_holster", branch = "you", name = "Hidden Holster", icon = "cheat_holster2", x = 0, y = 104,
-    desc = "A third weapon slot.", costs = { 15000 }, requires = "sleeve_holster" },
+    desc = "A third weapon slot.", costs = { 15000 }, requires = "sleeve_holster",
+    requiresWin = 2 }, -- circle 2's boss beaten first (slot 3 is a late-game reward)
   -- blackjack: up and to the left
   { id = "peek", branch = "blackjack", name = "Peek", icon = "cheat_peek", x = -66, y = -16,
     desc = "See the dealer's face-down card.", costs = { 1200 } },

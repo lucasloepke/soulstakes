@@ -16,13 +16,25 @@ function cheats.cost(save, id)
   return n.costs[cheats.level(save, id) + 1]
 end
 
--- "max" (every level bought), "locked" (its requirement isn't bought), "stub" (part 2), else "open".
+-- Circle n's boss has been beaten at least once.
+local function wonCircle(save, n) return ((save.circle and save.circle.wins or {})[n] or 0) > 0 end
+
+-- "max" (every level bought), "locked" (its requirement isn't bought, or its circle not won), "stub", else "open".
 function cheats.status(save, id)
   local n = defs.byId[id]
   if n.stub then return "stub" end
   if not cheats.cost(save, id) then return "max" end
   if n.requires and not cheats.has(save, n.requires) then return "locked" end
+  if n.requiresWin and not wonCircle(save, n.requiresWin) then return "locked" end
   return "open"
+end
+
+-- Why a node is locked, for the screen: nil when it isn't.
+function cheats.lockText(save, id)
+  if cheats.status(save, id) ~= "locked" then return nil end
+  local n = defs.byId[id]
+  if n.requires and not cheats.has(save, n.requires) then return "Buy " .. defs.byId[n.requires].name .. " first." end
+  return "Beat " .. require("data.circles")[n.requiresWin].bossName .. " first."
 end
 
 -- How the tree screen shows a node: "full", "hidden" (a ? one step past what you own) or "none".

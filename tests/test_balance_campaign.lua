@@ -43,6 +43,12 @@ return {
     T.ok(s.chips < 14000, "no saving up: what the holster can't take goes to plinko")
     s.chips = 16000; s.cheats.hidden_holster = nil
     campaign.spend(s, "deck", require("tools.balance.sim").rng(3), { holsters = true })
+    T.eq(s.cheats.hidden_holster, nil, "slot 3 waits for Lady Luck"); T.ok(s.chips < 16000, "spent on plinko instead")
+  end,
+  the_descent_buys_slot_three_after_lady_luck = function()
+    local s = campaign.newSave(); s.cheats.sleeve_holster = 1; s.startLevels.deck = 3
+    s.chips = 16000; s.circle.wins[2] = 1
+    campaign.spend(s, "deck", require("tools.balance.sim").rng(3), { holsters = true })
     T.eq(s.cheats.hidden_holster, 1)
   end,
   a_campaign_without_slot_three_never_buys_it = function()
