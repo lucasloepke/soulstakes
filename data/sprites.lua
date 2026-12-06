@@ -257,7 +257,7 @@ return {
     "RrrRddrrrrddRrrR",
     "RrR.RddddddR.RrR",
     "RR..RddddddR..RR",
-    "....RddRRddR....",
+    "....RddddddR....",
     "....RddR.RddR...",
     "...RRRR..RRRR...",
     "................",
