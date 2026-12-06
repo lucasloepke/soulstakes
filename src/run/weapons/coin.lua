@@ -8,6 +8,7 @@ local coin = {}
 local C = {}
 C.__index = C
 local RANGE, SPARK_TIME = 260, 0.4
+local PING_GAP = 0.18 -- ricochets are many; the ping isn't (2026-12-06: "the constantly pinging ... gets annoying")
 
 -- Nearest live enemy within range of (x, y) that this coin hasn't hit yet.
 function coin.nextTarget(list, x, y, hit, range)
@@ -28,6 +29,14 @@ function coin.flip(damage, chance, rng)
   if rng() < chance then return damage * 2, true end
   return damage, false
 end
+
+-- True when a ricochet may ping now (and starts the wait); the flip's sound always plays.
+function coin.pingReady(c)
+  if (c.pingCool or 0) > 0 then return false end
+  c.pingCool = PING_GAP
+  return true
+end
+function coin.cool(c, dt) c.pingCool = math.max(0, (c.pingCool or 0) - dt) end
 
 function coin.new(rng)
   return setmetatable({ pool = pool.new(function() return { hit = {} } end), sparks = {}, cooldown = 0.4, rng = rng or love.math.random }, C)
@@ -64,6 +73,7 @@ end
 
 function C:update(dt, player, w, mgr, onKill, onHit, onFire)
   self.cooldown = self.cooldown - dt
+  coin.cool(self, dt)
   if self.cooldown <= 0 then
     if self:fire(player.x, player.y, w, mgr.pool.live, aim.of(player)) then
       self.cooldown = w.cooldown
@@ -77,7 +87,7 @@ function C:update(dt, player, w, mgr, onKill, onHit, onFire)
     if c.dirX then -- thrown straight: fly until it touches an enemy, then ricochet from it
       local step = w.speed * dt
       c.x, c.y = c.x + c.dirX * step, c.y + c.dirY * step
-      local cand = mgr:query(c.x, c.y, 16)
+      local cand = mgr:targets(c.x, c.y, 16)
       for i = 1, #cand do
         local e = cand[i]
         local r = e.radius + 4
@@ -103,7 +113,7 @@ function C:update(dt, player, w, mgr, onKill, onHit, onFire)
       if flipped then
         bus.play("coin_flip")
         self.sparks[#self.sparks + 1] = { x = t.x, y = t.y, t = 0 }
-      else bus.play("coin_ping", { pitch = 0.9 + self.rng() * 0.2 }) end
+      elseif coin.pingReady(self) then bus.play("coin_ping", { pitch = 0.9 + self.rng() * 0.2 }) end
       if mgr:hit(t, (crit.apply(dmg, w.crit, self.rng, flipped)), c.x, c.y) then onKill(t) elseif onHit then onHit(t) end
       c.bounces = c.bounces - 1
       if c.bounces < 0 and not w.endless then self.pool:release(c) return end

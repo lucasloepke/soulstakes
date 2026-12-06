@@ -48,7 +48,7 @@ return {
   evolution_with_nothing_else_to_level = function() -- Review Focus 3
     local st = deal.newState(8, "deck"); fill(st, 5)
     local r = chest.open(st, seededRng(5))
-    T.ok(r.evolution); T.eq(#r.lines, 0); T.eq(r.fallback, r.count)
+    T.ok(r.evolution); T.eq(#r.lines, 0); T.eq(r.fallback, r.count - 1) -- the evolution took one slot
   end,
   start_at_max_level_evolves_on_first_chest = function() -- Review Focus 1
     local st = deal.newState(8, "coin"); st.passives.lucky_streak = 1
@@ -59,5 +59,15 @@ return {
     local a, b = deal.newState(), deal.newState()
     local plain, keyed = chest.open(a, seededRng(12)), chest.open(b, seededRng(12), 1)
     T.eq(keyed.count, plain.count + 1)
+    T.eq(keyed.roll, plain.roll); T.eq(keyed.bonus, 1); T.eq(plain.bonus, 0)
+  end,
+  -- 2026-12-06: "i roll 1, it says 2, and i get 3 ... ? the evolution should take one of the slots"
+  evolution_takes_one_of_the_slots = function()
+    local st = deal.newState(8, "deck"); st.passives.sleight_of_hand = 1
+    local r = chest.open(st, constRng(0.1)) -- rolls a 1
+    T.eq(r.roll, 1); T.eq(r.count, 1); T.ok(r.evolution); T.eq(#r.lines + r.fallback, 0)
+    local st3 = deal.newState(8, "deck"); st3.passives.sleight_of_hand = 1
+    local r3 = chest.open(st3, constRng(0.7), 1) -- rolls a 3, plus the Keyring
+    T.eq(r3.count, 4); T.ok(r3.evolution); T.eq(#r3.lines + r3.fallback, 3)
   end,
 }

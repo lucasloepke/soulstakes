@@ -53,7 +53,7 @@ end
 function A:sweep(pos, last, player, w, mgr, onKill, onHit)
   local reach = CHIP_R * w.size
   for _, p in ipairs(pos) do
-    local cand = mgr:query(p.x, p.y, reach + 8)
+    local cand = mgr:targets(p.x, p.y, reach + 8)
     for i = 1, #cand do
       local e = cand[i]
       if not e._dead and (last[e] or -99) + w.hitEvery <= self.t then

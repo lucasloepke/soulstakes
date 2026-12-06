@@ -61,7 +61,7 @@ end
 
 -- A blast at (x, y): every live enemy within r takes dmg (each rolls its own crit).
 function D:blast(x, y, r, dmg, roll, w, mgr, onKill, onHit)
-  local hits = dice.inBlast(mgr:query(x, y, r), x, y, r)
+  local hits = dice.inBlast(mgr:targets(x, y, r), x, y, r)
   for _, e in ipairs(hits) do
     if mgr:hit(e, (crit.apply(dmg, w.crit, self.rng)), x, y) then onKill(e) elseif onHit then onHit(e) end
   end

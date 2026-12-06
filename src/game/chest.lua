@@ -17,19 +17,21 @@ function chest.roll(rng)
 end
 
 -- Rolls and applies the level-ups to the deal state.
--- Returns { count, lines = { {title, icon, level} }, fallback = levels that became chips, evolution? }.
--- When the run's weapon can evolve, the chest evolves it first (out.evolution = { from, to, icon }).
+-- Returns { roll, bonus, count = roll + bonus, lines = { {title, icon, level} }, fallback = levels that became
+-- chips, evolution? }. When the run's weapon can evolve, the chest evolves it first (out.evolution = { from, to,
+-- icon }), and that takes one of the count (2026-12-06: it used to come on top).
 -- bonus: extra level-ups on top of the roll (the Pit Boss's Keyring).
 function chest.open(state, rng, bonus)
-  local count = chest.roll(rng) + (bonus or 0)
-  local out = { count = count, lines = {}, fallback = 0 }
+  local roll = chest.roll(rng)
+  local count = roll + (bonus or 0)
+  local out = { roll = roll, bonus = bonus or 0, count = count, lines = {}, fallback = 0 }
   local w = deal.evolvable(state)
   if w then
     local wd = weapons[w.id]
     w.evolved = true
     out.evolution = { from = wd.name, to = wd.evolution.name, icon = wd.evolution.icon }
   end
-  for _ = 1, count do
+  for _ = 1, count - (out.evolution and 1 or 0) do
     local card = deal.levelUp(state, rng)
     if card then out.lines[#out.lines + 1] = { title = card.title, icon = card.icon, level = card.level }
     else out.fallback = out.fallback + 1 end
