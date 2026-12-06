@@ -142,7 +142,7 @@ function plinko:mousereleased(x, y, b)
 end
 
 function plinko:draw()
-  backdrop.draw(self.t)
+  backdrop.casino(self.t)
   local b = self.board
   local sx, sy = 0, 0
   love.graphics.push()

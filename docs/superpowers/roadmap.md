@@ -22,7 +22,10 @@ The build order, from the game design doc's steps. Each step gets a spec in `spe
 
 ## Next
 
-1. **Step 9 — Juice pass.** A full round of polish on game feel.
+1. **Step 9 — Juice pass.** A full round of polish on game feel. Done so far (2026-12-06): the level select
+   (relic held, wins, ??? for locked circles), the menu's hellfire backdrop and the casino's plush one
+   (`specs/2026-12-06-level-select-design.md`); each circle its own floor, wall, light and drifting air
+   (`specs/2026-12-06-circle-looks-design.md`). The rest of the game's feel is still open.
 2. **Slot 3's worth.** The Hidden Holster now waits for Lady Luck (2026-12-06), which removes the early savings trap.
    A third weapon still wins circle 3 no more often than two (15% vs 17% on the same saves; B13 fails). Making it
    matter (damage-testing circles, or a stronger holster) or accepting it is the open call; see `backlog/balancing.md`.

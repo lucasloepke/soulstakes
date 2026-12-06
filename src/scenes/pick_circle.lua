@@ -1,10 +1,9 @@
--- Before a run, once a second circle is open: which circle to descend to tonight. One card per open circle with
--- its name, sin, boss, wins, and its boss relic (lit once won). Defaults to the last circle picked; remembered.
+-- Level select, before a run once a second circle is open. One card per circle, built from data/circles.lua: an open
+-- one shows its number and name, the boss relic you can win there (lit once you hold it) and your wins beside a
+-- trophy; a locked one is all "???". The boss stays a surprise. Defaults to the last circle picked; remembered.
 local scene = require("src.core.scene")
 local bus = require("src.audio.bus")
 local circles = require("src.game.circles")
-local bosses = require("data.boss")
-local enemies = require("data.enemies")
 local sprites = require("src.gfx.sprites")
 local button = require("src.ui.button")
 local backdrop = require("src.ui.backdrop")
@@ -12,9 +11,27 @@ local colors = require("src.ui.colors")
 local grace = require("src.ui.grace")
 
 local pick = {}
-local PW, PH, GAP, PY = 168, 212, 14, 58
-local function count() return circles.open(Game.save) end
-local function cardX(i, n) return 320 - (n * PW + (n - 1) * GAP) / 2 + (i - 1) * (PW + GAP) end
+local PH, GAP, PY = 212, 14, 58
+local function count() return circles.count() end     -- every circle gets a card
+local function open() return circles.open(Game.save) end -- the ones you can pick
+local function cardW(n) return math.min(168, math.floor((620 - (n - 1) * GAP) / n)) end -- more circles, narrower cards
+local function cardX(i, n) local w = cardW(n); return 320 - (n * w + (n - 1) * GAP) / 2 + (i - 1) * (w + GAP) end
+
+-- What a card shows for circle i (pure). A locked circle shows only its number.
+function pick.card(save, i)
+  if i > circles.open(save) then
+    return { locked = true, label = "CIRCLE " .. i, name = "???", relicName = "???" }
+  end
+  local c = circles.get(i)
+  return { locked = false, label = "CIRCLE " .. i, name = c.name, relicIcon = c.relic.icon, relicName = c.relic.name,
+    held = circles.has(save, c.relic.id), wins = save.circle.wins[i] or 0 }
+end
+
+function pick.cards(save)
+  local out = {}
+  for i = 1, circles.count() do out[i] = pick.card(save, i) end
+  return out
+end
 
 function pick:enter()
   self.t = 0
@@ -32,7 +49,7 @@ function pick:choose()
 end
 
 function pick:move(dir)
-  local j = math.max(1, math.min(count(), self.sel + dir))
+  local j = math.max(1, math.min(open(), self.sel + dir))
   if j ~= self.sel then self.sel = j; bus.play("ui_hover") end
 end
 
@@ -48,52 +65,67 @@ local function at(x, y)
   local n = count()
   for i = 1, n do
     local cx = cardX(i, n)
-    if x >= cx and x <= cx + PW and y >= PY and y <= PY + PH then return i end
+    if x >= cx and x <= cx + cardW(n) and y >= PY and y <= PY + PH then return i end
   end
 end
 function pick:mousemoved(x, y)
   local i = at(x, y)
-  if i and i ~= self.sel then self.sel = i; bus.play("ui_hover") end
+  if i and i <= open() and i ~= self.sel then self.sel = i; bus.play("ui_hover") end
 end
 function pick:mousepressed(x, y, b)
   if b ~= 1 or not self.grace:ready() then return end
   local i = at(x, y)
-  if i then self.sel = i; self:choose() end
+  if i and i > open() then bus.play("ui_disabled")
+  elseif i then self.sel = i; self:choose() end
 end
 
 function pick:draw()
   backdrop.draw(self.t)
   love.graphics.setFont(Game.fonts.big)
-  colors.set("y"); love.graphics.printf("HOW DEEP TONIGHT?", 0, 16, 640, "center")
+  colors.set("k"); love.graphics.printf("LEVEL SELECT", 1, 17, 640, "center")
+  colors.set("y"); love.graphics.printf("LEVEL SELECT", 0, 16, 640, "center")
   local n, s = count(), Game.save
-  for i = 1, n do
-    local c, x = circles.get(i), cardX(i, n)
-    local sel = i == self.sel
-    local lift = sel and -4 or 0
-    local y = PY + lift
+  local PW = cardW(n)
+  for i, card in ipairs(pick.cards(s)) do
+    local x = cardX(i, n)
+    local sel = i == self.sel and not card.locked
+    local y = PY + (sel and -4 or 0)
     if sel then
       colors.set("o", 0.18 + 0.1 * math.sin(self.t * 6)); love.graphics.rectangle("fill", x - 3, y - 3, PW + 6, PH + 6, 6, 6)
     end
-    local v = sel and 1 or 0.7
-    love.graphics.setColor(v, v, v, 1)
+    local v = card.locked and 0.45 or (sel and 1 or 0.7)
     button.panel(x, y, PW, PH, 1, v)
     love.graphics.setFont(Game.fonts.small)
-    colors.set("G"); love.graphics.printf("CIRCLE " .. i .. " - " .. c.sin, x, y + 10, PW, "center")
+    colors.set("G", card.locked and 0.6 or 1); love.graphics.printf(card.label, x, y + 14, PW, "center")
     love.graphics.setFont(Game.fonts.normal)
-    colors.set(sel and "y" or "w"); love.graphics.printf(c.name, x, y + 24, PW, "center")
-    love.graphics.setColor(v, v, v, 1)
-    sprites.draw(enemies.kinds[c.boss].sprite, x + PW / 2, y + 86, { sx = 0.75 })
+    colors.set(card.locked and "g" or (sel and "y" or "w")); love.graphics.printf(card.name, x, y + 28, PW, "center")
+    local rx, ry = x + PW / 2, y + 96
     love.graphics.setFont(Game.fonts.small)
-    colors.set("R"); love.graphics.printf(bosses[c.boss].name, x, y + 124, PW, "center")
-    local wins = s.circle.wins[i] or 0
-    colors.set(wins > 0 and "y" or "g")
-    love.graphics.printf(wins == 0 and "Not yet beaten" or ("Beaten " .. wins .. (wins == 1 and " time" or " times")), x, y + 140, PW, "center")
-    -- the boss relic: lit once won, a shadow until then
-    local held = circles.has(s, c.relic.id)
-    love.graphics.setColor(held and 1 or 0.25, held and 1 or 0.2, held and 1 or 0.25, 1)
-    sprites.draw(c.relic.icon, x + PW / 2, y + 168, { sx = 1 })
-    colors.set(held and "w" or "g")
-    love.graphics.printf(held and c.relic.name or "Relic: beat the boss", x + 6, y + 184, PW - 12, "center")
+    if card.locked then -- nothing to see yet
+      love.graphics.setFont(Game.fonts.big)
+      colors.set("g", 0.5); love.graphics.printf("?", x, ry - 14, PW, "center")
+      love.graphics.setFont(Game.fonts.small)
+      colors.set("g", 0.6); love.graphics.printf(card.relicName, x + 10, y + 132, PW - 20, "center")
+    else
+      -- the relic: lit (and glowing when picked) once held, a shadow until then
+      if card.held then
+        local glow = (sel and 0.05 or 0.025) * (1 + 0.3 * math.sin(self.t * 3))
+        for r = 34, 10, -6 do colors.set("y", glow); love.graphics.circle("fill", rx, ry, r) end -- a soft glow
+        love.graphics.setColor(v, v, v, 1)
+      else
+        love.graphics.setColor(0.16, 0.12, 0.14, 1)
+      end
+      sprites.draw(card.relicIcon, rx, ry, { sx = 3 })
+      colors.set(card.held and "w" or "g"); love.graphics.printf(card.relicName, x + 10, y + 132, PW - 20, "center")
+      if card.held then colors.set("V"); love.graphics.printf("OBTAINED", x, y + 147, PW, "center")
+      else colors.set("g", 0.8); love.graphics.printf("NOT YET", x, y + 147, PW, "center") end
+      -- wins: a trophy and a count
+      local won = card.wins > 0
+      love.graphics.setColor(won and v or 0.35, won and v or 0.3, won and v or 0.3, 1)
+      sprites.draw("trophy", x + PW / 2 - 14, y + PH - 34, { sx = 1.5 })
+      love.graphics.setFont(Game.fonts.normal)
+      colors.set(won and "y" or "g"); love.graphics.print("x " .. card.wins, x + PW / 2 + 2, y + PH - 42)
+    end
   end
   love.graphics.setFont(Game.fonts.small)
   colors.set("G"); love.graphics.printf("LEFT / RIGHT TO CHOOSE    ENTER OR CLICK TO DESCEND    ESC TO GO BACK", 0, 318, 640, "center")

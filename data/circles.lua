@@ -2,7 +2,10 @@
 -- boss opens the next circle and pays that circle's boss relic. Rules: src/game/circles.lua.
 -- scale: multipliers on the swarm and the lair guardians (bosses carry their own numbers in data/enemies.lua).
 -- mixShift: each minute uses the mix row that many minutes later; extraMix: the rows past minute 4.
--- kinds: the swarm kinds this circle spawns. look: how src/run/arena_view.lua dresses the map.
+-- kinds: the swarm kinds this circle spawns. look: how src/run/arena_view.lua dresses the map. look.art (step 9):
+-- the circle's own floor tiles (picked per cell; repeat a name to weight it), wall strip and corner, the tile past the
+-- wall, the light the wall throws on the floor, candle light { r, g, b, a }, the darkness tint, and its ambient
+-- effects (src/fx/ambient.lua). Art from tools/gen_circle_art.py. Without art a circle draws as the Pit.
 local DEEP_MIX = {
   [5] = { grey = 25, green = 30, blue = 30, red = 15 },
   [6] = { grey = 18, green = 27, blue = 35, red = 20 },
@@ -24,7 +27,11 @@ return {
     id = "velvet", n = 2, name = "THE VELVET ROOM", sin = "LUST", boss = "lady_luck", bossName = "Lady Luck",
     scale = { hp = 1.45, speed = 1.05, size = 1.1, damage = 1.15 }, mixShift = 1, extraMix = DEEP_MIX,
     kinds = { "cherub", "hellhound", "banshee", "skeleton", "wraith", "demon" },
-    look = { floor = { 0.95, 0.66, 0.92 }, edge = { 1.0, 0.5, 1.15 },
+    look = { floor = { 1, 1, 1 }, edge = { 1, 1, 1 },
+             art = { floors = { "velvet_floor_1", "velvet_floor_1", "velvet_floor_4", "velvet_floor_2", "velvet_floor_3" },
+                     wall = "velvet_wall", corner = "velvet_corner", beyond = "velvet_beyond",
+                     wallGlow = { 0.6, 0.15, 0.35 }, candle = { 1, 0.4, 0.7, 0.18 }, dark = { 0.07, 0.01, 0.06 },
+                     ambient = { "petals" } },
              sprites = { pillar = { "velvet_post", "heart_mirror" } },
              decals = { "bones", "lipstick", "lipstick", "chips_spill", "skull" } },
     music = "run2",
@@ -37,7 +44,11 @@ return {
     id = "buffet", n = 3, name = "THE BUFFET", sin = "GLUTTONY", boss = "whale", bossName = "the Whale",
     scale = { hp = 1.2, speed = 1.1, size = 1.2, damage = 1.3 }, mixShift = 2, extraMix = DEEP_MIX,
     kinds = { "ghoul", "hellhound", "banshee", "skeleton", "demon", "glutton" },
-    look = { floor = { 0.78, 0.95, 0.55 }, edge = { 0.45, 1.25, 0.4 },
+    look = { floor = { 1, 1, 1 }, edge = { 1, 1, 1 },
+             art = { floors = { "buffet_floor_1", "buffet_floor_1", "buffet_floor_4", "buffet_floor_2", "buffet_floor_3" },
+                     wall = "buffet_wall", corner = "buffet_corner", beyond = "buffet_beyond",
+                     wallGlow = { 0.35, 0.45, 0.1 }, candle = { 0.85, 0.95, 0.35, 0.16 }, dark = { 0.03, 0.05, 0.01 },
+                     ambient = { "steam", "flies" } },
              sprites = { pillar = "banquet_table" },
              decals = { "bones", "goblet", "goblet", "chips_spill", "skull" } },
     music = "run3",

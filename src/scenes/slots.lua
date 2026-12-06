@@ -157,7 +157,7 @@ local function drawReel(self, i)
 end
 
 function slotsScene:draw()
-  backdrop.draw(self.t)
+  backdrop.casino(self.t)
   love.graphics.setFont(Game.fonts.big)
   colors.set("y"); love.graphics.printf("SLOTS", 0, 18, 640, "center")
   -- cabinet (wider with the Extra Reel)

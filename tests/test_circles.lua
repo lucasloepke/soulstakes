@@ -68,7 +68,7 @@ return {
   circle_one_looks_as_before = function()
     local l = circles.get(1).look
     T.eq(l.floor[1], 1); T.eq(l.floor[2], 1); T.eq(l.floor[3], 1); T.eq(next(l.sprites), nil); T.eq(l.decals, nil)
-    local l2 = circles.get(2).look; T.ok(l2.floor[1] ~= 1 or l2.floor[2] ~= 1, "the velvet room is tinted")
+    T.ok(circles.get(2).look.art, "the velvet room has its own art (step 9; it used to be a tint)")
   end,
   opening_a_circle_makes_it_the_default = function()
     local s = save.defaults()
@@ -85,4 +85,28 @@ return {
     local fresh = save.defaults(); circles.migrate(fresh)
     T.eq(fresh.story.seen, false); T.eq(fresh.circle.seen[1], false)
   end,
+  the_level_select_card_shows_the_relic_not_the_boss = function()
+    local pick = require("src.scenes.pick_circle")
+    local s = save.defaults(); s.circle.wins[1] = 3; s.bossRelics.keyring = true
+    local c = pick.card(s, 1)
+    T.eq(c.label, "CIRCLE 1"); T.eq(c.name, "THE PIT"); T.eq(c.relicIcon, "relic_keyring")
+    T.eq(c.relicName, "Pit Boss's Keyring"); T.eq(c.held, true); T.eq(c.wins, 3)
+    T.eq(c.boss, nil); T.eq(c.bossName, nil); T.eq(c.sin, nil)
+  end,
+  an_unwon_circle_shows_a_dim_trophy_and_a_shadow_relic = function()
+    local s = save.defaults(); s.circle.open = 2
+    local c = require("src.scenes.pick_circle").card(s, 2)
+    T.eq(c.held, false); T.eq(c.wins, 0); T.eq(c.relicName, "Lady Luck's Favor")
+  end,
+  the_level_select_lists_every_circle_and_hides_the_locked_ones = function()
+    local pick = require("src.scenes.pick_circle")
+    local s = save.defaults(); s.circle.open = 2
+    local cards = pick.cards(s)
+    T.eq(#cards, circles.count(), "one card per circle, open or not")
+    T.eq(cards[2].locked, false); T.eq(cards[2].name, "THE VELVET ROOM")
+    local c = cards[3]
+    T.eq(c.locked, true); T.eq(c.label, "CIRCLE 3"); T.eq(c.name, "???"); T.eq(c.relicName, "???")
+    T.eq(c.relicIcon, nil); T.eq(c.wins, nil)
+  end,
+  there_is_a_trophy_sprite = function() T.ok(require("data.sprites").trophy) end,
 }
