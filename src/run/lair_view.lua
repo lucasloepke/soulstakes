@@ -48,7 +48,7 @@ function view.draw(st, camX, camY, t)
         local c = l.chest
         love.graphics.setColor(0, 0, 0, 0.4); love.graphics.ellipse("fill", c.x, c.y + 9, 13, 3)
         love.graphics.setColor(1, 1, 1, 1)
-        sprites.draw("arena_chest", c.x, c.y - 2 + math.sin(t * 2.5) * 1, { sx = 1.5 })
+        sprites.draw("arena_chest", c.x, c.y - 2 + math.sin(t * 2.5) * 1, { sx = 1.25 })
       end
       love.graphics.setColor(1, 1, 1, 1)
     end

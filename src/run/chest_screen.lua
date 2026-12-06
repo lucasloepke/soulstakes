@@ -163,7 +163,9 @@ function chest_screen.draw(s)
     colors.set("y", 0.12 + 0.25 * k); love.graphics.circle("fill", cx, cy, 18 + 14 * k)
     love.graphics.setColor(1, 1, 1, 1)
     local shake = math.sin(t * 70) * (0.5 + 3 * k)
-    sprites.draw("arena_chest", cx + shake, cy + math.abs(math.sin(t * 35)) * -2 * k, { sx = 3 })
+    local popped = k > 0.88 -- the lid flies open just before the reel takes over
+    sprites.draw(popped and "arena_chest_open" or "arena_chest", cx + (popped and 0 or shake),
+      cy + (popped and -3 or math.abs(math.sin(t * 35)) * -2 * k), { sx = 2.5 })
   else
     -- lights behind the reel once it lands (wider and gold-red for a 5)
     if s.landed and count >= 3 then
