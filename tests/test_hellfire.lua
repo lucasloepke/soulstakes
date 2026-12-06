@@ -5,6 +5,14 @@ local function heatAbove(rowsUp)
   return total
 end
 return {
+  the_backdrop_steps_the_fire_gently = function()
+    local backdrop = require("src.ui.backdrop")
+    backdrop.reset()
+    T.eq(backdrop.step(5), 0, "the first draw doesn't jump the fire")
+    T.ok(math.abs(backdrop.step(5.016) - 0.016) < 1e-9, "a frame")
+    T.eq(backdrop.step(9), 0.1, "a jump between screens is capped")
+    T.eq(backdrop.step(0), 0, "a new screen's clock restarting never runs it backwards")
+  end,
   reset_is_unlit = function() hellfire.reset(); T.eq(hellfire.lit(), false); for i = 1, 30 do hellfire.update(1 / 30) end; T.eq(heatAbove(5), 0) end,
   ignite_warm_starts_burning = function() hellfire.reset(); hellfire.ignite(true); T.eq(hellfire.lit(), true); T.ok(heatAbove(10) > 0) end,
   ensure_lights_an_unlit_fire_warm = function() hellfire.reset(); hellfire.ensureLit(); T.ok(heatAbove(10) > 0) end,
