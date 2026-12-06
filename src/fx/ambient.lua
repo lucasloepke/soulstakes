@@ -102,7 +102,7 @@ function ambient.draw(a)
   for _, p in ipairs(a.parts) do
     if p.kind == "petal" then
       local c = pal[p.col]
-      love.graphics.setColor(c[1], c[2], c[3], 0.85)
+      love.graphics.setColor(c[1], c[2], c[3], 0.7)
       love.graphics.push()
       love.graphics.translate(math.floor(p.x), math.floor(p.y))
       love.graphics.rotate(p.rot)
@@ -121,8 +121,8 @@ function ambient.draw(a)
       love.graphics.setColor(c[1], c[2], c[3], 1)
       love.graphics.rectangle("fill", math.floor(p.x), math.floor(p.y), 1, 1)
       if math.floor(a.t * 20 + p.phase * 3) % 2 == 0 then -- a wing catching the light
-        local g = pal.g
-        love.graphics.setColor(g[1], g[2], g[3], 0.7)
+        local g = pal.G
+        love.graphics.setColor(g[1], g[2], g[3], 0.8)
         love.graphics.rectangle("fill", math.floor(p.x) + 1, math.floor(p.y) - 1, 1, 1)
       end
     end
