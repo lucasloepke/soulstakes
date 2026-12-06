@@ -32,6 +32,7 @@ local arena = require("src.game.arena")
 local arenaCfg = require("data.arena")
 local arena_view = require("src.run.arena_view")
 local darkness = require("src.fx.darkness")
+local ambient = require("src.fx.ambient")
 local breakables = require("src.run.breakables")
 local bspawn = require("src.game.breakable_spawn")
 local pickups = require("src.run.pickups")
@@ -104,6 +105,8 @@ function run:enter()
   self.sp = spawner.forCircle(self.circle)
   self.bossDef = bossDefs[self.circle.boss]
   arena_view.setLook(self.circle.look)
+  self.air = ambient.new(self.circle.look.art and self.circle.look.art.ambient, 7) -- petals, steam, flies (step 9)
+  self.airCam = nil
   self.enemies = enemies.newManager(self.rng, self.sp)
   self.enemies.place = arena.spawnPoint
   self.vaults = vaults.new(self.rng)
@@ -554,6 +557,9 @@ function run:update(dt)
   end
   breakables.update(self.breakables, p.x, p.y, p.radius, function(b) self:smash(b) end)
   local camX, camY = arena.camera(p.x, p.y)
+  local last = self.airCam or { camX, camY }
+  ambient.update(self.air, dt, camX - last[1], camY - last[2])
+  self.airCam = { camX, camY }
   bspawn.update(self.breakSpawn, self.breakables, dt, p.x, p.y, camX, camY, self.rng, self:breakableAvoid())
   pickups.update(self.pickups, dt, p.x, p.y, p.radius, function(kind) self:onPickup(kind) end)
   do
@@ -708,6 +714,7 @@ function run:draw()
   love.graphics.pop()
   local art = self.circle.look.art -- the circle's own darkness tint (step 9)
   darkness.draw(camX, camY, self:lights(), 0.72, art and art.dark)
+  ambient.draw(self.air) -- the circle's drifting air, under the loot and shots
   -- above the darkness: the lava, loot, shots and effects stay readable
   love.graphics.push()
   love.graphics.translate(-camX, -camY)
