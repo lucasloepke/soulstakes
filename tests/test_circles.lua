@@ -85,4 +85,17 @@ return {
     local fresh = save.defaults(); circles.migrate(fresh)
     T.eq(fresh.story.seen, false); T.eq(fresh.circle.seen[1], false)
   end,
+  the_level_select_card_shows_the_relic_not_the_boss = function()
+    local pick = require("src.scenes.pick_circle")
+    local s = save.defaults(); s.circle.wins[1] = 3; s.bossRelics.keyring = true
+    local c = pick.card(s, 1)
+    T.eq(c.label, "CIRCLE 1"); T.eq(c.name, "THE PIT"); T.eq(c.relicIcon, "relic_keyring")
+    T.eq(c.relicName, "Pit Boss's Keyring"); T.eq(c.held, true); T.eq(c.wins, 3)
+    T.eq(c.boss, nil); T.eq(c.bossName, nil); T.eq(c.sin, nil)
+  end,
+  an_unwon_circle_shows_a_dim_trophy_and_a_shadow_relic = function()
+    local c = require("src.scenes.pick_circle").card(save.defaults(), 2)
+    T.eq(c.held, false); T.eq(c.wins, 0); T.eq(c.relicName, "Lady Luck's Favor")
+  end,
+  there_is_a_trophy_sprite = function() T.ok(require("data.sprites").trophy) end,
 }
