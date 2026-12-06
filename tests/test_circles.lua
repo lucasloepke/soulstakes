@@ -68,7 +68,7 @@ return {
   circle_one_looks_as_before = function()
     local l = circles.get(1).look
     T.eq(l.floor[1], 1); T.eq(l.floor[2], 1); T.eq(l.floor[3], 1); T.eq(next(l.sprites), nil); T.eq(l.decals, nil)
-    local l2 = circles.get(2).look; T.ok(l2.floor[1] ~= 1 or l2.floor[2] ~= 1, "the velvet room is tinted")
+    T.ok(circles.get(2).look.art, "the velvet room has its own art (step 9; it used to be a tint)")
   end,
   opening_a_circle_makes_it_the_default = function()
     local s = save.defaults()

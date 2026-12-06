@@ -10,6 +10,39 @@ end
 local SIZES = { wall = { 160, 32 }, corner = { 32, 32 }, beyond = { 128, 128 } }
 
 return {
+  every_circle_art_sprite_exists = function()
+    local circles = require("src.game.circles")
+    for n = 1, circles.count() do
+      local look = circles.get(n).look
+      local art = look.art
+      if art then
+        for _, name in ipairs(art.floors) do T.ok(pngSize(name), n .. ": " .. name) end
+        for _, k in ipairs({ "wall", "corner", "beyond" }) do T.ok(art[k] and pngSize(art[k]), n .. ": " .. k) end
+        for _, k in ipairs({ "wallGlow", "candle", "dark" }) do T.ok(type(art[k]) == "table", n .. ": " .. k) end
+        T.eq(type(art.ambient), "table", n .. ": ambient")
+        for i = 1, 3 do T.eq(look.floor[i], 1, n .. " floor tint"); T.eq(look.edge[i], 1, n .. " edge tint") end
+      end
+    end
+    T.ok(circles.get(2).look.art and circles.get(3).look.art, "the Velvet Room and the Buffet have their own art")
+  end,
+  the_pit_draws_as_before = function()
+    local circles, view = require("src.game.circles"), require("src.run.arena_view")
+    T.eq(circles.get(1).look.art, nil)
+    view.setLook(circles.get(1).look)
+    for ix = 0, 9 do for iy = 0, 9 do T.ok(view.floorName(ix, iy):match("^arena_floor_%d+$"), view.floorName(ix, iy)) end end
+  end,
+  a_circle_floor_uses_only_its_tiles = function()
+    local circles, view = require("src.game.circles"), require("src.run.arena_view")
+    local look = circles.get(2).look
+    view.setLook(look)
+    local allowed = {}
+    for _, n in ipairs(look.art.floors) do allowed[n] = true end
+    for ix = 0, 19 do for iy = 0, 19 do
+      local name = view.floorName(ix, iy)
+      T.ok(allowed[name], name); T.eq(view.floorName(ix, iy), name)
+    end end
+    view.setLook(nil)
+  end,
   the_circle_tiles_exist_at_their_sizes = function()
     for _, c in ipairs({ "velvet", "buffet" }) do
       for i = 1, 4 do

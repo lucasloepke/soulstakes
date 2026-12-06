@@ -99,12 +99,12 @@ def buffet_floor(seed, stains):
         for x in range(32):
             light = ((x // 16) + (y // 16)) % 2 == 0
             r = rnd.random()
-            if light: im[y][x] = 'G' if r < 0.08 else ('d' if r < 0.12 else 'g')   # dulled bone squares
-            else: im[y][x] = 'd' if r < 0.15 else 'k'
-            if x % 16 == 15 or y % 16 == 15: im[y][x] = 'k' if light else 'd'     # worn edges between squares
+            if light: im[y][x] = 'g' if r < 0.22 else ('d' if r < 0.3 else 's')   # once-white squares, filthy now
+            else: im[y][x] = 'd' if r < 0.12 else 'k'
+            if x % 16 == 15 or y % 16 == 15: im[y][x] = 'k'                       # worn edges between squares
     for _ in range(stains):                                              # grease and gravy
         cx, cy, rad = rnd.randrange(32), rnd.randrange(32), rnd.uniform(2, 5)
-        col = rnd.choice(['n', 'n', 'N', 'o'])
+        col = rnd.choice(['n', 'n', 'N'])                                # grease, gravy (never bright: no false pickups)
         for y in range(32):
             for x in range(32):
                 dx, dy = min(abs(x - cx), 32 - abs(x - cx)), min(abs(y - cy), 32 - abs(y - cy))

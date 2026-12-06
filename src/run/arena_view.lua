@@ -18,13 +18,23 @@ end
 -- Decals, placed once by a fixed seed (the same arena every run).
 local decals
 -- The circle's dressing (data/circles.lua look): a floor tint, an edge (lava) tint, landmark sprite swaps (a
--- name, or a list taken in turn), and its own decal kinds. Circle 1's look changes nothing.
+-- name, or a list taken in turn), its own decal kinds, and (step 9) its own art: floor tiles, wall, what lies beyond
+-- it, and its light colours. Circle 1's look changes nothing.
 local look = { floor = { 1, 1, 1 }, edge = { 1, 1, 1 }, sprites = {} }
+function view.look() return look end
 function view.setLook(l)
   local newDecals = (l and l.decals) ~= (look and look.decals)
   look = l or { floor = { 1, 1, 1 }, edge = { 1, 1, 1 }, sprites = {} }
   if newDecals then decals = nil end
 end
+-- The floor tile for cell (ix, iy): the look's own tiles, else the flagstones. The same every call.
+function view.floorName(ix, iy)
+  local h = hash(ix, iy)
+  local own = look.art and look.art.floors
+  if own then return own[1 + math.floor(h * #own)] end
+  return FLOOR_NAMES[FLOOR[1 + math.floor(h * #FLOOR)]]
+end
+
 local function tint(c, k) love.graphics.setColor(c[1] * (k or 1), c[2] * (k or 1), c[3] * (k or 1), 1) end
 
 local function buildDecals()
@@ -56,8 +66,7 @@ function view.drawFloor(camX, camY)
   local iy1 = math.min(NY - 1, math.floor((camY + 360 + H) / T))
   for ix = ix0, ix1 do
     for iy = iy0, iy1 do
-      local v = FLOOR[1 + math.floor(hash(ix, iy) * #FLOOR)]
-      love.graphics.draw(sprites.get(FLOOR_NAMES[v]), -W + ix * T, -H + iy * T)
+      love.graphics.draw(sprites.get(view.floorName(ix, iy)), -W + ix * T, -H + iy * T)
     end
   end
   love.graphics.setColor(1, 1, 1, 1)
@@ -104,7 +113,7 @@ function view.lights(t, out)
   for i, lm in ipairs(cfg.landmarks) do
     if lm.kind == "candelabra" then
       local f = math.sin(t * 9 + i * 1.7) * 3 + math.sin(t * 23 + i) * 2
-      out[#out + 1] = { x = lm.x, y = lm.y - 14, r = 105 + f, glow = { 1, 0.55, 0.2, 0.16 } }
+      out[#out + 1] = { x = lm.x, y = lm.y - 14, r = 105 + f, glow = look.art and look.art.candle or { 1, 0.55, 0.2, 0.16 } }
     end
   end
   return out
@@ -120,14 +129,16 @@ local function edgeGlow()
   return glowImg
 end
 
--- The rock band and the lava beyond it. Drawn after the darkness: the lava is its own light.
+-- The rock band and the lava beyond it (or the circle's own wall and what lies past it). Drawn after the darkness:
+-- the lava is its own light.
 function view.drawEdge(camX, camY, t)
   local x0 = -W + math.floor((camX + W) / T) * T -- cells line up with the floor's
   local y0 = -H + math.floor((camY + H) / T) * T
   local seesEdge = camX < -W + T or camX + 640 > W - T or camY < -H + T or camY + 360 > H - T
   if not seesEdge then return end
   -- lava
-  local lava = sprites.get("arena_lava")
+  local art = look.art
+  local lava = sprites.get(art and art.beyond or "arena_lava")
   local LS = lava:getWidth()
   quads = quads or {}
   for x = x0, camX + 640, T do
@@ -136,8 +147,11 @@ function view.drawEdge(camX, camY, t)
         local qx, qy = x % LS, y % LS
         local key = qx * 1000 + qy
         quads[key] = quads[key] or love.graphics.newQuad(qx, qy, T, T, LS, LS)
-        local p = 0.85 + 0.15 * math.sin(t * 1.6 + x * 0.013 + y * 0.021)
-        love.graphics.setColor(p * look.edge[1], p * 0.92 * look.edge[2], p * 0.85 * look.edge[3], 1)
+        if art then love.graphics.setColor(1, 1, 1, 1) -- a wall's far side doesn't pulse
+        else
+          local p = 0.85 + 0.15 * math.sin(t * 1.6 + x * 0.013 + y * 0.021)
+          love.graphics.setColor(p * look.edge[1], p * 0.92 * look.edge[2], p * 0.85 * look.edge[3], 1)
+        end
         love.graphics.draw(lava, quads[key], x, y)
       end
     end
@@ -146,14 +160,16 @@ function view.drawEdge(camX, camY, t)
   local g = edgeGlow()
   local pulse = 0.22 + 0.05 * math.sin(t * 1.3)
   love.graphics.setBlendMode("add")
-  love.graphics.setColor(0.9 * look.edge[1], 0.35 * look.edge[2], 0.1 * look.edge[3], pulse)
+  if art then local c = art.wallGlow; love.graphics.setColor(c[1], c[2], c[3], pulse * 0.6)
+  else love.graphics.setColor(0.9 * look.edge[1], 0.35 * look.edge[2], 0.1 * look.edge[3], pulse) end
   love.graphics.draw(g, -W, -H, 0, 2 * W, 1)                         -- top: fades downward
   love.graphics.draw(g, W, H, math.pi, 2 * W, 1)                     -- bottom
   love.graphics.draw(g, -W, H, -math.pi / 2, 2 * H, 1)               -- left
   love.graphics.draw(g, W, -H, math.pi / 2, 2 * H, 1)                -- right
   love.graphics.setBlendMode("alpha")
   -- rock band, one cell outside the floor
-  local edge, corner = sprites.get("arena_rock_edge"), sprites.get("arena_rock_corner")
+  local edge = sprites.get(art and art.wall or "arena_rock_edge")
+  local corner = sprites.get(art and art.corner or "arena_rock_corner")
   love.graphics.setColor(0.8, 0.75, 0.75, 1)
   local L = edge:getWidth() -- the edge strip; both sides of the floor are multiples of it
   local function strip(x, y, r) if visible(x, y, camX, camY, L) then love.graphics.draw(edge, x, y, r, 1, 1, L / 2, T / 2) end end
