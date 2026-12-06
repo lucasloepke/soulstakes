@@ -23,5 +23,6 @@ The build order, from the game design doc's steps. Each step gets a spec in `spe
 ## Next
 
 1. **Step 9 — Juice pass.** A full round of polish on game feel.
-2. **Slot 3's worth.** In the sim a third weapon wins circle 2 no more often than two (B13 fails); see
-   `backlog/balancing.md`. Making the Hidden Holster matter is a back-room balance call.
+2. **Slot 3's worth.** The Hidden Holster now waits for Lady Luck (2026-12-06), which removes the early savings trap.
+   A third weapon still wins circle 3 no more often than two (15% vs 17% on the same saves; B13 fails). Making it
+   matter (damage-testing circles, or a stronger holster) or accepting it is the open call; see `backlog/balancing.md`.

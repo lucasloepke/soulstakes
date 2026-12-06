@@ -113,8 +113,8 @@ B.list = {
   { id = "B12", name = "Typical descent, circle 3: won by attempt 5 in 55-85%, by 2 <= 25%", check = function(R)
     return B.circlePacing(R.descent, 3)
   end },
-  { id = "B13", name = "Without slot 3, circle 2 won by attempt 5 >= 15 points less", check = function(R)
-    local with, without = B.arrived(R.descent, 2), B.arrived(R.noSlot3, 2)
+  { id = "B13", name = "Without slot 3, circle 3 won by attempt 5 >= 15 points less", check = function(R)
+    local with, without = B.arrived(R.descent, 3), B.arrived(R.noSlot3, 3) -- slot 3 opens after circle 2
     if #with == 0 or #without == 0 then return false, "no data" end
     local a, b = rate(with, function(c) return c.wonBy and c.wonBy <= 5 end), rate(without, function(c) return c.wonBy and c.wonBy <= 5 end)
     return a - b >= 0.15 - 1e-9, "with " .. pct(a) .. ", without " .. pct(b)

@@ -287,6 +287,7 @@ function backroom:drawInfo()
     local lvl, max = cheats.level(save, n.id), #n.costs
     if max > 1 then title = title .. "  " .. lvl .. "/" .. max end
     if st == "max" then foot, footColor = "OWNED", "y"
+    elseif st == "locked" then foot, footColor = cheats.lockText(save, n.id), "g" -- e.g. waiting on a boss
     else
       local cost = cheats.cost(save, n.id)
       if save.chips >= cost then foot, footColor = cost .. " chips   [ENTER] buy", "y"

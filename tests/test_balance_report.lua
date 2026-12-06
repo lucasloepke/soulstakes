@@ -63,7 +63,9 @@ return {
       local c3 = false -- only circle 2's winners arrive in circle 3; 10 of those 14 win it by attempt 3
       if i <= 14 then c3 = i <= 10 and 3 or nil end
       res.descent[i] = descent(i <= 14 and 4 or nil, c3) -- circle 2: 70% by 5; circle 3: 71% by 5
-      res.noSlot3[i] = descent(i <= 8 and 5 or nil, false)                    -- 40% by 5
+      local n3 = false -- 14 reach circle 3; 6 of them win it by attempt 5 (43%)
+      if i <= 14 then n3 = i <= 6 and 5 or nil end
+      res.noSlot3[i] = descent(4, n3)
     end
     local rows = report.evaluate(res)
     for _, id in ipairs({ "B10", "B11", "B12", "B13" }) do
@@ -74,7 +76,8 @@ return {
     for i = 1, 6 do res.descent[i].circles[2].wonBy = 1 end -- 30% win circle 2 at once: too easy
     T.eq(row(report.evaluate(res), "B11").pass, false)
     for i = 1, 6 do res.descent[i].circles[2].wonBy = 4 end
-    for i = 1, 12 do res.noSlot3[i].circles[2] = { wonBy = 5 } end -- 60%: slot 3 barely matters
+    T.ok(row(rows, "B13").name:find("circle 3"), "B13 measures circle 3")
+    for i = 1, 10 do res.noSlot3[i].circles[3] = { wonBy = 5 } end -- circle 3: 71% either way, slot 3 doesn't matter
     T.eq(row(report.evaluate(res), "B13").pass, false)
     res.holstered = runs(10, 0, 0)
     T.eq(row(report.evaluate(res), "B10").pass, true, "B10 is only measured")
