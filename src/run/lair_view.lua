@@ -15,6 +15,15 @@ end
 
 local function lit(l) return l.state == "open" or l.state == "awake" end
 
+-- A beaten guardian's chest lies where it died, often far from its lair, so it's culled on its own position.
+function view.chestsOnScreen(st, camX, camY)
+  local out = {}
+  for _, l in ipairs(st.list) do
+    if l.chest and onScreen(l.chest, camX, camY, 30) then out[#out + 1] = l.chest end
+  end
+  return out
+end
+
 -- World pass (under the darkness).
 function view.draw(st, camX, camY, t)
   for _, l in ipairs(st.list) do
@@ -44,15 +53,15 @@ function view.draw(st, camX, camY, t)
           sprites.draw(sprite, l.x, l.y + breathe)
         end
       end
-      if l.chest then
-        local c = l.chest
-        love.graphics.setColor(0, 0, 0, 0.4); love.graphics.ellipse("fill", c.x, c.y + 9, 13, 3)
-        love.graphics.setColor(1, 1, 1, 1)
-        sprites.draw("arena_chest", c.x, c.y - 2 + math.sin(t * 2.5) * 1, { sx = 1.25 })
-      end
       love.graphics.setColor(1, 1, 1, 1)
     end
   end
+  for _, c in ipairs(view.chestsOnScreen(st, camX, camY)) do
+    love.graphics.setColor(0, 0, 0, 0.4); love.graphics.ellipse("fill", c.x, c.y + 11, 14, 3)
+    love.graphics.setColor(1, 1, 1, 1)
+    sprites.draw("arena_chest", c.x, c.y - 2 + math.sin(t * 2.5) * 1, { sx = 1.25 })
+  end
+  love.graphics.setColor(1, 1, 1, 1)
 end
 
 -- Above the darkness: a faint dashed ring on lairs you can walk into.

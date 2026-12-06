@@ -13,6 +13,7 @@ local function fakeMgr(list)
   local hits = {}
   return { pool = { live = list }, hits = hits,
     query = function() return list end,
+    targets = function() return list end, -- weapons ask for targets (enemies plus crates)
     hit = function(_, e) hits[#hits + 1] = e; return false end }
 end
 

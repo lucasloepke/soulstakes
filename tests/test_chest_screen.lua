@@ -18,6 +18,20 @@ end
 local function only(evs, name) local o = {}; for _, e in ipairs(evs) do if e.ev == name then o[#o + 1] = e end end; return o end
 
 return {
+  -- 2026-12-06: with the Keyring the reel showed 1 and the label said 2. The reel shows the roll; the label says
+  -- what you get and where the extra one came from.
+  the_reel_shows_the_roll_and_the_label_the_keyring = function()
+    local r = result(2, 2); r.roll, r.bonus = 1, 1
+    local s = cs.new(r)
+    play(s, 10)
+    T.eq(cs.reelSymbol(s), 1)
+    local main, sub = cs.label(r)
+    T.eq(main, "2 LEVEL-UPS"); T.eq(sub, "1 + 1 FROM THE KEYRING")
+    local plain = result(3, 3); plain.roll, plain.bonus = 3, 0
+    main, sub = cs.label(plain)
+    T.eq(main, "3 LEVEL-UPS"); T.eq(sub, nil)
+    T.eq((cs.label(result(1, 1))), "1 LEVEL-UP")
+  end,
   reel_lands_on_the_result = function()
     for _, c in ipairs({ 1, 3, 5 }) do
       local s = cs.new(result(c, c))

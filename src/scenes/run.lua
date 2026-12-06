@@ -109,6 +109,8 @@ function run:enter()
   self.airCam = nil
   self.enemies = enemies.newManager(self.rng, self.sp)
   self.enemies.place = arena.spawnPoint
+  self.enemies.props = self.breakables -- weapons smash crates, urns and coffins too (step 9)
+  self.enemies.onProp = function(b) self:smash(b) end
   self.vaults = vaults.new(self.rng)
   self.enemies.rate = function(t) return self.sp.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
   self.chips = chips.newManager(self.rng)
