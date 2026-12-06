@@ -5,6 +5,14 @@ local function heatAbove(rowsUp)
   return total
 end
 return {
+  the_casino_tables_sit_in_the_casino_not_the_fire = function()
+    for _, name in ipairs({ "blackjack", "plinko", "slots" }) do
+      local src = io.open("src/scenes/" .. name .. ".lua"):read("*a")
+      T.ok(src:find("backdrop.casino(", 1, true), name .. " uses the casino backdrop")
+      T.ok(not src:find("backdrop.draw(", 1, true), name .. " has no hellfire")
+    end
+    T.eq(type(require("src.ui.backdrop").casino), "function")
+  end,
   the_backdrop_steps_the_fire_gently = function()
     local backdrop = require("src.ui.backdrop")
     backdrop.reset()

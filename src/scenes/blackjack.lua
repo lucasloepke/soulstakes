@@ -219,7 +219,7 @@ local function drawHand(cards, x, y, shownCount, peek)
 end
 
 function blackjack:draw()
-  backdrop.draw(self.t)
+  backdrop.casino(self.t)
   -- felt table
   colors.set("n"); love.graphics.rectangle("fill", 14, 30, 410, 310, 20, 20)
   colors.set("r"); love.graphics.rectangle("fill", 22, 38, 394, 294, 16, 16)

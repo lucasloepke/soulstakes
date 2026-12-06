@@ -35,3 +35,11 @@ nothing". The red brick background is ugly.
 ## Left to the builder
 
 Exact sink, alpha and card spacing, judged by screenshots of all eight screens.
+
+## Changes after the first build (user, 2026-12-06)
+
+- **A dynamic list:** level select shows a card for every circle in `data/circles.lua`, open or not. A locked circle
+  shows "CIRCLE n", "???" for its name and relic, a "?" where the relic would be, and no trophy; it can't be picked
+  (a click plays the disabled sound). Cards narrow to fit as circles are added.
+- **The casino is plush:** blackjack, plinko and slots don't get the fire. They use `backdrop.casino(t)`, the casino
+  floor's wallpaper, rail and carpet, dimmed, with the edges in shadow. The hellfire stays on the other five screens.

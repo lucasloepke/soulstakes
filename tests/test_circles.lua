@@ -94,8 +94,19 @@ return {
     T.eq(c.boss, nil); T.eq(c.bossName, nil); T.eq(c.sin, nil)
   end,
   an_unwon_circle_shows_a_dim_trophy_and_a_shadow_relic = function()
-    local c = require("src.scenes.pick_circle").card(save.defaults(), 2)
+    local s = save.defaults(); s.circle.open = 2
+    local c = require("src.scenes.pick_circle").card(s, 2)
     T.eq(c.held, false); T.eq(c.wins, 0); T.eq(c.relicName, "Lady Luck's Favor")
+  end,
+  the_level_select_lists_every_circle_and_hides_the_locked_ones = function()
+    local pick = require("src.scenes.pick_circle")
+    local s = save.defaults(); s.circle.open = 2
+    local cards = pick.cards(s)
+    T.eq(#cards, circles.count(), "one card per circle, open or not")
+    T.eq(cards[2].locked, false); T.eq(cards[2].name, "THE VELVET ROOM")
+    local c = cards[3]
+    T.eq(c.locked, true); T.eq(c.label, "CIRCLE 3"); T.eq(c.name, "???"); T.eq(c.relicName, "???")
+    T.eq(c.relicIcon, nil); T.eq(c.wins, nil)
   end,
   there_is_a_trophy_sprite = function() T.ok(require("data.sprites").trophy) end,
 }
