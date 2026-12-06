@@ -51,7 +51,7 @@ function P:update(dt, player, w, mgr, onKill, onHit, onFire)
     c.spin = c.spin + dt * 14
     c.life = c.life - dt
     if c.life <= 0 then self.pool:release(c) return end
-    local cand = mgr:query(c.x, c.y, c.radius + 8)
+    local cand = mgr:targets(c.x, c.y, c.radius + 8)
     for i = 1, #cand do
       local e = cand[i]
       if not e._dead and not c.hit[e] then

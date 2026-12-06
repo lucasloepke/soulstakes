@@ -14,9 +14,19 @@ local LAND_T = RATTLE + SPIN
 chest_screen.RATTLE, chest_screen.LAND_T = RATTLE, LAND_T
 
 local function stripIndex(count) for i, c in ipairs(STRIP) do if c == count then return i - 1 end end return 0 end
+-- The reel shows the roll (1, 3 or 5); the Keyring's extra comes on top of it.
+local function rolled(result) return result.roll or result.count end
+
+-- What it paid, and where any extra came from: "2 LEVEL-UPS", "1 + 1 FROM THE KEYRING". An evolution is one of them.
+function chest_screen.label(result)
+  local n = result.count
+  local main = n .. (n == 1 and " LEVEL-UP" or " LEVEL-UPS")
+  if (result.bonus or 0) > 0 then return main, rolled(result) .. " + " .. result.bonus .. " FROM THE KEYRING" end
+  return main, nil
+end
 
 -- result: chest.open(...) -> { count, lines = { {title, icon, level} }, fallback, evolution = {from, to, icon}? }
--- An evolution is the first row, on top of the level-ups.
+-- An evolution is the first row, and one of the count.
 function chest_screen.new(result)
   local rows = {}
   local evo = result.evolution
@@ -25,12 +35,12 @@ function chest_screen.new(result)
   if result.fallback > 0 then
     rows[#rows + 1] = { title = "Chips", icon = "chip_blue", level = "+" .. result.fallback * 2, chips = true }
   end
-  return { t = 0, result = result, rows = rows, final = LOOPS * #STRIP + stripIndex(result.count),
+  return { t = 0, result = result, rows = rows, final = LOOPS * #STRIP + stripIndex(rolled(result)),
     tick = 0, rattles = 0, opened = false, landed = false, seen = 0, doneSent = false }
 end
 
 local function celebrate(s)
-  local c = CELEBRATE[s.result.count] or 0.5
+  local c = CELEBRATE[rolled(s.result)] or 0.5
   if s.result.evolution then c = math.max(c, CELEBRATE[5]) end -- an evolution gets at least the jackpot's wait
   return c
 end
@@ -121,7 +131,7 @@ end
 
 -- Chips thrown out of the reel when it lands on 3 or 5 (a fixed pattern per chip, so it needs no state).
 local function drawBurst(s, cx, cy, sprites)
-  local count = s.result.count
+  local count = rolled(s.result)
   if count < 3 or not s.landed then return end
   local age = s.t - LAND_T
   if age > 1.6 then return end
@@ -140,9 +150,11 @@ end
 function chest_screen.draw(s)
   local button = require("src.ui.button")
   local sprites = require("src.gfx.sprites")
-  local count, t = s.result.count, s.t
+  local count, t = rolled(s.result), s.t
   local jackpot = s.landed and count == 5
-  local PH = 190 + #s.rows * 17
+  local label, sub = chest_screen.label(s.result)
+  local extra = sub and 12 or 0 -- room for the Keyring's line
+  local PH = 190 + #s.rows * 17 + extra
   local PX, PY = 320 - PW / 2, math.floor(180 - PH / 2)
   local cx, cy = 320, PY + 86 -- reel centre
 
@@ -163,7 +175,9 @@ function chest_screen.draw(s)
     colors.set("y", 0.12 + 0.25 * k); love.graphics.circle("fill", cx, cy, 18 + 14 * k)
     love.graphics.setColor(1, 1, 1, 1)
     local shake = math.sin(t * 70) * (0.5 + 3 * k)
-    sprites.draw("arena_chest", cx + shake, cy + math.abs(math.sin(t * 35)) * -2 * k, { sx = 3 })
+    local popped = k > 0.88 -- the lid flies open just before the reel takes over
+    sprites.draw(popped and "arena_chest_open" or "arena_chest", cx + (popped and 0 or shake),
+      cy + (popped and -3 or math.abs(math.sin(t * 35)) * -2 * k), { sx = 2.5 })
   else
     -- lights behind the reel once it lands (wider and gold-red for a 5)
     if s.landed and count >= 3 then
@@ -223,17 +237,20 @@ function chest_screen.draw(s)
   love.graphics.setFont(Game.fonts.normal)
   if s.landed then
     local k = math.min(1, (t - LAND_T) / 0.2)
-    local label = count .. (count == 1 and " LEVEL-UP" or " LEVEL-UPS")
     local scale = 1 + (1 - k) * 0.4
     colors.set(jackpot and "y" or "w", k)
     love.graphics.printf(label, PX, PY + 131 - (scale - 1) * 8, PW, "center")
+    if sub then
+      love.graphics.setFont(Game.fonts.small)
+      colors.set("G", k); love.graphics.printf(sub, PX, PY + 149, PW, "center")
+    end
   end
   -- the lines
   love.graphics.setFont(Game.fonts.small)
   local n = chest_screen.shown(s)
   for i = 1, n do
     local row = s.rows[i]
-    local y = PY + 156 + (i - 1) * 17
+    local y = PY + 156 + extra + (i - 1) * 17
     local k = chest_screen.finished(s) and 1 or math.min(1, (t - firstLineT(s) - (i - 1) * LINE) / 0.15)
     local dx = (1 - k) * 12
     if row.evolution then -- gold, a little bigger, with light rays behind its icon

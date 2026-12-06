@@ -139,7 +139,34 @@ function Manager:query(x, y, r)
   return self.hash:query(x, y, r, scratch)
 end
 
+-- What a weapon can hit near (x, y): the enemies, plus any live crate, urn or coffin in reach (self.props, the
+-- run's breakables). Contact damage and auto-aim use query and the pool, so they never see a crate.
+local PROP_STATS = { prop = true, boss = true } -- boss: the aura's knockback leaves it be
+function Manager:targets(x, y, r)
+  local out = self:query(x, y, r)
+  local props = self.props
+  if props then
+    for _, b in ipairs(props) do
+      if b.alive then
+        local dx, dy, rr = b.x - x, b.y - y, r + b.r
+        if dx * dx + dy * dy <= rr * rr then
+          b.radius, b._dead, b.prop, b.stats = b.r, false, true, PROP_STATS
+          out[#out + 1] = b
+        end
+      end
+    end
+  end
+  return out
+end
+
 function Manager:hit(e, damage, fromX, fromY)
+  if e.prop then -- a weapon smashed a crate: no kill, no chips from the kill; the crate drops its own thing
+    if e.alive then
+      e.alive, e._dead = false, true
+      if self.onProp then self.onProp(e) end
+    end
+    return false
+  end
   e.hp = e.hp - damage
   e.flash = e.stats.boss and 0.04 or 0.08 -- a big boss blinking white on every card is too much
   local dx, dy = e.x - fromX, e.y - fromY

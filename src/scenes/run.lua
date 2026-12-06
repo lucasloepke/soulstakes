@@ -109,6 +109,8 @@ function run:enter()
   self.airCam = nil
   self.enemies = enemies.newManager(self.rng, self.sp)
   self.enemies.place = arena.spawnPoint
+  self.enemies.props = self.breakables -- weapons smash crates, urns and coffins too (step 9)
+  self.enemies.onProp = function(b) self:smash(b) end
   self.vaults = vaults.new(self.rng)
   self.enemies.rate = function(t) return self.sp.rate(t) * vaults.surge(self.vaults) end -- vaults bring a surge
   self.chips = chips.newManager(self.rng)
@@ -273,7 +275,7 @@ function run:vaultEvent(kind, v)
   if kind == "spawned" then
     bus.play("vault_appear")
     local ds = require("src.devshot") -- dev: walk straight into it for a screenshot
-    if ds.at and ds.at.place == "vault" then self.player.x, self.player.y = v.x, v.y + 10 end
+    if ds.at and ds.at.place == "vault" then self.player.x, self.player.y = v.x + 4, v.y + 30 end
   elseif kind == "expired" then
     bus.play("vault_gone")
     self.fx:burst(v.x, v.y, 20, { speedMin = 10, speedMax = 60, life = 0.8, drag = 2, gravity = -40, colors = { "p", "g" }, size = 2 }, self.rng)
@@ -281,6 +283,7 @@ function run:vaultEvent(kind, v)
     bus.play("vault_open"); bus.duck(0.8); juice.shake(4, 0.35); juice.freeze(0.05)
     self.fx:burst(v.x, v.y, 50, { speedMin = 60, speedMax = 260, life = 0.9, drag = 2.5, colors = { "y", "y", "o", "w" }, size = 2 }, self.rng)
     self.rings[#self.rings + 1] = { x = v.x, y = v.y, t = 0 }
+    self.safeOpen = { x = v.x, y = v.y, t = 0 } -- its door swings open, then it fades
     for color, n in pairs(arenaCfg.vaults.burst) do
       for _ = 1, n do
         local a, d = self.rng() * math.pi * 2, 8 + self.rng() * 50
@@ -569,8 +572,14 @@ function run:update(dt)
   if run_mods.tick(self.powers, dt) then self:recompute(); bus.play("power_end") end
   self.vacuumT = math.max(0, self.vacuumT - dt)
   self:updateMachines(dt)
+  if self.safeOpen then self.safeOpen.t = self.safeOpen.t + dt end
   if self.phase == "fight" or self.phase == "boss" then -- a vault up at 5:00 stays through the boss fight
     for _, ev in ipairs(vaults.update(self.vaults, dt, self.t, p.x, p.y, self.rng, self.phase == "fight", lairs.avoid(self.lairs))) do self:vaultEvent(ev.kind, ev.vault) end
+    local safe = vaults.active(self.vaults) -- the dial clicks as it turns
+    if safe then
+      local n = vault_view.notch(safe.progress)
+      if n > (safe.clicks or 0) then safe.clicks = n; bus.play("safe_click", { pitch = 0.9 + 0.3 * n / 24 }) end
+    end
     for _, ev in ipairs(lairs.update(self.lairs, dt, self.t, p.x, p.y)) do self:lairEvent(ev.kind, ev.lair) end
   end
   self.hitSoundT = self.hitSoundT - dt
@@ -705,8 +714,9 @@ function run:draw()
   breakables.draw(self.breakables, camX, camY)
   machines_view.draw(self.machines, camX, camY, self.t)
   lair_view.draw(self.lairs, camX, camY, self.t)
-  local chest = vaults.active(self.vaults)
-  if chest then vault_view.drawChest(chest, self.t) end
+  local safe = vaults.active(self.vaults)
+  if safe then vault_view.drawSafe(safe, self.t) end
+  if self.safeOpen then vault_view.drawOpened(self.safeOpen) end
   love.graphics.setColor(1, 1, 1, 1)
   self.enemies:draw(sprites)
   player.draw(p, sprites)
