@@ -38,7 +38,7 @@ function report.collect(seeds, progress, campaignSeeds, descentSeeds)
   for s = 1, descentSeeds or seeds do
     R.descent[s] = campaign.descent({ seed = s, holsters = true })
     if progress then progress() end
-    R.noSlot3[s] = campaign.descent({ seed = s, holsters = true, maxSlots = 2, circles = 2 })
+    R.noSlot3[s] = campaign.descent({ seed = s, holsters = true, maxSlots = 2 })
     if progress then progress() end
   end
   return R
