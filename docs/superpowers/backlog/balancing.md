@@ -477,3 +477,23 @@ if circle 3 farming outpaces the back room.
 
 Full report after step 8: B1–B6, B8–B11 pass; B12 misses by-2 by two points (27%); B13 fails (slot 3, above).
 Circle 1's numbers are unchanged from step 7b.
+
+### Slot 3 behind Lady Luck (2026-12-06)
+
+The Hidden Holster (15,000) now needs circle 2's boss beaten (`requiresWin = 2`); B13 compares circle 3 with and
+without slot 3. Full report afterwards: B1–B11 pass; B12 is unchanged (circle 3 by attempt 2: 27%, limit 25%);
+**B13 fails: with 62%, without 62%.**
+
+That B13 number measures almost nothing: only 2 of 26 circle 3 arrivals ever held slot 3. The descent spends every
+chip on plinko between attempts (no saving up), and a circle 2 win pays about 11,000, so it never has 15,000 at once.
+
+The direct measure, from the same 26 arrival saves (descent seeds 1–30, circle 3 attempt 1, 3 runs each, Deck):
+
+| | 2 slots | 3 slots |
+| --- | --- | --- |
+| Circle 3 first runs won | 12 of 78 (15%) | 13 of 78 (17%) |
+
+So the gate removes the early savings trap, but a third weapon still adds nothing in circle 3: it joins at its own
+start level (Lv 1 for most), costs a pick, and typical deaths still come from the crowd and bullets. Options left
+(not level sync, ruled out by the user): circles that test damage (bosses with a timer, tankier waves), a stronger
+reward on the holster itself, or accepting slot 3 as a late reward and making B13 "measured" like B10.

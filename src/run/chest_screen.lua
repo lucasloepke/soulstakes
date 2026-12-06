@@ -95,24 +95,19 @@ end
 
 -- Drawing ---------------------------------------------------------------------------------------------------
 
-local CHIP_COLOR = { [1] = "G", [3] = "b", [5] = "R" }
+local CHIP_SPRITE = { [1] = "chip_grey", [3] = "chip_blue", [5] = "chip_red" }
 local PW = 300
-local RW, RH = 66, 56          -- the reel window
+local RW, RH = 62, 54          -- the reel window
+local FRAME = 12               -- the reel's stone border around the window (the panel's own art, smaller)
 
-local function drawChip(n, x, y, a)
-  local c = CHIP_COLOR[n]
-  colors.set("k", a); love.graphics.circle("fill", x, y + 2, 21)
-  colors.set(c, a); love.graphics.circle("fill", x, y, 20)
-  colors.set("w", a) -- edge dashes, like a casino chip
-  for i = 0, 7 do
-    local ang = i / 8 * math.pi * 2
-    love.graphics.arc("fill", x, y, 20, ang - 0.13, ang + 0.13)
-  end
-  colors.set(c, a); love.graphics.circle("fill", x, y, 15)
-  colors.set("w", a * 0.9); love.graphics.circle("line", x, y, 15)
-  love.graphics.setFont(Game.fonts.big)
-  colors.set("k", a); love.graphics.printf(tostring(n), x - 20 + 1, y - 13 + 1, 40, "center")
-  colors.set("w", a); love.graphics.printf(tostring(n), x - 20, y - 13, 40, "center")
+-- A pixel chip (the game's 8x8 chip sprites at 5x) with its value stamped on it.
+local function drawChip(n, x, y, a, sprites)
+  love.graphics.setColor(1, 1, 1, a)
+  sprites.draw(CHIP_SPRITE[n], x, y, { sx = 5, alpha = a })
+  love.graphics.setFont(Game.fonts.normal)
+  colors.set("k", a)
+  for _, o in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do love.graphics.printf(tostring(n), x - 20 + o[1], y - 8 + o[2], 40, "center") end
+  colors.set("w", a); love.graphics.printf(tostring(n), x - 20, y - 8, 40, "center")
 end
 
 local function drawRays(cx, cy, t, n, len, color, a)
@@ -147,7 +142,7 @@ function chest_screen.draw(s)
   local sprites = require("src.gfx.sprites")
   local count, t = s.result.count, s.t
   local jackpot = s.landed and count == 5
-  local PH = 186 + #s.rows * 17
+  local PH = 190 + #s.rows * 17
   local PX, PY = 320 - PW / 2, math.floor(180 - PH / 2)
   local cx, cy = 320, PY + 86 -- reel centre
 
@@ -176,39 +171,46 @@ function chest_screen.draw(s)
       drawRays(cx, cy, t, jackpot and 16 or 10, jackpot and 170 or 100, jackpot and "y" or "B", jackpot and 0.09 or 0.07)
       love.graphics.setScissor()
     end
-    -- marquee bulbs around the reel
-    local fx, fy, fw, fh = cx - RW / 2 - 10, cy - RH / 2 - 10, RW + 20, RH + 20
-    local speed = s.landed and (jackpot and 14 or 8) or (4 + 20 * (1 - chest_screen.spinProgress(s)))
-    local bulbs = {}
-    for i = 0, 5 do bulbs[#bulbs + 1] = { fx + i * fw / 5, fy } end
-    for i = 1, 3 do bulbs[#bulbs + 1] = { fx + fw, fy + i * fh / 4 } end
-    for i = 5, 0, -1 do bulbs[#bulbs + 1] = { fx + i * fw / 5, fy + fh } end
-    for i = 3, 1, -1 do bulbs[#bulbs + 1] = { fx, fy + i * fh / 4 } end
-    colors.set("n"); love.graphics.rectangle("fill", fx, fy, fw, fh, 4, 4)
-    for i, b in ipairs(bulbs) do
-      local on = (math.floor(t * speed) + i) % 2 == 0
-      if jackpot then on = math.floor(t * speed) % 2 == 0 end
-      colors.set(on and (jackpot and (i % 2 == 0 and "R" or "y") or "y") or "o", on and 1 or 0.35)
-      love.graphics.circle("fill", b[1], b[2], 2.5)
-    end
-    -- the reel window: two symbols scroll past the payline
+    -- the reel's frame: the panel's stone, lava and gold corners, in miniature
     local rx, ry = cx - RW / 2, cy - RH / 2
-    colors.set("w"); love.graphics.rectangle("fill", rx, ry, RW, RH)
+    local fx, fy, fw, fh = rx - FRAME, ry - FRAME, RW + FRAME * 2, RH + FRAME * 2
+    require("src.ui.nine").draw("ui_panel", fx, fy, fw, fh, 24, 24, 24, 24, { tile = true })
+    love.graphics.setColor(1, 1, 1, 1)
+    -- the window: the panel's dark red-black, warming up on the payline once it lands (gold on a 5)
+    colors.set("d"); love.graphics.rectangle("fill", rx, ry, RW, RH)
+    if s.landed then
+      colors.set(jackpot and "y" or "o", (jackpot and 0.3 or 0.14) * math.min(1, (t - LAND_T) / 0.2))
+      love.graphics.rectangle("fill", rx, cy - 22, RW, 44)
+    end
     love.graphics.setScissor(rx, ry, RW, RH)
     local pos = chest_screen.reelPos(s)
     local base = math.floor(pos)
     local f = pos - base
     local bounce = s.landed and math.max(0, 1 - (t - LAND_T) / 0.18) * 5 or 0
-    drawChip(chest_screen.symbolAt(base), cx, cy + f * RH + bounce, 1)
-    drawChip(chest_screen.symbolAt(base + 1), cx, cy + (f - 1) * RH + bounce, 1)
-    if not s.landed then drawChip(chest_screen.symbolAt(base - 1), cx, cy + (f + 1) * RH, 1) end
+    drawChip(chest_screen.symbolAt(base), cx, cy + f * RH + bounce, 1, sprites)
+    drawChip(chest_screen.symbolAt(base + 1), cx, cy + (f - 1) * RH + bounce, 1, sprites)
+    if not s.landed then drawChip(chest_screen.symbolAt(base - 1), cx, cy + (f + 1) * RH, 1, sprites) end
     love.graphics.setScissor()
-    colors.set("k", 0.25); love.graphics.rectangle("fill", rx, ry, RW, 9); love.graphics.rectangle("fill", rx, ry + RH - 9, RW, 9)
-    colors.set("k"); love.graphics.rectangle("line", rx + 0.5, ry + 0.5, RW - 1, RH - 1)
+    -- the reel curves away top and bottom
+    colors.set("k", 0.7); love.graphics.rectangle("fill", rx, ry, RW, 6); love.graphics.rectangle("fill", rx, ry + RH - 6, RW, 6)
+    colors.set("k", 0.4); love.graphics.rectangle("fill", rx, ry + 6, RW, 5); love.graphics.rectangle("fill", rx, ry + RH - 11, RW, 5)
+    -- marquee lights along the frame's top and bottom stone
+    local speed = s.landed and (jackpot and 14 or 8) or (4 + 20 * (1 - chest_screen.spinProgress(s)))
+    for i = 0, 4 do
+      for side = 0, 1 do
+        local bx, by = rx + 8 + i * (RW - 16) / 4, side == 0 and fy + 5 or fy + fh - 6
+        local on = (math.floor(t * speed) + i + side) % 2 == 0
+        if jackpot then on = math.floor(t * speed) % 2 == 0 end
+        colors.set(on and ((jackpot and i % 2 == 0) and "R" or "y") or "o", on and 1 or 0.35)
+        love.graphics.rectangle("fill", math.floor(bx) - 1, by - 1, 2, 2)
+      end
+    end
     -- payline arrows
-    colors.set("y")
-    love.graphics.polygon("fill", rx - 16, cy - 5, rx - 16, cy + 5, rx - 9, cy)
-    love.graphics.polygon("fill", rx + RW + 16, cy - 5, rx + RW + 16, cy + 5, rx + RW + 9, cy)
+    for _, side in ipairs({ { fx - 4, 1 }, { fx + fw + 4, -1 } }) do
+      local ax, d = side[1], side[2]
+      colors.set("k"); love.graphics.polygon("fill", ax - d * 2, cy - 7, ax - d * 2, cy + 7, ax + d * 7, cy)
+      colors.set("y"); love.graphics.polygon("fill", ax - d * 1, cy - 5, ax - d * 1, cy + 5, ax + d * 5, cy)
+    end
     -- the burst of light as the chest opens
     local flash = 1 - (t - RATTLE) / 0.2
     if flash > 0 then colors.set("w", flash * 0.8); love.graphics.rectangle("fill", PX + 8, PY + 8, PW - 16, PH - 16) end
@@ -224,14 +226,14 @@ function chest_screen.draw(s)
     local label = count .. (count == 1 and " LEVEL-UP" or " LEVEL-UPS")
     local scale = 1 + (1 - k) * 0.4
     colors.set(jackpot and "y" or "w", k)
-    love.graphics.printf(label, PX, PY + 128 - (scale - 1) * 8, PW, "center")
+    love.graphics.printf(label, PX, PY + 131 - (scale - 1) * 8, PW, "center")
   end
   -- the lines
   love.graphics.setFont(Game.fonts.small)
   local n = chest_screen.shown(s)
   for i = 1, n do
     local row = s.rows[i]
-    local y = PY + 152 + (i - 1) * 17
+    local y = PY + 156 + (i - 1) * 17
     local k = chest_screen.finished(s) and 1 or math.min(1, (t - firstLineT(s) - (i - 1) * LINE) / 0.15)
     local dx = (1 - k) * 12
     if row.evolution then -- gold, a little bigger, with light rays behind its icon

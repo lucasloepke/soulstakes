@@ -61,8 +61,34 @@ return {
     local ok, why = cheats.buy(s, "hidden_holster")
     T.eq(ok, false); T.eq(why, "locked")
     T.eq(cheats.status(s, "hidden_holster"), "locked")
-    cheats.buy(s, "sleeve_holster")
+    cheats.buy(s, "sleeve_holster"); s.circle.wins[2] = 1
     T.eq(cheats.status(s, "hidden_holster"), "open")
+  end,
+  hidden_holster_waits_for_lady_luck = function()
+    local s = rich(); cheats.buy(s, "sleeve_holster")
+    T.eq(defs.byId.hidden_holster.requiresWin, 2); T.eq(defs.byId.hidden_holster.costs[1], 15000)
+    T.eq(cheats.status(s, "hidden_holster"), "locked")
+    local ok, why = cheats.buy(s, "hidden_holster"); T.eq(ok, false); T.eq(why, "locked")
+    T.eq(cheats.lockText(s, "hidden_holster"), "Beat Lady Luck first.")
+    s.circle.wins[2] = 1
+    T.eq(cheats.status(s, "hidden_holster"), "open"); T.eq(cheats.lockText(s, "hidden_holster"), nil)
+  end,
+  the_cheat_requirement_comes_first = function()
+    local s = rich(); s.circle.wins[2] = 1
+    T.eq(cheats.lockText(s, "hidden_holster"), "Buy Sleeve Holster first.")
+  end,
+  an_owned_hidden_holster_survives_the_gate = function()
+    local s = rich(); s.cheats.sleeve_holster = 1; s.cheats.hidden_holster = 1
+    T.eq(cheats.status(s, "hidden_holster"), "max"); T.eq(cheats.weaponSlots(s), balance.weaponSlots.max)
+  end,
+  a_save_without_wins_is_locked_not_broken = function()
+    local s = rich(); s.cheats.sleeve_holster = 1; s.circle.wins = {}
+    T.eq(cheats.status(s, "hidden_holster"), "locked")
+  end,
+  a_gated_node_is_not_affordable = function()
+    local s = rich(20000)
+    for _, n in ipairs(defs.nodes) do if n.id ~= "hidden_holster" and not n.stub then s.cheats[n.id] = #n.costs end end
+    T.eq(cheats.anyAffordable(s), false)
   end,
   levels_cost_more_and_stop_at_max = function()
     local s = rich()
@@ -76,7 +102,7 @@ return {
     local s = rich()
     T.eq(cheats.weaponSlots(s), 1)
     cheats.buy(s, "sleeve_holster"); T.eq(cheats.weaponSlots(s), 2)
-    cheats.buy(s, "hidden_holster"); T.eq(cheats.weaponSlots(s), balance.weaponSlots.max)
+    s.circle.wins[2] = 1; cheats.buy(s, "hidden_holster"); T.eq(cheats.weaponSlots(s), balance.weaponSlots.max)
   end,
   lined_pockets_raise_the_death_share = function()
     local s = rich()

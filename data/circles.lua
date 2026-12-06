@@ -11,7 +11,7 @@ local PLAIN = { floor = { 1, 1, 1 }, edge = { 1, 1, 1 }, sprites = {}, decals = 
 
 return {
   {
-    id = "pit", n = 1, name = "THE PIT", sin = "LIMBO", boss = "pit_boss",
+    id = "pit", n = 1, name = "THE PIT", sin = "LIMBO", boss = "pit_boss", bossName = "Pit Boss",
     scale = { hp = 1, speed = 1, size = 1, damage = 1 }, mixShift = 0,
     kinds = { "imp", "imp_b", "hellhound", "ghost", "skeleton", "wraith", "demon" },
     look = PLAIN, music = "run",
@@ -21,7 +21,7 @@ return {
     devilRelic = "My Pit Boss's keys. He'll want those back.",
   },
   {
-    id = "velvet", n = 2, name = "THE VELVET ROOM", sin = "LUST", boss = "lady_luck",
+    id = "velvet", n = 2, name = "THE VELVET ROOM", sin = "LUST", boss = "lady_luck", bossName = "Lady Luck",
     scale = { hp = 1.45, speed = 1.05, size = 1.1, damage = 1.15 }, mixShift = 1, extraMix = DEEP_MIX,
     kinds = { "cherub", "hellhound", "banshee", "skeleton", "wraith", "demon" },
     look = { floor = { 0.95, 0.66, 0.92 }, edge = { 1.0, 0.5, 1.15 },
@@ -34,7 +34,7 @@ return {
     devilRelic = "She never smiled at me like that.",
   },
   {
-    id = "buffet", n = 3, name = "THE BUFFET", sin = "GLUTTONY", boss = "whale",
+    id = "buffet", n = 3, name = "THE BUFFET", sin = "GLUTTONY", boss = "whale", bossName = "the Whale",
     scale = { hp = 1.2, speed = 1.1, size = 1.2, damage = 1.3 }, mixShift = 2, extraMix = DEEP_MIX,
     kinds = { "ghoul", "hellhound", "banshee", "skeleton", "demon", "glutton" },
     look = { floor = { 0.78, 0.95, 0.55 }, edge = { 0.45, 1.25, 0.4 },
